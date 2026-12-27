@@ -605,6 +605,54 @@ function planFair84(pads, clear) {
     });
   }
 
+  function planMonorail84(fairTiles, keep) {
+    if (T !== 32) return null;
+
+    const x0 = 4352, x1 = 4780, z0 = 4244, z1 = 4396;
+    const radius = 32, height = 64, margin = 12;
+    const west = x0 + radius, east = x1 - radius;
+    const north = z0 + radius, south = z1 - radius;
+    const run = east - west, side = south - north;
+    const turn = Math.PI * radius / 2;
+    const length = 2 * (run + side) + 4 * turn;
+
+    const piers = [
+      [4372, 4244], [4528, 4244], [4656, 4244],
+      [4780, 4276], [4760, 4396], [4688, 4396],
+      [4560, 4396], [4480, 4396], [4372, 4396]
+    ].map(([x, z]) => ({ x, z }));
+
+    const half = 80, depth = 25;
+    const stations = [
+      { name: 'Centennial Plaza', x: 4592, z: z0, dir: 1,
+        s: 4592 - west, supports: [1, 2] },
+      { name: 'International Riverfront', x: 4624, z: z1, dir: -1,
+        s: run + 2 * turn + side + east - 4624, supports: [6, 5] }
+    ];
+
+    function occupies(x, y, w = 1, h = 1) {
+      const a = x * T, b = (x + w) * T;
+      const c = y * T, d = (y + h) * T;
+      for (const p of stations) {
+        const edge = p.z + depth * p.dir;
+        const back = p.z - margin * p.dir;
+        if (a < p.x + half && b > p.x - half &&
+            c < Math.max(edge, back) && d > Math.min(edge, back)) return true;
+      }
+      const near = Math.hypot(Math.max(0, west - b, a - east),
+                               Math.max(0, north - d, c - south));
+      const far = Math.hypot(Math.max(0, west - a, b - east),
+                              Math.max(0, north - c, d - south));
+      return near <= radius + margin && far >= radius - margin;
+    }
+
+    if (fairTiles.some(p => occupies(p.x, p.y, p.w, p.h)) ||
+        keep.some(p => occupies(p.x, p.y, 2, 2))) return null;
+
+    return { x0, x1, z0, z1, radius, height, margin, length,
+             half, depth, piers, stations, reserved: occupies };
+  }
+
   const conflict = (a, b) =>
     a.space.some(r => b.space.some(s => hits(r, s)));
 
@@ -675,6 +723,7 @@ function planFair84(pads, clear) {
           aqua,
           gate,
           wheel,
+          monorail: planMonorail84(fairTiles, keep),
           tiles: fairTiles,
           reserved,
           pads: keep
@@ -1101,7 +1150,7 @@ function genCell(r, type, rnd) {
       break; }
     case 'swamp': {
       for (y = r.y0; y <= r.y1; y++) for (x = r.x0; x <= r.x1; x++) if (tiles[idx(x, y)] === TT.FREE) { tiles[idx(x, y)] = TT.SWAMP; if (rnd() < .16) tree((x + rnd()) * T, (y + rnd()) * T, 18 + rnd() * 12, 1); }
-      if (!LOC.camp && r.y0 >= 174 && r.x0 <= 21 && r.x1 >= 28) { // the Arceneaux camp, south of the shell road
+      if (!LOC.camp && r.y0 >= 174 && r.x0 <= 21 && r.x1 >= 28) { // the Perque camp, south of the shell road
         const cx = 24;
         for (y = r.y0; y <= r.y0 + 5; y++) for (x = cx - 3; x <= cx + 3; x++) if (inb(x, y)) tiles[idx(x, y)] = TT.DIRT;
         for (let k = trees.length - 1; k >= 0; k--) { const t = trees[k]; if (t.x > (cx - 4) * T && t.x < (cx + 5) * T && t.y > (r.y0 - 1) * T && t.y < (r.y0 + 7) * T) trees.splice(k, 1); }

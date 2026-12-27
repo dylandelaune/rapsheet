@@ -402,6 +402,7 @@ const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)')
 function tickTitle(ts) { if (!titleCv || calm && titleSz === window.innerWidth + 'x' + window.innerHeight) return; if (titleSz !== window.innerWidth + 'x' + window.innerHeight) return titlePoster(); if (ts - titleT < 48) return; titleT = ts; try { GPTART.poster(titleCv, 'title', { title: 'Rap Sheet', subtitle: 'Neutral Ground \u2022 1984', seed: 1984, time: (ts / 14000) % 1 }); } catch (e) { UI.dropPoster($('title')); titleCv = null; } }
 function enterPlay() { $('title').classList.remove('on'); UI.dropPoster($('title')); titleCv = null; G.hidePlayer = false; G.camOverride = null; G.cam3.init = false; G.state = 'play'; UI.playChrome(true); UI.labels(); }
 G.newGame = function () {
+  if (G.resetProps84) G.resetProps84();
   if (M.cur) cleanupMission(false); S.mi = 0; S.money = 40; S.dbl = []; S.wpn = { fist: 1, pistol: 0, shotgun: 0, smg: 0 }; S.cur = 'fist'; S.flags = {}; S.stats.hurt = 0; S.stats.fares = 0; S.heat = 0; S.timeLock = null; S.time = 9; S.parade = false;
   populateStatic(); placePlayer('cab'); P.x += 60; P.a = PI; enterPlay(); G.save();
   G.hidePlayer = true; G.camOverride = { x: W.LOC.clotilde.x - 40, y: W.LOC.clotilde.y }; S.timeLock = 5.9; S.time = 5.9;

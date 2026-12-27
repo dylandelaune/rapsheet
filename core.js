@@ -92,6 +92,8 @@ G.resetExertion84 = resetExertion84;
 resetExertion84(P);
 
 G.vehicles = []; G.peds = []; G.pickups = []; G.parts = []; G.tracers = []; G.bubbles = []; G.vendors = []; G.toasts = [];
+G.resetProps84 = resetProps84;
+resetProps84();
 G.tire84 = { now: 0, tick: 0, first: 0, next: 0, cap: 2048,
   data: new Float32Array(2048 * 10), cars: new WeakMap() };
 G.cam = { x: 0, y: 0, zoom: 0, shake: 0, vw: 800, vh: 800 };
@@ -1225,6 +1227,96 @@ function tireStep84(v, x, y, c0, s0, c, s, ink) {
     w.x = X; w.y = Y;
   }
 }
+function indexProp84(p, add) {
+  const g = G.destructGrid84;
+  const k = Math.floor(p.x / 96) + 4096 * Math.floor(p.y / 96);
+  let cell = g.get(k);
+  if (add) {
+    if (!cell) g.set(k, cell = new Set());
+    cell.add(p);
+  } else if (cell) {
+    cell.delete(p);
+    if (!cell.size) g.delete(k);
+  }
+}
+
+function resetProps84() {
+  const old = W.destructibles || [];
+  W.destructibles = [];
+  G.propMap84 = new Map();
+  G.destructGrid84 = new Map();
+  G.debris84 = [];
+  G.propTried84 = new Set();
+  G.propRev84 = (G.propRev84 || 0) + 1;
+  for (const p of old) if (p.refs) {
+    p.broken = false;
+    G.propTried84.add(p.id);
+    W.destructibles.push(p);
+    G.propMap84.set(p.id,p);
+    indexProp84(p,true);
+  }
+}
+
+G.bindProp84 = function (id,kind,x,y) {
+  if (!G.propMap84) resetProps84();
+  G.propTried84.add(id);
+  let p = G.propMap84.get(id);
+  if (!p) {
+    p = {id,kind,x,y,refs:0,broken:false};
+    W.destructibles.push(p);
+    G.propMap84.set(id,p);
+  }
+  p.refs++;
+  if (p.refs === 1) {
+    p.x = x;
+    p.y = y;
+    if (!p.broken) indexProp84(p,true);
+  }
+  return p;
+};
+
+G.unbindProp84 = function (p) {
+  if (p.refs > 0) p.refs--;
+  if (!p.refs) indexProp84(p,false);
+};
+
+const breakSpec84 = {
+  bin:[3.5,15], sign:[1.4,28], lamp:[2.6,35], hydrant:[3,35],
+  mailbox:[3.5,25], cone:[3,8], crate:[5,22]
+};
+
+function strikeProps84(v,x,y,c0,s0,c,s,speed) {
+  const grid = G.destructGrid84;
+  if (!grid || !grid.size || speed < 8) return;
+  const dx = v.x-x, dy = v.y-y, d2 = dx * dx + dy * dy;
+  if (d2 < 1e-8 || d2 > 144) return;
+  const l = v.spec.L / 2, w = v.spec.Wd / 2, r = l+w+5;
+  const x1 = Math.floor((Math.max(x,v.x)+r)/96);
+  const y1 = Math.floor((Math.max(y,v.y)+r)/96);
+  for (let j=Math.floor((Math.min(y,v.y)-r)/96); j<=y1; j++) {
+    for (let i=Math.floor((Math.min(x,v.x)-r)/96); i<=x1; i++) {
+      const cell = grid.get(i + 4096 * j);
+      if (!cell) continue;
+      for (const p of cell) {
+        const spec = breakSpec84[p.kind];
+        if (!spec || speed < spec[1] || p.broken) continue;
+        const a = l + spec[0], b = w + spec[0];
+        const u = p.x-x, t = p.y-y;
+        const f = u * c0 + t * s0, h = t * c0 - u * s0;
+        const F = (u-dx) * c + (t-dy) * s, H = (t-dy) * c - (u-dx) * s;
+        if (Math.min(f,F)>a || Math.max(f,F)<-a ||
+            Math.min(h,H)>b || Math.max(h,H)<-b ||
+            Math.abs(f * H-h * F) > a * Math.abs(H-h)+b * Math.abs(F-f)) continue;
+        p.broken = true;
+        indexProp84(p,false);
+        G.propRev84++;
+        if (G.debris84.length >= 16) G.debris84.shift();
+        G.debris84.push({kind:p.kind,x:p.x,y:p.y,a:Math.atan2(dy,dx),speed,t:0});
+      }
+    }
+  }
+}
+
 function stepVehicle(v, dt, thr, steer, hb) {
   const startX84 = v.x, startY84 = v.y;
   const startCos84 = Math.cos(v.a), startSin84 = Math.sin(v.a);
@@ -1296,6 +1388,9 @@ function stepVehicle(v, dt, thr, steer, hb) {
       v.type !== 'streetcar' && v.type !== 'float' && (hard84 || v.skid);
     const ink84 = mark84 ? clamp(.25 + speed / 1200 + Math.abs(l) / 380, .28, .62) : 0;
     tireStep84(v,tx84,ty84,tc84,ts84,c,s,ink84);
+    if (!pivot && !v.dead && (mine || v.driver) &&
+      v.type !== 'streetcar' && v.type !== 'float' && v.ai !== 'rail')
+      strikeProps84(v,tx84,ty84,tc84,ts84,c,s,speed);
   }
   v.x = clamp(v.x, 24, W.WPX - 24); v.y = clamp(v.y, 24, W.HPX - 24);
   v.flash = decay(v.flash, dt); v.hitCd = decay(v.hitCd, dt); v.backOff = decay(v.backOff, dt);
@@ -1638,6 +1733,11 @@ function stepPickups(dt) {
   }
 }
 function stepParts(dt) {
+  const debris84 = G.debris84;
+  if (debris84) {
+    for (const q of debris84) q.t += dt;
+    while (debris84.length && debris84[0].t >= 6) debris84.shift();
+  }
   const age84 = G.tire84;
   if (age84) {
     age84.now += dt;

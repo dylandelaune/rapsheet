@@ -337,14 +337,14 @@ say(
 },
 {
 id: 'side_missing_boat',title: 'Grand Theft Aluminum',giver: 'GUS',start: 'police',reward: 390,
-blurb: 'Lt. Marchand has misplaced fourteen feet of fishing boat and would prefer to keep the department out of it.',
+blurb: 'Lt. Troullier has misplaced fourteen feet of fishing boat and would prefer to keep the department out of it.',
 steps: [
 say(
 ['GUS', 'Somebody stole my fishing boat off the trailer last night.'],
 ['REMY', 'You file a report?'],
 ['GUS', 'You have any idea what those boys would put on my desk every morning?']
 ),
-go('marina', 'Inspect Marchand\'s empty trailer at the marina.'),
+go('marina', 'Inspect Troullier\'s empty trailer at the marina.'),
 collect([
 ['marina', 'A torn impound sticker'],
 ['wbdock', 'Carbon copy of a towing slip']
@@ -354,7 +354,7 @@ say(
 ['GUS', 'Which miserable son of a gun authorized that?'],
 ['REMY', 'I got the signature right here. You want to sit down?']
 ),
-go('police', 'Return Marchand\'s signed impound order.'),
+go('police', 'Return Troullier\'s signed impound order.'),
 say(
 ['GUS', 'They bring me a stack of those things every Friday.'],
 ['REMY', 'You still owe sixty dollars storage.'],

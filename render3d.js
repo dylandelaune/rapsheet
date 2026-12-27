@@ -270,7 +270,7 @@ function bake(obj, out, mat) { // keeps model normals (smooth where the model is
     for (const k of o.children) walk(k);
   })(obj);
 }
-function batchGeo(b) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); if (b.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); else if (b.f && b.f.length) g.setAttribute('fx', new THREE.Float32BufferAttribute(b.f, 2)); return g; }
+function batchGeo(b) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); if (b.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); else if (b.f && b.f.length) g.setAttribute('fx', new THREE.Float32BufferAttribute(b.f, 2)); if (b.spans84) for (const r of b.spans84) r.attr = g.attributes.position; return g; }
 const shad = (m, cast, recv) => { m.castShadow = cast !== false; m.receiveShadow = recv !== false; return m; };
 const at = (x, y, z, ry, s) => { const m = new THREE.Matrix4(); m.makeRotationY(ry || 0); if (s) m.scale(new THREE.Vector3(s, s, s)); m.setPosition(x, y, z); return m; };
 
@@ -3899,7 +3899,12 @@ function yardDressing(N,env) {
     function add(cost,fn,arg) {
       if(cost>left) return false;
 
+      const start84=N.p.length;
       fn(arg);
+      if (env.yardProp84 && (fn===can || fn===mail)) {
+        const kind = fn===can ? 'bin' : 'mailbox';
+        env.yardProp84('yard:'+b.x+','+b.y+':'+arg+':'+kind,kind,N,start84);
+      }
       left-=cost;
 
       return true;
@@ -4744,6 +4749,14 @@ function streetDressing(D, env) {
       }
     }
     return districtAt(x,z)!==16;
+  }
+
+  function breakPlace84(id,kind,...args) {
+    if (!kind || !env.tryProp84) return place(...args);
+    const count = sdCount;
+    const ok = env.tryProp84(id,kind,args[0],args[1],()=>place(...args));
+    if (!ok) sdCount = count;
+    return ok;
   }
 
   function place(x,z,a,b,w,d,draw,bottom=0,top=16,overDoor=false) {
@@ -5668,7 +5681,7 @@ const nameZ=sdStreet(i+u,j,0,-v);
 
 queue(rand(21)*.32,()=>{
   for(const r of [13,17,12,19]) {
-    if(place(
+    if(breakPlace84('sign:'+i+','+j,'sign',
       xx-u*r,zz-v*r,
       0,1,7.5,7.5,
       ()=>corner(nameX,nameZ),
@@ -5686,7 +5699,7 @@ queue(rand(21)*.32,()=>{
               :bin;
 
             for(const [m,n] of [[26,10],[10,26],[26,26]]) {
-              if(place(xx-u*m,zz-v*n,0,1,4.3,4.3,draw))
+              if(breakPlace84('furniture:'+i+','+j,roll<.335?'hydrant':'bin',xx-u*m,zz-v*n,0,1,4.3,4.3,draw))
                 break;
             }
           });
@@ -5757,7 +5770,8 @@ queue(rand(21)*.32,()=>{
              tileAt(floor((xx+a)/T),floor((zz+b)/T))!==1)
             continue;
 
-          if(place(xx-a*(depth+6),zz-b*(depth+6),
+          if(breakPlace84('curb:'+x+','+z+','+a+','+b,draw===mail?'mailbox':null,
+                   xx-a*(depth+6),zz-b*(depth+6),
                    a,b,w,depth,draw,0,stop?27:14)) {
             filled.push({row,along,stop});
             return;
@@ -7025,6 +7039,30 @@ function riverfrontGround(x0, z0, grp, disp) {
 
   return gg;
 }
+function syncProps84(grp) {
+  const u = grp.userData;
+  if (!u.props84 || u.rev84 === G.propRev84) return;
+  for (const v of u.props84) {
+    if (v.hidden === v.p.broken) continue;
+    const hide = v.p.broken;
+    for (const r of v.spans) {
+      const {attr,lo,hi} = r, a = attr.array;
+      if (hide) {
+        r.saved = a.slice(lo,hi);
+        if (r.zero) a.fill(0,lo,hi);
+        else for (let i=lo+3; i<hi; i++) a[i] = a[i-3];
+      } else {
+        a.set(r.saved,lo);
+        r.saved = null;
+      }
+      if (attr.addUpdateRange) attr.addUpdateRange(lo,hi-lo);
+      attr.needsUpdate = true;
+    }
+    v.hidden = hide;
+  }
+  u.rev84 = G.propRev84;
+}
+
 function buildChunk(cx, cy) {
   const grp = new THREE.Group(), x0 = cx * CS, z0 = cy * CS, x1 = x0 + CS, z1 = z0 + CS, disp = [];
   const gcv = W.renderGround(cx, cy, G.lowSpec ? 384 : G.coarse ? 512 : 768); try { if (window.G3T && G3T.groundDecor) G3T.groundDecor(gcv, cx, cy, W); } catch (e) { console.error('groundDecor ' + e.message); } try { if (typeof groundCorners === 'function') groundCorners(gcv.getContext('2d'), gcv.width / CS, { x0, z0, size: CS, T, R: KERB_R, tileAt: (a, b) => W.tileAt(a, b), districtAt: (a, b) => W.districtAt(a, b) }); } catch (e) { console.error('groundCorners ' + e.message); } try { if (typeof groundShade === 'function') { const gb = []; for (const b of W.buildings) { if (b.kind === 'dome' || b.kind === 'pavilion') continue; if ((b.x + b.w) * T < x0 - 40 || b.x * T > x1 + 40 || (b.y + b.h) * T < z0 - 40 || b.y * T > z1 + 40) continue; gb.push(Object.assign({}, b, { H: bHeight(b).h })); } groundShade(gcv.getContext('2d'), gcv.width / CS, { x0, z0, size: CS, T, buildings: gb, tileAt: (a, b) => W.tileAt(a, b) }); } } catch (e) { console.error('groundShade ' + e.message); } const gg = riverfrontGround(x0, z0, grp, disp); if (gg) { const tex = new THREE.CanvasTexture(gcv); tex.anisotropy = G.lowSpec ? 4 : 8; tex.encoding = THREE.sRGBEncoding; const gm = groundMat(tex, gcv.width); const ground = new THREE.Mesh(gg, gm); ground.receiveShadow = true; ground.position.set(x0 + CS / 2, 0, z0 + CS / 2); grp.add(ground); disp.push(tex, gg, gm); }
@@ -7038,15 +7076,80 @@ function buildChunk(cx, cy) {
   addKerbs(get('all|plain'), cx, cy);
   for (const [k, B] of batches) { if (!B.p.length) continue; const [kind, part] = k.split('|'); const g = batchGeo(B); const mat = kind === 'roof' ? roofMat(part) : kind === 'iron' ? ironMat : part === 'plain' ? propMat : wallMat(kind, part); grp.add(shad(new THREE.Mesh(g, mat))); disp.push(g); }
   // props: trees, lamps, tombs, statue, boats, wheel
+  const views84 = [], lamps84 = new Map(), tried84 = new Set();
+
+  function view84(id,kind,x,y) {
+    const v = {id,kind,x,y,spans:[],hidden:false};
+    views84.push(v);
+    return v;
+  }
+
+  function span84(v,b,lo) {
+    if (b.p.length <= lo) return;
+    const r = {lo,hi:b.p.length};
+    v.spans.push(r);
+    (b.spans84 || (b.spans84 = [])).push(r);
+  }
+
   const M = window.G3M; let qn = null; const glow = [], lodN = azN, lodF = newBatch();   // trees and lamps: a near and a far version, one of them drawn
   if (M) {
     for (const t of W.trees) if (t.x >= x0 && t.x < x1 && t.y >= z0 && t.y < z1) { try { const tr = t.k === 0 ? t.r * .62 : t.r * .8, sd = Math.abs((t.x * 7 + t.y) | 0), tm = at(t.x, 0, t.y, t.k === 0 ? (sd % 2) * PI + ((sd >> 1) % 5 - 2) * .09 : sd % 6); if (t.k === 0) { bake(M.oak(t.r, sd >> 1), lodN, tm); bake(M.oak(t.r, sd >> 1, 1), lodF, tm); } else bake(t.k === 1 ? M.cypress(tr, sd) : M.palm(tr, sd), props, tm); } catch (e) {} }
-    for (const l of W.lamps) if (l.x >= x0 && l.x < x1 && l.y >= z0 && l.y < z1 && W.districtAt(l.x + 40, l.y + 40) !== 16 && !W.solidPx(l.x, l.y)) { try { bake(M.lamp(), lodN, at(l.x, 0, l.y)); bake(M.lamp(1), lodF, at(l.x, 0, l.y)); } catch (e) {} glow.push(l.x, l.y, 38); }
+    for (const l of W.lamps) if (l.x >= x0 && l.x < x1 && l.y >= z0 && l.y < z1 && W.districtAt(l.x + 40, l.y + 40) !== 16 && !W.solidPx(l.x, l.y)) {
+      const n84 = lodN.p.length, f84 = lodF.p.length;
+      const fn84 = lodN.f.length, ff84 = lodF.f.length;
+      try {
+        bake(M.lamp(), lodN, at(l.x, 0, l.y));
+        bake(M.lamp(1), lodF, at(l.x, 0, l.y));
+        if (lodN.p.length <= n84 || lodF.p.length <= f84) throw Error('empty lamp');
+      } catch (e) {
+        for (const [b,k,m] of [[lodN,n84,fn84],[lodF,f84,ff84]]) {
+          b.p.length = b.n.length = b.c.length = k;
+          b.f.length = m;
+        }
+        continue;
+      }
+      const v84 = view84('lamp:'+l.x+','+l.y,'lamp',l.x,l.y);
+      span84(v84,lodN,n84);
+      span84(v84,lodF,f84);
+      lamps84.set(glow.length,v84);
+      glow.push(l.x, l.y, 38);
+    }
     const tx0 = Math.floor(x0 / T), ty0 = Math.floor(z0 / T);
     for (let ty = ty0; ty < ty0 + CS / T; ty++) for (let tx = tx0; tx < tx0 + CS / T; tx++) if (W.tileAt(tx, ty) === TT.TOMB) { try { bake(W.zone[W.idx(tx, ty)] === W.DZ.square ? M.statue() : M.tomb(), props, at((tx + .5) * T, 0, (ty + .5) * T, W.zone[W.idx(tx, ty)] === W.DZ.square ? 0 : ((tx + ty) % 2) * PI / 2)); } catch (e) {} }
     for (const d of W.decor) if (d.x >= x0 && d.x < x1 && d.y >= z0 && d.y < z1) { try { if (d.k === 'boat') bake(M.boat(d.c), props, at(d.x, -1, d.y, PI / 2)); else if (d.k === 'chair') bake(M.chair(), props, at(d.x, 0, d.y, .6)); else if (d.k === 'wheel') { const f = M.ferris(); f.position.set(d.x, 0, d.y); f.rotation.y = .5; toonTree(f); grp.add(f); ferris.push(f); grp.userData.ferris = f; } } catch (e) {} }
   }
-  try { if (typeof streetDressing === 'function') { const sdEnv = { label: LB ? (text, style, bl, br, tr, tl, seed) => labelQuad(LB, text, style, bl, br, tr, tl, seed) : null, streetAt: (x, z) => W.streetAt(x, z), signs: (window.FLAVOR && FLAVOR.signs) || {}, short: (t, n) => (window.GPTLABEL ? GPTLABEL.short(t, n) : String(t).toUpperCase().slice(0, n || 7)), x0, z0, x1, z1, T, low: !!G.lowSpec, tileAt: (a, b) => W.tileAt(a, b), districtAt: (a, b) => W.districtAt(a, b), RAIL: W.RAIL, lamps: W.lamps.filter(l => l.x >= x0 - 40 && l.x < x1 + 40 && l.y >= z0 - 40 && l.y < z1 + 40), buildings: W.buildings.filter(b => { if (b.kind === 'dome') return false; const bx = (b.x + b.w / 2) * T, bz = (b.y + b.h / 2) * T; return bx >= x0 && bx < x1 && bz >= z0 && bz < z1; }).map(b => { const bh = bHeight(b); return Object.assign({}, b, { H: bh.h, roofY: bh.h + (b.kind === 'tower' && (b.seed >>> 0) % 5 === 0 ? 8 : 0), flat: !bh.K.pitch && b.kind !== 'pavilion' && b.kind !== 'cathedral' }); }) }; const sdr = streetDressing(props, sdEnv); if (sdr && sdr.neon) for (const q of sdr.neon.slice(0, 10)) glow.push(q[0], q[1], -(q[2] || 0xff4fa3)); try { if (typeof quarterNight === 'function') qn = quarterNight({ T, low: !!G.lowSpec, buildings: sdEnv.buildings, districtAt: (a, b) => W.districtAt(a, b), D: props }); } catch (e) { qn = null; console.error('quarterNight ' + e.message); } try { if (typeof yardDressing === 'function') yardDressing(lodN, sdEnv); } catch (e) { console.error('yardDressing ' + e.message); }  try { if (typeof towerDressing === 'function') towerDressing(props, sdEnv); } catch (e) { console.error('towerDressing ' + e.message); } try { if (typeof towerStreet === 'function') towerStreet(props, lodN, sdEnv); } catch (e) { console.error('towerStreet ' + e.message); } } } catch (e) { console.error('dressing ' + e.message); }
+  try { if (typeof streetDressing === 'function') { const sdEnv = { label: LB ? (text, style, bl, br, tr, tl, seed) => labelQuad(LB, text, style, bl, br, tr, tl, seed) : null, streetAt: (x, z) => W.streetAt(x, z), signs: (window.FLAVOR && FLAVOR.signs) || {}, short: (t, n) => (window.GPTLABEL ? GPTLABEL.short(t, n) : String(t).toUpperCase().slice(0, n || 7)), x0, z0, x1, z1, T, low: !!G.lowSpec, tileAt: (a, b) => W.tileAt(a, b), districtAt: (a, b) => W.districtAt(a, b), RAIL: W.RAIL, lamps: W.lamps.filter(l => l.x >= x0 - 40 && l.x < x1 + 40 && l.y >= z0 - 40 && l.y < z1 + 40), buildings: W.buildings.filter(b => { if (b.kind === 'dome') return false; const bx = (b.x + b.w / 2) * T, bz = (b.y + b.h / 2) * T; return bx >= x0 && bx < x1 && bz >= z0 && bz < z1; }).map(b => { const bh = bHeight(b); return Object.assign({}, b, { H: bh.h, roofY: bh.h + (b.kind === 'tower' && (b.seed >>> 0) % 5 === 0 ? 8 : 0), flat: !bh.K.pitch && b.kind !== 'pavilion' && b.kind !== 'cathedral' }); }) };
+sdEnv.tryProp84 = (id,kind,x,y,run) => {
+  tried84.add(id);
+  const start = props.p.length;
+  const labels = LB && kind === 'sign' ? [LB.day,LB.lit] : [];
+  const before = labels.map(b=>b.p.length);
+  let ok = false;
+  try { ok = run(); }
+  finally {
+    if (!ok) labels.forEach((b,i)=>{
+      b.p.length = b.n.length = b.c.length = before[i];
+      b.uv.length = before[i] / 3 * 2;
+    });
+  }
+  if (ok && props.p.length > start) {
+    const v = view84(id,kind,x,y);
+    span84(v,props,start);
+    labels.forEach((b,i)=>span84(v,b,before[i]));
+  }
+  return ok;
+};
+sdEnv.yardProp84 = (id,kind,N,start) => {
+  if (N.p.length <= start) return;
+  const p = N.p;
+  let x = Infinity, z = Infinity, X = -Infinity, Z = -Infinity;
+  for (let i=start; i<p.length; i+=3) {
+    x = Math.min(x,p[i]); X = Math.max(X,p[i]);
+    z = Math.min(z,p[i+2]); Z = Math.max(Z,p[i+2]);
+  }
+  span84(view84(id,kind,(x+X)/2,(z+Z)/2),N,start);
+};
+const sdr = streetDressing(props, sdEnv); if (sdr && sdr.neon) for (const q of sdr.neon.slice(0, 10)) glow.push(q[0], q[1], -(q[2] || 0xff4fa3)); try { if (typeof quarterNight === 'function') qn = quarterNight({ T, low: !!G.lowSpec, buildings: sdEnv.buildings, districtAt: (a, b) => W.districtAt(a, b), D: props }); } catch (e) { qn = null; console.error('quarterNight ' + e.message); } try { if (typeof yardDressing === 'function') yardDressing(lodN, sdEnv); } catch (e) { console.error('yardDressing ' + e.message); }  try { if (typeof towerDressing === 'function') towerDressing(props, sdEnv); } catch (e) { console.error('towerDressing ' + e.message); } try { if (typeof towerStreet === 'function') towerStreet(props, lodN, sdEnv); } catch (e) { console.error('towerStreet ' + e.message); } } } catch (e) { console.error('dressing ' + e.message); }
   for (const b of W.buildings) if (b.lm) { const bx = (b.x + b.w / 2) * T, bz = (b.y + b.h / 2) * T; if (bx >= x0 && bx < x1 && bz >= z0 && bz < z1) { const L = W.LOC[b.lm]; if (L) glow.push(L.x, L.y, -0xff4fa3); } }
   if (lodN.p.length) { const mk = b => { const g = batchGeo(b), m = shad(new THREE.Mesh(g, propFadeMat || propMat)); grp.add(m); disp.push(g); return m; }; grp.userData.lod = [mk(lodN), mk(lodF)]; }
   if (props.p.length) { const g = batchGeo(props); grp.add(shad(new THREE.Mesh(g, propFadeMat || propMat))); disp.push(g); }
@@ -7054,9 +7157,15 @@ function buildChunk(cx, cy) {
   if (glow.length || qp.length || qc.length) { const B = newBatch(); B.uv = []; const c = new THREE.Color(), nr = (qn && qn.neon && qn.neon.r) || 70, nk = (qn && qn.neon && qn.neon.k) || 1.1;
     for (const q of qp.slice(0, 60)) { const ux = q[7] * q[2], uz = -q[6] * q[2], vx = q[6] * q[3], vz = q[7] * q[3]; c.set(q[4]).multiplyScalar(q[5] * 1.9); pushQuad(B, [q[0] - ux + vx, .64, q[1] - uz + vz], [q[0] + ux + vx, .64, q[1] + uz + vz], [q[0] + ux - vx, .64, q[1] + uz - vz], [q[0] - ux - vx, .64, q[1] - uz - vz], 0, 1, 0, c, 0, 0, 1, 1); }   // warm window and door spill (Astra's quarterNight)
     for (const q of qc.slice(0, 40)) { const ux = q[8] * q[3], uz = -q[7] * q[3]; c.set(q[5]).multiplyScalar(q[6] * 1.5); pushQuad(B, [q[0] - ux, q[1] - q[4], q[2] - uz], [q[0] + ux, q[1] - q[4], q[2] + uz], [q[0] + ux, q[1] + q[4], q[2] + uz], [q[0] - ux, q[1] + q[4], q[2] - uz], q[7], 0, q[8], c, 0, 0, 1, 1); }
-    for (let i = 0; i < glow.length; i += 3) { const gx = glow[i], gz = glow[i + 1], neon = glow[i + 2] < 0, r = neon ? nr : 85; c.set(neon ? -glow[i + 2] : 0xff9a3c).multiplyScalar(neon ? nk : 1.15); pushQuad(B, [gx - r, .6, gz + r], [gx + r, .6, gz + r], [gx + r, .6, gz - r], [gx - r, .6, gz - r], 0, 1, 0, c, 0, 0, 1, 1); if (!neon) { const s = 13, y = 33.5; c.set(0xffb060); pushQuad(B, [gx - s, y - s, gz], [gx + s, y - s, gz], [gx + s, y + s, gz], [gx - s, y + s, gz], 0, 0, 1, c, 0, 0, 1, 1); pushQuad(B, [gx, y - s, gz + s], [gx, y - s, gz - s], [gx, y + s, gz - s], [gx, y + s, gz + s], 1, 0, 0, c, 0, 0, 1, 1); } } const g = batchGeo(B); const m = new THREE.Mesh(g, glowMat); m.renderOrder = 2; grp.add(m); disp.push(g); if (streakMat) { const sg = streakGeo(glow), sm = new THREE.Mesh(sg, streakMat); sm.frustumCulled = false; sm.renderOrder = 2; grp.add(sm); disp.push(sg); grp.userData.streak = sm; } }
+    for (let i = 0; i < glow.length; i += 3) { const start84 = B.p.length; const gx = glow[i], gz = glow[i + 1], neon = glow[i + 2] < 0, r = neon ? nr : 85; c.set(neon ? -glow[i + 2] : 0xff9a3c).multiplyScalar(neon ? nk : 1.15); pushQuad(B, [gx - r, .6, gz + r], [gx + r, .6, gz + r], [gx + r, .6, gz - r], [gx - r, .6, gz - r], 0, 1, 0, c, 0, 0, 1, 1); if (!neon) { const s = 13, y = 33.5; c.set(0xffb060); pushQuad(B, [gx - s, y - s, gz], [gx + s, y - s, gz], [gx + s, y + s, gz], [gx - s, y + s, gz], 0, 0, 1, c, 0, 0, 1, 1); pushQuad(B, [gx, y - s, gz + s], [gx, y - s, gz - s], [gx, y + s, gz - s], [gx, y + s, gz + s], 1, 0, 0, c, 0, 0, 1, 1); if (lamps84.has(i)) span84(lamps84.get(i),B,start84); } } const g = batchGeo(B); const m = new THREE.Mesh(g, glowMat); m.renderOrder = 2; grp.add(m); disp.push(g); if (streakMat) { const sg = streakGeo(glow), sm = new THREE.Mesh(sg, streakMat); sm.frustumCulled = false; sm.renderOrder = 2; grp.add(sm); disp.push(sg); grp.userData.streak = sm; for (const [i84,v84] of lamps84) { v84.spans.push({attr:sg.attributes.uv,lo:i84 * 4,hi:i84 * 4+12,zero:true}); v84.spans.push({attr:sg.attributes.color,lo:i84 * 6,hi:i84 * 6+18,zero:true}); } } }
   if (LB) for (const k of ['day', 'lit']) if (LB[k].p.length) { const g = batchGeo(LB[k]), m = new THREE.Mesh(g, k === 'lit' ? labelLit : labelMat); m.renderOrder = 1; grp.add(m); disp.push(g); (grp.userData.lbl || (grp.userData.lbl = [])).push(m); m.userData.lit = k === 'lit'; }
-  grp.userData.disp = disp; grp.userData.cx = x0 + CS / 2; grp.userData.cz = z0 + CS / 2; scene.add(grp); return grp;
+  grp.userData.disp = disp; grp.userData.cx = x0 + CS / 2; grp.userData.cz = z0 + CS / 2;
+  grp.userData.tried84 = tried84;
+  grp.userData.props84 = views84.filter(v=>v.spans.length && v.spans.every(r=>r.attr));
+  for (const v of grp.userData.props84) v.p = G.bindProp84(v.id,v.kind,v.x,v.y);
+  if (G.propTried84) for (const id of tried84) G.propTried84.add(id);
+  syncProps84(grp);
+  scene.add(grp); return grp;
 }
 /* ground: sharp-bilinear texel edges near the camera (Astra) */
 /*GM0*/
@@ -7174,7 +7283,7 @@ function addKerbs(B, cx, cy) { // raised kerb stones wherever a banquette meets 
           if (horiz) { const X0 = (tx0 + s0) * T + cr(tx0 + s0, ty0 + a, -1, dy), X1 = (tx0 + s1) * T - cr(tx0 + s1 - 1, ty0 + a, 1, dy), z = (ty0 + a + (dy > 0 ? 1 : 0)) * T, zi = z - dy * Wd; if (dy < 0) { pushQuad(B, [X1, 0, z], [X0, 0, z], [X0, H, z], [X1, H, z], 0, 0, -1, kD, 0, 0, 1, 1); pushQuad(B, [X0, H, z], [X0, .05, zi + 4 * -dy * 0 ], [X1, .05, zi], [X1, H, z], 0, 1, 0, kC, 0, 0, 1, 1); } else { pushQuad(B, [X0, 0, z], [X1, 0, z], [X1, H, z], [X0, H, z], 0, 0, 1, kD, 0, 0, 1, 1); pushQuad(B, [X0, H, z], [X1, H, z], [X1, .05, zi], [X0, .05, zi], 0, 1, 0, kC, 0, 0, 1, 1); } }
           else { const Z0 = (ty0 + s0) * T + cr(tx0 + a, ty0 + s0, dx, -1), Z1 = (ty0 + s1) * T - cr(tx0 + a, ty0 + s1 - 1, dx, 1), x = (tx0 + a + (dx > 0 ? 1 : 0)) * T, xi = x - dx * Wd; if (dx < 0) { pushQuad(B, [x, 0, Z0], [x, 0, Z1], [x, H, Z1], [x, H, Z0], -1, 0, 0, kD, 0, 0, 1, 1); pushQuad(B, [x, H, Z0], [x, H, Z1], [xi, .05, Z1], [xi, .05, Z0], 0, 1, 0, kC, 0, 0, 1, 1); } else { pushQuad(B, [x, 0, Z1], [x, 0, Z0], [x, H, Z0], [x, H, Z1], 1, 0, 0, kD, 0, 0, 1, 1); pushQuad(B, [x, H, Z1], [x, H, Z0], [xi, .05, Z0], [xi, .05, Z1], 0, 1, 0, kC, 0, 0, 1, 1); } } } } } }
 }
-function dropChunk(k) { const g = chunks.get(k); if (!g) return; scene.remove(g); for (const d of g.userData.disp) d.dispose(); g.traverse(o => { if (o.userData && o.userData.sign !== undefined) { o.geometry.dispose(); o.material.dispose(); } }); if (g.userData.ferris) { const i = ferris.indexOf(g.userData.ferris); if (i >= 0) ferris.splice(i, 1); } chunks.delete(k); }
+function dropChunk(k) { const g = chunks.get(k); if (!g) return; if (g.userData.props84) for (const v of g.userData.props84) G.unbindProp84(v.p); scene.remove(g); for (const d of g.userData.disp) d.dispose(); g.traverse(o => { if (o.userData && o.userData.sign !== undefined) { o.geometry.dispose(); o.material.dispose(); } }); if (g.userData.ferris) { const i = ferris.indexOf(g.userData.ferris); if (i >= 0) ferris.splice(i, 1); } chunks.delete(k); }
 function updateChunks(px, pz, budget) {
   const rad = G.lowSpec ? 900 : 1180, c0x = Math.floor((px - rad) / CS), c1x = Math.floor((px + rad) / CS), c0y = Math.floor((pz - rad) / CS), c1y = Math.floor((pz + rad) / CS); const need = [];
   for (let cy = c0y; cy <= c1y; cy++) for (let cx = c0x; cx <= c1x; cx++) { if (cx < 0 || cy < 0 || cx * CS >= W.WPX || cy * CS >= W.HPX) continue; const k = cx + ',' + cy; if (!chunks.has(k)) { const d = Math.hypot((cx + .5) * CS - px, (cy + .5) * CS - pz); if (d < rad + CS * .7) need.push([d, cx, cy, k]); } }
@@ -7666,6 +7775,7 @@ e.m.geometry = wg;
   for (let i = mi; i < markerPool.length; i++) markerPool[i].visible = false;
   partBig.userData.syncTires84();
   // particles and tracers
+  if (partBig.userData.syncDebris84) partBig.userData.syncDebris84();
   let nb = 0, ns = 0; const pb = partBig.geometry.attributes.position.array, cb = partBig.geometry.attributes.color.array, ps = partSmall.geometry.attributes.position.array, cs = partSmall.geometry.attributes.color.array;
   for (const q of G.parts) { const f = 1 - q.t / q.life; if (q.k === 'smoke' || q.k === 'fire' || q.k === 'dust' || q.k === 'flash') { if (nb >= 200) continue; const o = nb * 3; pb[o] = q.x; pb[o + 1] = (q.k === 'smoke' ? 14 + q.t * 34 : q.k === 'fire' ? 12 + q.t * 18 : q.k === 'flash' ? 15 : 4 + q.t * 8); pb[o + 2] = q.y; if (q.k === 'smoke') { cb[o] = cb[o + 1] = cb[o + 2] = .25 * f + .1; } else if (q.k === 'fire') { cb[o] = 1; cb[o + 1] = .45 + .4 * f; cb[o + 2] = .1; } else if (q.k === 'flash') { cb[o] = 1; cb[o + 1] = .95; cb[o + 2] = .6; } else { COL.set(q.c || '#c8beaa'); cb[o] = COL.r * f; cb[o + 1] = COL.g * f; cb[o + 2] = COL.b * f; } nb++; }
     else { if (ns >= 200) continue; const o = ns * 3; ps[o] = q.x; ps[o + 1] = q.k === 'note' ? 26 + q.t * 16 : q.k === 'bead' ? Math.max(1, 30 + q.t * 40 - q.t * q.t * 60) : 10 + q.t * 10; ps[o + 2] = q.y; COL.set(q.c || '#ffd98a'); cs[o] = COL.r; cs[o + 1] = COL.g; cs[o + 2] = COL.b; ns++; } }
@@ -7730,6 +7840,64 @@ G.init3D = function (canvas) {
   shadowMesh = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ color: 0x0a0c1c, map: new THREE.CanvasTexture(sc0), transparent: true, opacity: .46, depthWrite: false }), 120); shadowMesh.frustumCulled = false; shadowMesh.renderOrder = 1; scene.add(shadowMesh);
   const mkPts = (size) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(600), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(600), 3)); g.setDrawRange(0, 0); const p = new THREE.Points(g, new THREE.PointsMaterial({ size, vertexColors: true, map: glowTex, transparent: true, depthWrite: false, sizeAttenuation: true })); p.frustumCulled = false; scene.add(p); return p; };
   partBig = mkPts(26); partSmall = mkPts(7);
+  {
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
+      new THREE.MeshLambertMaterial(),96);
+    const obj = new THREE.Object3D(), color = new THREE.Color();
+    const metal = 0x394754, brass = 0xe0a83a, paper = 0xf5dfb0;
+    const shapes = {
+      lamp:[[31,1.8,1.8,metal],[9,1,1,metal],[4,3,3,brass],[4,3,3,brass],[3,2,2,metal],[2,1,2,paper]],
+      sign:[[17,1.4,1.4,metal],[15,.7,3,0x185844],[15,.7,3,0x185844],[3,1,1,metal],[2,.7,2,paper],[2,.7,2,paper]],
+      bin:[[7,1,6,metal],[7,2,3,0x647c73],[6,2,3,metal],[3,.6,3,paper],[3,.6,2,paper],[2,1,2,brass]],
+      mailbox:[[8,3,5,0x235594],[6,2,5,0x3871ac],[5,1,2,metal],[4,.5,3,paper],[3,.5,2,paper],[3,.5,2,paper]],
+      hydrant:[[6,4,4,0xac3b2d],[4,2,4,0xcd4738],[2,2,3,metal],[2,2,3,brass],[2,1,1,metal],[2,1,1,metal]]
+    };
+    mesh.count = 0;
+    mesh.visible = false;
+    mesh.frustumCulled = false;
+    mesh.name = 'Debris84';
+    scene.add(mesh);
+    partBig.userData.syncDebris84 = function () {
+      let n = 0;
+      for (const q of G.debris84 || []) {
+        const parts = shapes[q.kind];
+        if (!parts) continue;
+        const t = q.t, k = Math.min(1,6-t);
+        const high = q.kind === 'lamp' ? 32 : q.kind === 'sign' ? 18 : 0;
+        for (let i=0; i<parts.length && n<96; i++) {
+          const [l,h,w,col] = parts[i], pole = i===0 && high;
+          const jitter = Math.sin(q.x * .371+q.y * .57+i * 1.7);
+          const a = q.a + (pole ? 0 : (i-2.5) * .54+jitter * .22);
+          let d, y, tilt;
+          if (pole) {
+            const f = Math.min(1,t/.62);
+            tilt = Math.PI/2 * (1-f * f);
+            d = k * l/2 * Math.cos(tilt);
+            y = k * l/2 * Math.sin(tilt);
+          } else {
+            const z = high || 5, up = 12+i * 4;
+            const hit = Math.sqrt(up * up + 360 * z), land = (up+hit)/180;
+            const dt = t-land;
+            y = dt<0 ? z+up * t-90 * t * t : Math.max(0,dt * (hit * .29-90 * dt));
+            d = (10+Math.min(q.speed,280) * .085+i * 2+jitter * 7) * (1-Math.exp(-3 * t));
+            tilt = Math.min(1,t/(land+hit * .29/90)) * Math.PI * (i%2 ? -2 : 2);
+          }
+          obj.position.set(q.x+d * Math.cos(a),.18+k * h/2+y,q.y+d * Math.sin(a));
+          obj.rotation.set(0,-a,tilt,'YXZ');
+          obj.scale.set(l * k,h * k,w * k);
+          obj.updateMatrix();
+          mesh.setMatrixAt(n,obj.matrix);
+          mesh.setColorAt(n++,color.setHex(col));
+        }
+      }
+      mesh.count = n;
+      mesh.visible = n>0;
+      if (n) {
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.instanceColor.needsUpdate = true;
+      }
+    };
+  }
   {
     const cap = 2048, g = new THREE.BufferGeometry();
     const buf = new THREE.InterleavedBuffer(new Float32Array(cap * 24),6);
@@ -7931,7 +8099,7 @@ G.draw3D = function (t, dt) {
     if (Math.abs(S.time - skyT) > .04) { skyT = S.time; try { const tx = G3T.skyTexture(sk); if (skyDome.material.map !== tx) { skyDome.material.map = tx; skyDome.material.needsUpdate = true; } } catch (e) {} } }
   scene.fog.near = (S.parade ? 620 : 560) - night * 220; scene.fog.far = (G.lowSpec ? 940 : 1190) - night * 120;
   skyDome.position.set(cam3.px, -60, cam3.pz);
-  for (const g of chunks.values()) { const d = Math.hypot(g.userData.cx - cam3.px, g.userData.cz - cam3.pz); g.visible = d < scene.fog.far + CS * .75; if (g.userData.lod) { const nr = d < (G.lowSpec ? 385 : 760); g.userData.lod[0].visible = nr; g.userData.lod[1].visible = !nr; } if (g.userData.streak) g.userData.streak.visible = d < 780 && ((g.userData.cx - cam3.px) * Math.cos(cam3.yaw) + (g.userData.cz - cam3.pz) * Math.sin(cam3.yaw)) > -CS * .8;   // reflection streaks only where they can be seen
+  for (const g of chunks.values()) { syncProps84(g); const d = Math.hypot(g.userData.cx - cam3.px, g.userData.cz - cam3.pz); g.visible = d < scene.fog.far + CS * .75; if (g.userData.lod) { const nr = d < (G.lowSpec ? 385 : 760); g.userData.lod[0].visible = nr; g.userData.lod[1].visible = !nr; } if (g.userData.streak) g.userData.streak.visible = d < 780 && ((g.userData.cx - cam3.px) * Math.cos(cam3.yaw) + (g.userData.cz - cam3.pz) * Math.sin(cam3.yaw)) > -CS * .8;   // reflection streaks only where they can be seen
     const sv = d < (G.lowSpec ? 560 : 760); if (g.userData.lbl) for (const m of g.userData.lbl) m.visible = m.userData.lit ? d < 900 : sv; if (g.userData.signs && g.userData.sv !== sv) { g.userData.sv = sv; for (const m of g.userData.signs) m.visible = sv || !!m.userData.sign; } }
   const hot = FX.on && FX.hdr && !FX.fail;
   for (const m of wallMats.values()) if (m.emissiveMap) m.emissiveIntensity = night * (hot ? 1.9 : FX.toon ? 1.25 : 1.05);
