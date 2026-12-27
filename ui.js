@@ -9,7 +9,7 @@ const TAU = Math.PI * 2;
 
 /* ---------- cast ---------- */
 const CAST = G.CAST = {
-  REMY: { name: 'Dalton Drake', skin: '#e0ac80', hair: '#1a1410', style: 'pomp', top: '#3a2a22', collar: '#f2efe6', bg: '#3b2450' },
+  REMY: { name: 'Dalton Degas', skin: '#e0ac80', hair: '#1a1410', style: 'pomp', top: '#3a2a22', collar: '#f2efe6', bg: '#3b2450' },
   VO: { name: 'Dalton \u00b7 looking back', skin: '#e0ac80', hair: '#1a1410', style: 'pomp', top: '#3a2a22', collar: '#f2efe6', bg: '#1f3a40', vo: true },
   SIL: { name: 'Mr. Sil Fontenelli', skin: '#e8c4a0', hair: '#c9c9c9', style: 'slick', top: '#1f1f26', collar: '#f2efe6', glasses: 'tint', cigar: true, bg: '#40202a' },
   DIZZY: { name: 'Jamey "Dizzy" Lacoste', skin: '#d9a47a', hair: '#0f0c0a', style: 'slick', top: '#b3262e', chain: true, scar: true, bg: '#4a2a1a' },
@@ -349,7 +349,7 @@ p.y >= -r && p.y <= h + r;
 const city = W.CITY || "New Crescent";
 const citySize = w < 340 ? 13 : 15;
 const cityFont = citySize + "px " + DISPLAY_FONT;
-const subFont = "700 10px " + UI_FONT;
+const subFont = "700 16px " + UI_FONT;
 
 c.font = cityFont;
 const cityWidth = c.measureText(city).width;
@@ -369,8 +369,8 @@ const hint = zoomed
 ? "DRAG TO PAN - TAP TO ZOOM OUT"
 : "TAP TO ZOOM";
 const credit = "© OpenStreetMap contributors";
-const hintFont = "700 10px " + UI_FONT;
-const creditFont = "500 9.5px " + UI_FONT;
+const hintFont = "700 16px " + UI_FONT;
+const creditFont = "500 16px " + UI_FONT;
 
 c.font = hintFont;
 const hintW = Math.min(w - 12, Math.ceil(c.measureText(hint).width) + 16);
@@ -500,9 +500,7 @@ const p = project(item.tx, item.ty);
 if (p.x < 0 || p.x > w || p.y < 0 || p.y > h) return;
 
 const water = item.priority < 2;
-const size = zoomed
-? (water || item.priority <= 4 ? 13 : 12)
-: (water ? 12 : 11);
+const size = 16;
 const font = "700 " + size + "px " + UI_FONT;
 c.font = font;
 
@@ -746,7 +744,7 @@ c.lineTo(buttonX, buttonY + 6);
 c.stroke();
 
 // Mission blips.
-c.font = "700 11px " + UI_FONT;
+c.font = "700 16px " + UI_FONT;
 c.textAlign = "center";
 c.textBaseline = "middle";
 
@@ -961,13 +959,148 @@ UI.pause = function () { if (G.state !== 'play') return; G.state = 'pause'; UI.p
   M.forEach((m, i) => { const p = document.createElement('p'); p.textContent = (i < S.mi ? '\u2713 ' : i === S.mi ? '\u25b8 ' : '\u00b7 ') + (i <= S.mi ? m.title + ' \u2014 ' + m.blurb : '???'); p.style.color = i < S.mi ? '#b8f0a8' : i === S.mi ? '#ffd95a' : '#777'; st.appendChild(p); });
   const gl = $('pGloss'); if (!gl.firstChild && window.FLAVOR) { const dl = document.createElement('dl'); FLAVOR.glossary.forEach(g => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = g.term; dd.textContent = g.meaning; dl.appendChild(dt); dl.appendChild(dd); }); gl.appendChild(dl); const h3 = document.createElement('h3'); h3.textContent = 'The Crescent Courier'; gl.appendChild(h3); FLAVOR.news.forEach(n => { const p = document.createElement('p'); p.textContent = n; gl.appendChild(p); }); } };
 UI.resume = function () { if (G.state !== 'pause') return; show('pause', false); G.state = 'play'; UI.playChrome(true); try { AudioSys.duck(0); } catch (e) {} };
+const case84 = $('case84');
+
+function open84() {
+  const F = G.files84, paused = G.state === 'pause';
+  if (case84.open || !F || (!paused && G.state !== 'title')) return;
+  case84.showModal();
+  let back, status;
+
+  function el(tag, text, parent = case84) {
+    const x = document.createElement(tag);
+    x.textContent = text;
+    parent.appendChild(x);
+    return x;
+  }
+
+  function run(fn) {
+    try { fn(); }
+    catch (e) {
+      status.textContent = e.name === 'Error' ? e.message : 'Storage unavailable or full. Check browser settings.';
+      status.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function button(label, fn, parent = case84) {
+    const b = el('button', label, parent);
+    b.type = 'button';
+    b.onclick = () => run(fn);
+    return b;
+  }
+
+  function page(title, prev) {
+    case84.replaceChildren();
+    back = prev;
+    button(prev === close ? 'Close' : 'Back', prev).className = 'cfBack';
+    el('h2', title);
+    status = el('p', '');
+    status.setAttribute('role', 'status');
+    case84.scrollTop = 0;
+  }
+
+  function close() {
+    case84.close();
+  }
+
+  function label(f) {
+    return (f.n ? String(f.n).padStart(2, '0') : 'AUTO') + ' \u00b7 ' +
+      (f.bad ? 'Unreadable file' : f.name || 'Empty file');
+  }
+
+  function details(f) {
+    const d = f.data, date = new Date(f.savedAt);
+    const stamp = Number.isFinite(f.savedAt) && Number.isFinite(+date)
+      ? date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '\u2014';
+    return d.mi + ' jobs done \u00b7 $' + d.money.toLocaleString() + ' \u00b7 ' + d.dbl.length + ' doubloons \u00b7 ' + stamp;
+  }
+
+  function list(msg = '', focus = 0) {
+    page('Case Files', close);
+    status.textContent = msg || (paused && !F.allowed() ? 'Finish your current job before saving.' : '');
+    el('p', "Progress is saved. You'll return home when you load.");
+    for (let i = 0; i <= 10; i++) {
+      const f = F.read(i);
+      const b = button(label(f), () => select(f));
+      b.className = 'cfRow';
+      if (f.data) el('small', details(f), b);
+      if (!f.data && !(i && (f.bad || F.allowed()))) b.disabled = true;
+      if (i === focus && !b.disabled) b.focus();
+    }
+  }
+
+  function select(f) {
+    page(label(f), () => list('', f.n));
+    if (f.data) {
+      el('p', details(f));
+      button('Load', () => edit(f, 'Load'));
+    }
+    if (f.n) {
+      if (F.allowed()) button(f.raw === null ? 'Save' : 'Overwrite', () => edit(f, f.raw === null ? 'Save' : 'Overwrite'));
+      if (f.data) button('Rename', () => edit(f, 'Rename'));
+      if (f.raw !== null) button('Delete', () => edit(f, 'Delete'));
+    }
+    case84.querySelector('button').focus();
+  }
+
+  function edit(f, action) {
+    page(action + ' \u00b7 ' + label(f), () => select(f));
+    const load = action === 'Load', del = action === 'Delete';
+    if (load) el('p', (paused ? 'Leave this game and lose unsaved progress? ' : '') +
+      (f.n ? 'Loading replaces your autosave.' : 'Load the current autosave?'));
+    if (del || action === 'Overwrite') el('p', action + ' this file permanently?');
+    const form = el('form', '');
+    let input;
+    if (!load && !del) {
+      input = el('input', '', form);
+      input.maxLength = 32;
+      input.placeholder = 'File name';
+      input.setAttribute('aria-label', 'File name');
+      input.value = f.name || F.suggestion();
+    }
+    const ok = el('button', 'Confirm ' + action.toLowerCase(), form);
+    ok.type = 'submit';
+    button('Cancel', back, form);
+    form.onsubmit = e => {
+      e.preventDefault();
+      run(() => {
+        if (load) {
+          F.load(f);
+          close();
+          return;
+        }
+        F.write(f, action, input && input.value);
+        list(del ? 'File deleted.' : action === 'Rename' ? 'File renamed.' : 'Game saved.', f.n);
+      });
+    };
+    if (input) {
+      input.focus();
+      input.select();
+    } else case84.querySelector('button').focus();
+  }
+
+  case84.oncancel = e => {
+    e.preventDefault();
+    run(back);
+  };
+
+  run(list);
+}
+
+$('pFiles84').addEventListener('click', open84);
+$('tFiles84').addEventListener('click', open84);
+
+window.addEventListener('keydown', e => {
+  if (case84.open) e.stopImmediatePropagation();
+}, true);
+
 $('pResume').addEventListener('click', UI.resume); $('bPause').addEventListener('click', UI.pause);
 $('ptabs').addEventListener('click', e => { const p = e.target.dataset && e.target.dataset.p; if (!p) return; for (const b of $('ptabs').children) b.classList.toggle('on', b === e.target); for (const id of ['pMap', 'pStory', 'pGloss', 'pHelp', 'pDrive']) $(id).classList.toggle('on', id === p); /* TOUCH: pDrive */ if (p === 'pMap') UI.bigMap($('mapcv')); });
 $('pSound').addEventListener('click', () => { try { const m = !AudioSys.isMuted(); AudioSys.setMuted(m); $('pSound').textContent = 'Sound: ' + (m ? 'off' : 'on'); } catch (e) {} });
 /* MUSIC */ $('pTapes').addEventListener('click', () => { try { AudioSys.init(); } catch (e) {} $('tapeIn').click(); });
 /* MUSIC */ $('tapeIn').addEventListener('change', e => { try { const n = AudioSys.addTapes(e.target.files); $('pTapes').textContent = n ? 'Your Tapes: ' + n + (n > 1 ? ' songs' : ' song') + ' \u00b7 add more' : 'Play your own songs'; } catch (x) {} e.target.value = ''; });
-let newArm = 0; $('pNew').addEventListener('click', () => { if (performance.now() - newArm < 3000) { G.resetSave(); location.hash = ''; G.newGame(); show('pause', false); } else { newArm = performance.now(); $('pNew').textContent = 'Tap again to erase'; setTimeout(() => $('pNew').textContent = 'New game', 3000); } });
-UI.keydown = function (e) {
+let newArm = -Infinity; $('pNew').addEventListener('click', () => { if (performance.now() - newArm < 3000) { G.resetSave(); location.hash = ''; G.newGame(); show('pause', false); } else { newArm = performance.now(); $('pNew').textContent = 'Tap again to replace autosave'; setTimeout(() => $('pNew').textContent = 'New game', 3000); } });
+UI.keydown = function (e) { if ($('case84').open) return true;
   if (G.state === 'dialog') { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyF' || e.code === 'KeyJ') { advance(); return true; } if (e.code === 'Escape') { endDialog(); return true; } return true; }
   if (G.state === 'card') { if (e.code === 'Space' || e.code === 'Enter') closeCard(); return true; }
   if (G.state === 'box') { ringKey(e.code, true); return true; }
@@ -1376,33 +1509,158 @@ function drawRing() {
   // floor + chalk ring
   c.fillStyle = '#4a3a2c'; c.fillRect(0, 300, Wd, 160); c.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 12; i++) c.fillRect(i * 64, 300, 2, 160);
   c.strokeStyle = 'rgba(245,240,225,.7)'; c.lineWidth = 4; c.setLineDash([14, 9]); c.beginPath(); c.ellipse(360, 392, 300, 52, 0, 0, TAU); c.stroke(); c.setLineDash([]);
-  const fighter = (x, dir, col, skin, hair, state, fx, name) => { c.save(); c.translate(x, 0); c.scale(dir, 1);
-    let lean = 0, lf = 34, lfy = 232, rf = 22, rfy = 252;      // fist positions (lead, rear)
-    if (state === 'jab') { lf = 112; lfy = 222; lean = 8; } else if (state === 'hookw') { rf = -18; rfy = 246; lean = -10; } else if (state === 'rec') { rf = 104; rfy = 224; lean = 14; } else if (state === 'block') { lf = 30; lfy = 204; rf = 36; rfy = 222; lean = -4; }
-    else if (state === 'wind') { rf = -26; rfy = 236; lean = -14; } else if (state === 'strike') { rf = 118; rfy = 220; lean = 18; } else if (state === 'stagger') { lean = -22; lf = 12; lfy = 262; rf = 0; rfy = 270; } else { const b = Math.sin(r.t * 5 + x) * 3; lfy += b; rfy -= b; }
-    if (fx > 0) lean -= 14;
-    c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(lean * .3, 398, 52, 11, 0, 0, TAU); c.fill();
-    c.strokeStyle = '#2b2b33'; c.lineWidth = 22; c.lineCap = 'round'; c.beginPath(); c.moveTo(-12 + lean * .3, 310); c.lineTo(-24, 390); c.moveTo(10 + lean * .3, 310); c.lineTo(26, 390); c.stroke();            // legs
-    c.fillStyle = col; c.beginPath(); c.moveTo(-30 + lean * .4, 316); c.lineTo(28 + lean * .4, 316); c.lineTo(34 + lean, 214); c.lineTo(-34 + lean, 214); c.closePath(); c.fill();                           // trunk / torso
-    c.fillStyle = skin; c.beginPath(); c.moveTo(-32 + lean * .7, 286); c.lineTo(30 + lean * .7, 286); c.lineTo(36 + lean, 210); c.lineTo(-36 + lean, 210); c.closePath(); c.fill();
-    c.strokeStyle = skin; c.lineWidth = 17; c.beginPath(); c.moveTo(-26 + lean, 222); c.lineTo((rf + lean - 26) / 2 - 6, (rfy + 240) / 2 + 12); c.lineTo(rf + lean, rfy); c.stroke();                      // rear arm
-    c.fillStyle = skin; c.beginPath(); c.arc(4 + lean * 1.25, 180, 27, 0, TAU); c.fill(); c.fillStyle = hair; c.beginPath(); c.arc(0 + lean * 1.25, 174, 27, Math.PI * .95, Math.PI * 1.95); c.fill();        // head
-    c.fillStyle = '#1a1210'; c.fillRect(14 + lean * 1.25, 176, 6, 4); if (fx > 0) { c.fillStyle = '#fff'; c.font = '700 26px sans-serif'; c.fillText('\u2737', 26 + lean, 160); }
-    c.strokeStyle = skin; c.lineWidth = 17; c.beginPath(); c.moveTo(24 + lean, 224); c.lineTo((lf + lean + 24) / 2, (lfy + 240) / 2 + 8); c.lineTo(lf + lean, lfy); c.stroke();                           // lead arm
-    c.fillStyle = W.shade(skin, .12); c.beginPath(); c.arc(lf + lean, lfy, 13, 0, TAU); c.arc(rf + lean, rfy, 13, 0, TAU); c.fill(); c.strokeStyle = '#f2efe6'; c.lineWidth = 3; c.beginPath(); c.arc(lf + lean, lfy, 13, 1, 4); c.stroke();
-    c.restore(); };
+  const fighter = (x, dir, col, skin, hair, state, fx) => {
+    const player = dir > 0, t = r.t, left = player ? r.pt : r.ot;
+    const ease = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+    const mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
+    const pulse = (s, peak, end) => ease(s / peak) * (1 - ease((s - peak) / (end - peak)));
+
+    // Lean, lead x/y, rear x/y, knee bend, forward weight.
+    const rest = [0, 34, 232, 22, 252, 0, 0];
+    const rear = player ? [14, 34, 232, 104, 224, 1, 1] : [18, 34, 232, 118, 220, 1, 1];
+    const cache = drawRing.poses || (drawRing.poses = new WeakMap());
+    if (!cache.has(r)) cache.set(r, {});
+    const pair = cache.get(r);
+    const a = pair[dir] || (pair[dir] = { pose: rest, block: false, changed: -1, fade: 0, fx: 0, hit: -1, power: 0 });
+
+    // Keep the move clock running under the guard. A queued jab can skip idle.
+    const block = state === 'block';
+    if (block) state = r.p === 'idle' ? '' : r.p;
+    if (r.done && (state === 'hookw' || state === 'wind')) state = '';
+    if (state !== a.state || (state === 'jab' && left > a.left)) {
+      a.swing = player
+        ? a.state === 'hookw' && state === 'rec' && left <= .22
+        : a.state === 'wind' && (state === 'strike' || state === 'stagger');
+      a.from = a.pose;
+      a.start = t;
+      a.state = state;
+    }
+    a.left = left;
+    const s = t - a.start;
+    let p;
+    if (state === 'jab') {
+      const u = ease(s / .05);
+      p = mix(a.from, [8, 112, 222, 22, 252, 0, 1], u);
+      p[6] += .8 * u * (1 - u);
+      p[1] += 6 * pulse(s - .05, .022, .065);
+      p = mix(p, rest, ease((s - .080) / .095));
+    } else if (state === 'hookw' || state === 'wind') {
+      const load = player ? [-10, 34, 232, -18, 246, 7, 0] : [-14, 34, 232, -26, 236, 9, 0];
+      const span = player ? .115 : r.heavy ? .13 : .10;
+      const u = ease(1 - (left - .015) / span);
+      p = mix(mix(a.from, load, ease(s / .16)), rear, u);
+      p[4] -= (player ? 68 : 36) * u * (1 - u);
+      p[6] += .8 * u * (1 - u);
+    } else if (state === 'rec' || state === 'strike' || state === 'stagger') {
+      // A block skips the strike frame. An interrupted hook gets .30 s of recovery.
+      const stun = state === 'stagger';
+      const target = stun ? [-22, 12, 262, 0, 270, 6, 0] : rest;
+      const duration = stun ? .105 : state === 'strike' ? .11 : .15;
+      const contact = a.swing ? mix(a.from, rear, ease(s / .022)) : a.from;
+      p = mix(contact, target, ease((s - (a.swing ? .035 : 0)) / duration));
+      if (a.swing) p[3] += (stun ? 3 : player ? 8 : r.heavy ? 11 : 7) * pulse(s, .033, .085);
+      if (stun) p[0] -= 5 * pulse(s - .07, .075, .245);
+    } else {
+      p = mix(a.from, rest, ease(s / .17));
+    }
+    a.pose = p;
+    if (block !== a.block) {
+      a.block = block;
+      a.cover = a.shown || rest;
+      a.changed = t;
+      a.fade = block ? .075 : state ? .055 : .12;
+    }
+    if (block) p = [-4, 30, 204, 36, 222, 5, 0];
+    if (t - a.changed < a.fade) p = mix(a.cover, p, ease((t - a.changed) / a.fade));
+    a.shown = p;
+
+    // Recoil is additive. Never bake it back into the next transition.
+    const braced = block && r.os === 'stagger' && a.os !== 'stagger';
+    if (fx > a.fx || braced) {
+      a.hit = t + (!player && r.p === 'jab' ? .045 : 0);
+      a.power = braced ? 6 : 14;
+    }
+    a.fx = fx;
+    a.os = r.os;
+    const recoil = a.power * pulse(t - a.hit, .048, .18);
+    const [lean, lf, lfy, rf, rfy, bend, drive] = p;
+    const bob = Math.sin(t * 5 + x) * (1 - drive);
+    const turn = ease((rf - 22) / 82);
+
+    // Follow a retreating torso without moving either foot.
+    const rival = pair[-dir];
+    const reach = rival ? drive * Math.max(0, -rival.shown[0]) : 0;
+    const dip = bend + bob * 1.2 + recoil * .15;
+    const hip = 8 + lean * .45 + 10 * drive + reach * .35 - recoil * .3;
+    const chest = 16 + lean + 22 * drive + reach * .65 + bob * 1.5 - recoil;
+    const head = chest + 4 + lean * .25 - recoil * .45 + 1.5 * Math.cos(t * 5 + x);
+    const belt = hip + (chest - hip) * .36;
+    const lx = chest + lf + reach * .55 * (1 - turn), ly = lfy + dip + 2 * bob;
+    const rx = chest + rf + reach * .55 * turn, ry = rfy + dip - 3 * bob;
+
+    c.save(); c.translate(x, 0); c.scale(dir, 1);
+    c.fillStyle = 'rgba(0,0,0,.35)';
+    c.beginPath(); c.ellipse(hip * .3, 398, 52, 11, 0, 0, TAU); c.fill();
+
+    c.strokeStyle = '#2b2b33'; c.lineWidth = 22; c.lineCap = c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(hip - 12, 310 + dip); c.lineTo(hip * .5 - 14 + dip, 350 + dip * .5); c.lineTo(-24, 390);
+    c.moveTo(hip + 10, 310 + dip); c.lineTo(hip * .5 + 25 + dip, 350 + dip * .5); c.lineTo(26, 390);
+    c.stroke();
+
+    const body = (color, mid, y, w, top, width) => {
+      c.fillStyle = color; c.beginPath();
+      c.moveTo(mid - w, y + dip); c.lineTo(mid + w - 2, y + dip);
+      c.lineTo(chest + width, top + dip + 4 * turn);
+      c.lineTo(chest - width, top + dip - 4 * turn);
+      c.closePath(); c.fill();
+    };
+    body(col, hip, 316, 30, 214, 34);
+    body(skin, belt, 286, 32, 210, 36);
+    c.fillRect(head - 10, 198 + dip, 20, 19);
+
+    const shade = W.shade(skin, .12);
+    const arm = (sx, sy, ex, ey) => {
+      const fold = 5 + 36 * (1 - ease(Math.hypot(ex - sx, ey - sy) / 94));
+      c.beginPath(); c.moveTo(sx, sy);
+      c.lineTo((sx + ex) / 2 - fold * .25, (sy + ey) / 2 + fold);
+      c.lineTo(ex, ey);
+      c.strokeStyle = shade; c.lineWidth = 20; c.stroke();
+      c.strokeStyle = skin; c.lineWidth = 17; c.stroke();
+    };
+
+    arm(chest - 26 + 36 * turn, 222 + dip - 4 * turn, rx, ry);
+
+    c.save(); c.translate(head, 180 + dip + bob); c.rotate(-recoil * .012);
+    c.fillStyle = skin; c.beginPath(); c.arc(0, 0, 27, 0, TAU); c.fill();
+    c.fillStyle = hair; c.beginPath(); c.arc(-4, -6, 27, Math.PI * .95, Math.PI * 1.95); c.fill();
+    c.fillStyle = '#1a1210'; c.fillRect(10, -4, 6, 4);
+    if (fx > 0 && t >= a.hit) {
+      c.globalAlpha *= Math.min(1, fx / .045);
+      c.fillStyle = '#fff'; c.font = '700 26px "DejaVu Sans", sans-serif'; c.fillText('\u2737', 22, -20);
+    }
+    c.restore();
+
+    arm(chest + 24 - 12 * turn, 224 + dip + 4 * turn, lx, ly);
+    c.fillStyle = shade;
+    c.beginPath(); c.arc(rx, ry, 13, 0, TAU); c.fill();
+    c.beginPath(); c.arc(lx, ly, 13, 0, TAU); c.fill();
+    c.strokeStyle = '#f2efe6'; c.lineWidth = 3;
+    c.beginPath(); c.arc(lx, ly, 13, 1, 4); c.stroke();
+    c.restore();
+  };
   const ps = r.block ? 'block' : r.p;
   fighter(250, 1, '#2f5a8a', '#d99a70', '#4b2a21', ps === 'idle' ? '' : ps, r.hitFx);
   fighter(470, -1, o.trunks || '#8a2f2f', o.skin || '#c68b5e', o.hair || '#1a1410', r.os === 'guard' ? '' : r.os, r.ohitFx);
   if (r.os === 'wind') { c.fillStyle = r.heavy ? '#ff5a4a' : '#ffd95a'; c.font = '400 54px "Limelight",serif'; c.textAlign = 'center'; c.fillText('!', 470, 132); }
   c.restore();
   // bars
-  const bar = (x, w, v, col, lab, right) => { c.fillStyle = 'rgba(0,0,0,.6)'; W.rr(c, x, 18, w, 20, 8); c.fill(); c.fillStyle = col; const ww = Math.max(6, (w - 6) * U.clamp(v, 0, 1)); W.rr(c, right ? x + w - 3 - ww : x + 3, 21, ww, 14, 6); c.fill(); c.font = '700 17px "Barlow Condensed",sans-serif'; c.fillStyle = '#fff'; c.textAlign = right ? 'right' : 'left'; c.fillText(lab, right ? x + w : x, 58); };
+  const bar = (x, w, v, col, lab, right) => { c.fillStyle = 'rgba(0,0,0,.6)'; W.rr(c, x, 18, w, 20, 8); c.fill(); c.fillStyle = col; const ww = Math.max(6, (w - 6) * U.clamp(v, 0, 1)); W.rr(c, right ? x + w - 3 - ww : x + 3, 21, ww, 14, 6); c.fill(); c.font = '700 20px "Barlow Condensed",sans-serif'; c.fillStyle = '#fff'; c.textAlign = right ? 'right' : 'left'; c.fillText(lab, right ? x + w : x, 58); };
   bar(20, 280, r.php / 100, '#e0524a', o.you || 'TI-BOY'); bar(420, 280, r.ohp / r.omax, '#e0524a', o.name, true);
-  c.fillStyle = 'rgba(0,0,0,.6)'; W.rr(c, 20, 66, 180, 10, 5); c.fill(); c.fillStyle = '#6fe0d0'; W.rr(c, 22, 68, Math.max(4, 176 * r.sta / 100), 6, 3); c.fill(); c.font = '600 12px "Barlow Condensed",sans-serif'; c.textAlign = 'left'; c.fillStyle = '#9ff0e6'; c.fillText('WIND', 206, 76);
-  c.textAlign = 'center'; c.font = '400 30px "Limelight",serif'; c.fillStyle = '#ffd95a'; c.fillText(Math.max(0, Math.ceil(r.time)), 360, 40); c.font = '700 14px "Barlow Condensed",sans-serif'; c.fillStyle = '#fff'; c.fillText('ROUND ' + r.round, 360, 60);
+  c.fillStyle = 'rgba(0,0,0,.6)'; W.rr(c, 20, 66, 180, 10, 5); c.fill(); c.fillStyle = '#6fe0d0'; W.rr(c, 22, 68, Math.max(4, 176 * r.sta / 100), 6, 3); c.fill(); c.font = '600 16px "Barlow Condensed",sans-serif'; c.textAlign = 'left'; c.fillStyle = '#9ff0e6'; c.fillText('WIND', 206, 76);
+  c.textAlign = 'center'; c.font = '400 30px "Limelight",serif'; c.fillStyle = '#ffd95a'; c.fillText(Math.max(0, Math.ceil(r.time)), 360, 40); c.font = '700 17px "Barlow Condensed",sans-serif'; c.fillStyle = '#fff'; c.fillText('ROUND ' + r.round, 360, 60);
   if (r.msgT > 0) { c.font = '400 44px "Limelight",serif'; c.fillStyle = 'rgba(0,0,0,.7)'; c.fillText(r.msg, 363, 133); c.fillStyle = '#ffd95a'; c.fillText(r.msg, 360, 130); }
-  if (r.t < 9 && r.round === (o.startRound || 1)) { c.font = '600 16px "Barlow Condensed",sans-serif'; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillText('Hold BLOCK when he winds up (!).', 360, 426); c.fillText('When he staggers, unload: jabs are quick, hooks are heavy.', 360, 446); }
+  if (r.t < 9 && r.round === (o.startRound || 1)) { c.font = '600 19px "Barlow Condensed",sans-serif'; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillText('Hold BLOCK when he winds up (!).', 360, 426); c.fillText('When he staggers, unload: jabs are quick, hooks are heavy.', 360, 446); }
 }
 /* HUD notification manager by GPT-6.3 Astra: wraps G.draw, hides render.js's own objective / timer / meter / district / toasts / radio / car name / street name and redraws them in fixed, non-overlapping bands (one title at a time, one toast at a time, queued). UI.hudRects() lists the rectangles for tests. */
 (() => {
@@ -1454,7 +1712,7 @@ function ngTouchBounds(w, h) {
 }
 function layout(w,h,touch) {
 const box = (name,x,y,w,h) => ({name,x,y,w,h});
-const d = Math.min(w,h)<520 ? 86 : 108;
+const d = Math.min(w,h)<520 ? 112 : 144;
 
 const fixed = [
 box("stats",10,10,140,86),
@@ -1472,7 +1730,7 @@ fixed.push(box("touch",...ngTouchBounds(w,h)));
 fixed.push(box("pause",162,10,50,44));
 }
 
-const street = box("street",w-d-34,d+34,d+24,16);
+const street = box("street",w-d-34,d+34,d+24,20);
 
 // Very short landscape screens leave no room below the clock.
 if(touch && street.y+street.h>h-195) {
@@ -1822,7 +2080,7 @@ if(right===w-10 && objective.y<b.y+b.h) {
 maxW=Math.min(maxW,right-objective.x-objective.w-6);
 }
 
-const p=wrap("street",R.street,maxW-8,11,11,1,"600");
+const p=wrap("street",R.street,maxW-8,16,16,1,"600");
 
 if(p.pillW==null) {
 c.font=p.font;
@@ -1848,7 +2106,7 @@ begin(b);
 
 const p=wrap(
 "objective",R.objective,b.w-18,
-15,13,b.h>=36?2:1,"700"
+18,16,b.h>=36?2:1,"700"
 );
 
 paragraph(
@@ -1968,7 +2226,7 @@ if (both) {
   c.restore();
 }
 
-const p=wrap("meter",m.label||"",b.w-12,10,10,1,"700");
+const p=wrap("meter",m.label||"",b.w-12,16,16,1,"700");
 
 line(
 p.lines[0],p.font,CREAM,
@@ -1994,7 +2252,7 @@ const size=tiny?16:compact?21:24;
 
 const q=t.quote && wrap(
 "quote",t.quote,b.w-16,
-13,13,compact?1:2,"italic 500"
+16,16,compact?1:2,"italic 500"
 );
 
 const height=
@@ -2013,7 +2271,7 @@ y+=size+3;
 
 if(t.meta) {
 line(
-t.meta,"600 12px "+FONT,TEAL,
+t.meta,"600 16px "+FONT,TEAL,
 b.w/2,y+(tiny?5:7),b.w-16
 );
 
@@ -2052,10 +2310,10 @@ begin(b,fade(toast));
 
 const p=wrap(
 "toast",toast.text,b.w-16,
-14,14,b.h>=52?3:2,"600"
+20,20,b.h>=60?3:2,"600"
 );
 
-paragraph(b,p,"#fff",b.h/2,17);
+paragraph(b,p,"#fff",b.h/2,23);
 
 c.restore();
 }
@@ -2159,10 +2417,10 @@ return result;
   const F = 'Cambria,"Times New Roman","Liberation Serif",serif';
   const DF = 'Georgia,Cambria,"Times New Roman",serif';
   const fonts = [
-    '700 12px ' + F,
-    '700 11px ' + F,
-    '600 13px ' + F,
-    '700 10px ' + F,
+    '700 16px ' + F,
+    '700 16px ' + F,
+    '600 16px ' + F,
+    '700 16px ' + F,
     'italic 700 30px ' + DF,
     'italic 700 36px ' + DF,
     'italic 700 26px ' + DF

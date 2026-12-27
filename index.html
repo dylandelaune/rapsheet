@@ -38,17 +38,17 @@ button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 /* touch controls */
 #touch{position:absolute;right:0;bottom:0;left:0;height:0;display:none;pointer-events:none}
 body.touch #touch.on{display:block}
-.tb{position:absolute;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,217,90,.75);background:rgba(20,12,28,.5);color:var(--gold);font-weight:700;font-size:13px;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;touch-action:none}
+.tb{position:absolute;pointer-events:auto;border-radius:50%;border:2px solid rgba(255,217,90,.75);background:rgba(20,12,28,.5);color:var(--gold);font-weight:700;font-size:16px;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;touch-action:none}
 .tb.dn{background:rgba(255,217,90,.4);color:#fff}
 /* TOUCH: thumb layout for a 390x760 phone. Right column: FIRE/HORN bottom, BRAKE above it, HANDBRAKE above BRAKE; 12px gaps. Left 40%: steering zone (no buttons). */
-#bFire{right:14px;bottom:28px;width:84px;height:84px;font-size:15px}
+#bFire{right:14px;bottom:28px;width:84px;height:84px;font-size:18px}
 #bAct{right:110px;bottom:16px;width:68px;height:68px;border-color:rgba(111,224,208,.85);color:var(--teal)}
-#bAlt{right:14px;bottom:124px;width:72px;height:72px;font-size:14px;border-color:rgba(255,90,170,.8);color:var(--pink)}
-#bHB{right:14px;bottom:208px;width:72px;height:72px;font-size:12px;display:none;border-color:rgba(255,90,170,.8);color:var(--pink)}
+#bAlt{right:14px;bottom:124px;width:72px;height:72px;font-size:17px;border-color:rgba(255,90,170,.8);color:var(--pink)}
+#bHB{right:14px;bottom:208px;width:72px;height:72px;font-size:16px;display:none;border-color:rgba(255,90,170,.8);color:var(--pink)}
 body.car #bHB{display:flex}
-#bGas{right:110px;bottom:208px;width:72px;height:72px;font-size:15px;display:none;box-sizing:border-box;touch-action:none;border-color:rgba(111,224,208,.85);color:var(--teal)}
+#bGas{right:110px;bottom:208px;width:72px;height:72px;font-size:18px;display:none;box-sizing:border-box;touch-action:none;border-color:rgba(111,224,208,.85);color:var(--teal)}
 body.car #bGas{display:flex}
-#bRadio{right:110px;bottom:124px;width:56px;height:56px;font-size:11px;border-color:rgba(255,255,255,.5);color:#fff}
+#bRadio{right:110px;bottom:124px;width:56px;height:56px;font-size:16px;border-color:rgba(255,255,255,.5);color:#fff}
 /* TOUCH: steering zone: left 40% of the lower screen. Only live in a car (body.car). */
 #steer{position:absolute;left:0;bottom:0;width:40%;height:60vh;display:none;pointer-events:none;touch-action:none}
 body.car #steer{display:block;pointer-events:auto}
@@ -59,10 +59,10 @@ body.car #steer{display:block;pointer-events:auto}
 #steerRing .sr.knob{width:30px;height:30px;background:rgba(255,217,90,.85);border:2px solid #fff;box-shadow:0 0 10px rgba(255,217,90,.6)}
 #steerRing.idle .sr.out{border-style:dashed;opacity:.6}
 #steerRing.idle .sr.knob{opacity:.35}
-#bPause{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:50px;height:44px;border-radius:10px;border:1.5px solid rgba(255,255,255,.4);background:rgba(20,12,28,.5);font-weight:700;font-size:13px;display:none;align-items:center;justify-content:center;letter-spacing:.1em}
+#bPause{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:50px;height:44px;border-radius:10px;border:1.5px solid rgba(255,255,255,.4);background:rgba(20,12,28,.5);font-weight:700;font-size:16px;display:none;align-items:center;justify-content:center;letter-spacing:.1em}
 #bPause.on{display:flex}
 body:not(.touch) #bPause{left:162px;transform:none}
-#keys{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:13px;color:rgba(255,255,255,.7);background:rgba(20,12,28,.55);padding:5px 12px;border-radius:8px;display:none;white-space:nowrap}
+#keys{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:16px;color:rgba(255,255,255,.7);background:rgba(20,12,28,.55);padding:5px 12px;border-radius:8px;display:none;white-space:nowrap}
 body:not(.touch) #keys.on{display:block}
 #keys b{color:var(--gold)}
 /* dialogue */
@@ -71,15 +71,15 @@ body:not(.touch) #keys.on{display:block}
 #dialog{align-items:flex-end;justify-content:center;padding:0 10px 12px}
 .dbox{width:min(640px,100%);background:linear-gradient(180deg,rgba(34,21,48,.96),rgba(20,12,28,.97));border:1.5px solid #fff;border-radius:3px;outline:1px solid var(--gold);outline-offset:-5px;padding:12px 14px 12px 12px;display:grid;grid-template-columns:100px 1fr;gap:4px 12px;box-shadow:0 0 28px rgba(164,95,224,.35);position:relative}
 .dbox canvas{width:100px;height:100px;border-radius:10px;border:1.5px solid rgba(255,255,255,.25);grid-row:1/3;background:#2a1b3a}
-.dwho{font-weight:700;font-size:17px;letter-spacing:.1em;color:var(--gold);text-transform:uppercase;align-self:end}
-.dtxt{font-size:21px;line-height:1.24;font-weight:500;min-height:70px}
+.dwho{font-weight:700;font-size:20px;letter-spacing:.1em;color:var(--gold);text-transform:uppercase;align-self:end}
+.dtxt{font-size:24px;line-height:1.24;font-weight:500;min-height:70px}
 .dbox.vo .dtxt{font-style:italic;color:#ffe9c0}
 .dbox.vo .dwho{color:var(--teal)}
-.dnext{position:absolute;right:12px;bottom:6px;font-size:12px;color:rgba(255,255,255,.55);letter-spacing:.08em}
-#dskip{position:absolute;right:10px;top:-34px;background:rgba(20,12,28,.8);border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:5px 12px;font-size:13px;font-weight:600;letter-spacing:.08em}
+.dnext{position:absolute;right:12px;bottom:6px;font-size:16px;color:rgba(255,255,255,.55);letter-spacing:.08em}
+#dskip{position:absolute;right:10px;top:-34px;background:rgba(20,12,28,.8);border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:5px 12px;font-size:16px;font-weight:600;letter-spacing:.08em}
 /* cards & banners */
 #card{background:#07040b;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:8px}
-#card .c1{font-size:16px;letter-spacing:.34em;color:var(--teal);font-weight:600;text-transform:uppercase}
+#card .c1{font-size:19px;letter-spacing:.34em;color:var(--teal);font-weight:600;text-transform:uppercase}
 #card .c2{font-family:var(--disp);font-size:clamp(34px,9vw,72px);line-height:1.02;color:var(--gold);text-shadow:0 0 18px rgba(255,217,90,.55),0 0 46px rgba(164,95,224,.6);text-wrap:balance}
 #card .c3{font-family:var(--script);font-size:clamp(22px,5.4vw,34px);color:#ff9ad0;text-shadow:0 0 14px rgba(255,90,170,.6);max-width:26ch;text-wrap:balance}
 #card.on .c1,#card.on .c2,#card.on .c3{animation:rise .9s both}#card.on .c2{animation-delay:.25s}#card.on .c3{animation-delay:.6s}
@@ -87,15 +87,15 @@ body:not(.touch) #keys.on{display:block}
 #banner{pointer-events:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px}
 #banner .b1{font-family:var(--disp);font-size:clamp(34px,10vw,76px);color:var(--gold);text-shadow:0 3px 0 #000,0 0 26px rgba(255,217,90,.6)}
 #banner.fail .b1{color:#ff6a5a;text-shadow:0 3px 0 #000,0 0 26px rgba(255,70,60,.6)}
-#banner .b2{font-size:22px;font-weight:700;letter-spacing:.06em;text-shadow:0 2px 0 #000;max-width:28ch;text-wrap:balance}
+#banner .b2{font-size:25px;font-weight:700;letter-spacing:.06em;text-shadow:0 2px 0 #000;max-width:28ch;text-wrap:balance}
 #banner.on .b1{animation:pop .5s both}
 @keyframes pop{from{opacity:0;transform:scale(1.5)}to{opacity:1;transform:none}}
 /* title */
 #title{flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px 18px;gap:6px;background:radial-gradient(ellipse at 50% 30%,rgba(60,24,90,.55),rgba(10,6,16,.93) 70%)}
-#title .t0{font-size:14px;letter-spacing:.42em;color:var(--teal);font-weight:600}
+#title .t0{font-size:17px;letter-spacing:.42em;color:var(--teal);font-weight:600}
 #title h1{font-family:var(--disp);font-weight:400;margin:0;font-size:clamp(38px,11.5vw,104px);line-height:.95;letter-spacing:.02em;background:linear-gradient(90deg,var(--purple),var(--gold) 50%,var(--green));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px rgba(255,217,90,.45))}
 #title .t2{font-family:var(--script);font-size:clamp(26px,7vw,44px);color:#ff9ad0;text-shadow:0 0 16px rgba(255,90,170,.7);margin-top:-2px}
-#title .t3{font-size:17px;max-width:34ch;color:#e9dfc8;margin:8px 0 12px;text-wrap:balance;font-style:italic}
+#title .t3{font-size:20px;max-width:34ch;color:#e9dfc8;margin:8px 0 12px;text-wrap:balance;font-style:italic}
 /* poster art (gptart.js) behind the title and the mission cards; the lettering is part of the poster, so the DOM copies are for screen readers */
 #title.pst,#card.pst{background:#07172e}
 .pcv{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -108,50 +108,50 @@ body:not(.touch) #keys.on{display:block}
 #title.pst .col{gap:12px}
 #title.pst .btn{box-shadow:0 4px 0 #8a6412}
 #title.pst .btn.alt{background:rgba(9,30,48,.88);border-color:#e0a83a;color:#f6efdc;box-shadow:none;min-height:46px}
-#title.pst .tip{font-size:15px;margin-top:10px;min-height:38px;color:#f6efdc;text-shadow:0 1px 3px #000}
-#title.pst .fine{margin-top:2px;margin-bottom:26px;color:rgba(246,239,220,.75);font-size:11px}
-#tLoad{display:none;font-size:17px;font-weight:700;letter-spacing:.24em;color:var(--gold);min-height:50px;align-items:center}
+#title.pst .tip{font-size:18px;margin-top:10px;min-height:38px;color:#f6efdc;text-shadow:0 1px 3px #000}
+#title.pst .fine{margin-top:2px;margin-bottom:26px;color:rgba(246,239,220,.75);font-size:16px}
+#tLoad{display:none;font-size:20px;font-weight:700;letter-spacing:.24em;color:var(--gold);min-height:50px;align-items:center}
 #title.loading #tLoad{display:flex}#title.loading .col{display:none}
 #card.pst{justify-content:flex-end;padding:0 24px max(64px,10vh)}
 #card.pst .c3{font-family:var(--script);color:#ffe9a8;text-shadow:0 2px 6px #000;font-size:clamp(24px,6vw,36px)}
 @media (min-width:700px){#title.pst .col{flex-direction:row}}
-@media (max-height:480px){#title.pst .fine{display:none}#title.pst .tip{margin-top:6px;margin-bottom:14px;min-height:20px;font-size:13px}#card.pst{padding-bottom:44px}}
-.btn{background:linear-gradient(180deg,#ffe488,#e9b730);color:#22120a;border:0;border-radius:12px;font-weight:700;font-size:20px;letter-spacing:.12em;padding:13px 30px;min-width:220px;text-transform:uppercase;box-shadow:0 4px 0 #8a6412,0 0 24px rgba(255,217,90,.35)}
+@media (max-height:480px){#title.pst .fine{display:none}#title.pst .tip{margin-top:6px;margin-bottom:14px;min-height:20px;font-size:16px}#card.pst{padding-bottom:44px}}
+.btn{background:linear-gradient(180deg,#ffe488,#e9b730);color:#22120a;border:0;border-radius:12px;font-weight:700;font-size:23px;letter-spacing:.12em;padding:13px 30px;min-width:220px;text-transform:uppercase;box-shadow:0 4px 0 #8a6412,0 0 24px rgba(255,217,90,.35)}
 .btn:active{transform:translateY(2px);box-shadow:0 2px 0 #8a6412}
-.btn.alt{background:transparent;color:var(--paper);border:1.5px solid rgba(255,255,255,.45);box-shadow:none;font-size:16px;padding:10px 22px}
-#title .tip{font-size:14px;color:rgba(255,255,255,.72);max-width:44ch;margin-top:14px;min-height:34px;text-wrap:balance}
-#title .fine{font-size:12px;color:rgba(255,255,255,.45);max-width:52ch;margin-top:6px}
+.btn.alt{background:transparent;color:var(--paper);border:1.5px solid rgba(255,255,255,.45);box-shadow:none;font-size:19px;padding:10px 22px}
+#title .tip{font-size:17px;color:rgba(255,255,255,.72);max-width:44ch;margin-top:14px;min-height:34px;text-wrap:balance}
+#title .fine{font-size:16px;color:rgba(255,255,255,.45);max-width:52ch;margin-top:6px}
 .col{display:flex;flex-direction:column;gap:10px;align-items:center}
 /* pause */
 #pause,#shop,#choice{background:rgba(8,5,12,.9);flex-direction:column;align-items:center;padding:14px 12px;gap:10px;overflow:hidden}
 #pause h2,#shop h2,#choice h2{font-family:var(--disp);font-weight:400;color:var(--gold);margin:4px 0 0;font-size:30px;text-align:center;text-wrap:balance}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.tabs button{background:transparent;border:1.5px solid rgba(255,255,255,.3);border-radius:9px;padding:7px 13px;font-size:15px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.tabs button{background:transparent;border:1.5px solid rgba(255,255,255,.3);border-radius:9px;padding:7px 13px;font-size:18px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
 .tabs button.on{border-color:var(--gold);color:var(--gold);background:rgba(255,217,90,.1)}
-.pane{flex:1;min-height:0;width:min(720px,100%);overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;display:none;font-size:17px;line-height:1.32}
+.pane{flex:1;min-height:0;width:min(720px,100%);overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;display:none;font-size:20px;line-height:1.32}
 .pane.on{display:block}
 .pane canvas{width:100%;height:auto;border:1.5px solid rgba(255,217,90,.5);border-radius:10px;display:block}
-.pane dl{margin:0}.pane dt{color:var(--gold);font-weight:700;font-size:18px;margin-top:10px}.pane dd{margin:0;color:#e9dfc8}
-.pane h3{color:var(--teal);letter-spacing:.14em;text-transform:uppercase;font-size:15px;margin:14px 0 4px}
+.pane dl{margin:0}.pane dt{color:var(--gold);font-weight:700;font-size:21px;margin-top:10px}.pane dd{margin:0;color:#e9dfc8}
+.pane h3{color:var(--teal);letter-spacing:.14em;text-transform:uppercase;font-size:18px;margin:14px 0 4px}
 .pane p{margin:4px 0}.pane kbd{font-family:var(--ui);background:rgba(255,255,255,.12);border-radius:5px;padding:1px 6px;color:var(--gold);font-weight:700}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
 .item{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;border:1.5px solid rgba(255,255,255,.2);border-radius:12px;padding:10px 12px;width:min(460px,100%)}
-.item b{font-size:19px}.item span{color:#d9cfb8;font-size:15px;grid-column:1}.item button{grid-row:1/3;grid-column:2}
+.item b{font-size:22px}.item span{color:#d9cfb8;font-size:18px;grid-column:1}.item button{grid-row:1/3;grid-column:2}
 #choice{justify-content:center}
-#choice p{max-width:44ch;text-align:center;font-size:18px;margin:0 0 6px;color:#e9dfc8;text-wrap:balance}
-.opt{width:min(480px,100%);text-align:left;background:rgba(34,21,48,.9);border:1.5px solid rgba(255,217,90,.6);border-radius:12px;padding:12px 14px;font-size:19px;font-weight:700}
-.opt small{display:block;font-weight:500;font-size:15px;color:#d9cfb8;margin-top:2px}
+#choice p{max-width:44ch;text-align:center;font-size:21px;margin:0 0 6px;color:#e9dfc8;text-wrap:balance}
+.opt{width:min(480px,100%);text-align:left;background:rgba(34,21,48,.9);border:1.5px solid rgba(255,217,90,.6);border-radius:12px;padding:12px 14px;font-size:22px;font-weight:700}
+.opt small{display:block;font-weight:500;font-size:18px;color:#d9cfb8;margin-top:2px}
 /* boxing */
 #box{background:#0b070f;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px}
 #box canvas{max-width:min(560px,100%);max-height:calc(100% - 96px);width:auto;height:auto;border-radius:12px;border:1.5px solid rgba(255,217,90,.5)}
 #box .bb{display:flex;gap:10px;width:min(560px,100%)}
-#box .bb button{flex:1;border-radius:12px;border:2px solid var(--gold);background:rgba(34,21,48,.9);font-size:20px;font-weight:700;letter-spacing:.1em;padding:16px 4px;touch-action:none}
-#box .bb button small{display:block;font-size:12px;font-weight:500;color:#d9cfb8;letter-spacing:.02em}
+#box .bb button{flex:1;border-radius:12px;border:2px solid var(--gold);background:rgba(34,21,48,.9);font-size:23px;font-weight:700;letter-spacing:.1em;padding:16px 4px;touch-action:none}
+#box .bb button small{display:block;font-size:16px;font-weight:500;color:#d9cfb8;letter-spacing:.02em}
 #box .bb button.dn{background:rgba(255,217,90,.35)}
-@media (max-height:480px){#box .bb button{padding:8px 4px;font-size:17px}#box .bb button small{display:none}.dtxt{font-size:16px;min-height:44px}.dbox canvas{width:56px;height:56px}.dbox{grid-template-columns:56px 1fr}#pause h2{display:none}}
+@media (max-height:480px){#box .bb button{padding:8px 4px;font-size:20px}#box .bb button small{display:none}.dtxt{font-size:19px;min-height:44px}.dbox canvas{width:56px;height:56px}.dbox{grid-template-columns:56px 1fr}#pause h2{display:none}}
 /* TOUCH: driving assist segmented settings */
 .setrow{display:flex;gap:8px;margin:4px 0 12px}
-.setrow button{flex:1;min-height:48px;background:transparent;color:var(--paper);border:1.5px solid rgba(255,255,255,.4);border-radius:10px;font-size:16px;font-weight:700}
+.setrow button{flex:1;min-height:48px;background:transparent;color:var(--paper);border:1.5px solid rgba(255,255,255,.4);border-radius:10px;font-size:19px;font-weight:700}
 .setrow button.on{background:rgba(255,217,90,.25);border-color:var(--gold);color:var(--gold)}
 #fade{background:#000;opacity:0;transition:opacity .5s;pointer-events:none;display:block}
 /* NOLA street-sign styling pass by GPT-6.3 Astra */
@@ -310,12 +310,12 @@ body.car {
 /* Bottom row — driving pedals */
 
 body.car #bGas {
-  right: calc(var(--ng-edge) + 20px);
+  right: calc(var(--ng-edge) + 110px);
   bottom: var(--ng-base);
 }
 
 body.car #bAlt {
-  right: calc(var(--ng-edge) + 110px);
+  right: calc(var(--ng-edge) + 200px);
   bottom: var(--ng-base);
 }
 
@@ -335,7 +335,7 @@ body.car #bAct {
 
 body.car #bHB {
   right: calc(var(--ng-edge) + 20px);
-  bottom: var(--ng-top);
+  bottom: var(--ng-base);
 }
 
 body.car #bRadio {
@@ -462,6 +462,20 @@ body.car #bRadio {
   color: #fff;
   transform: translateY(calc(-50% + 1px)) scale(.955);
 }
+#pause,#title.on:not(.loading){overflow-y:auto}
+#pause>.row{flex-shrink:0}
+#case84{box-sizing:border-box;width:min(620px,95vw);max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:18px;background:#f3e3ba;color:#291e19;border:3px solid #936c3b;border-radius:10px;box-shadow:0 12px 54px #0009;font:17px/1.35 system-ui;text-align:left;overflow-wrap:anywhere;user-select:text}
+#case84::backdrop{background:#100c16e8}
+#case84 h2{font:bold 24px/1.2 monospace;text-transform:uppercase;color:#812c27;margin:8px 0 18px}
+#case84 p{clear:both;margin:10px 0}
+#case84 [role=status]{color:#832a23;font-weight:bold}
+#case84 button,#case84 input{box-sizing:border-box;background:#fff5d9;color:#2d2219;border:1px solid #96744a;border-radius:5px;padding:11px;margin:4px 5px 4px 0;font:600 17px/1.3 system-ui;max-width:100%;white-space:normal;touch-action:manipulation}
+#case84 input{width:100%;user-select:text;-webkit-user-select:text;touch-action:auto}
+#case84 .cfBack{float:right;margin:0 0 8px 8px}
+#case84 .cfRow{width:100%;text-align:left;display:block}
+#case84 small{display:block;font:16px/1.35 system-ui;margin-top:4px;color:#67482d}
+#case84 button:disabled{opacity:.55}
+#case84 button:enabled:hover,#case84 button:focus-visible{background:#ffd95a;outline:2px solid #832a23}
 </style>
 </head>
 <body>
@@ -481,11 +495,12 @@ body.car #bRadio {
   <div class="ov" id="card"><div class="c1" id="c1"></div><div class="c2" id="c2"></div><div class="c3" id="c3"></div></div>
   <div class="ov" id="box"><canvas id="boxcv" width="720" height="460"></canvas><div class="bb"><button id="xBlock">BLOCK<small>hold &middot; A</small></button><button id="xJab">JAB<small>quick &middot; S</small></button><button id="xHook">HOOK<small>heavy &middot; D</small></button></div></div>
   <div class="ov" id="choice"><h2 id="chT"></h2><p id="chP"></p><div class="col" id="chO"></div></div>
-  <div class="ov" id="shop"><h2>Bayou Pawn &amp; Tackle</h2><p style="margin:0;color:#d9cfb8;font-size:16px;text-align:center">"Everything in the case is for fishing. Ask me no questions."</p><div class="col" id="shopL"></div><button class="btn alt" id="shopX">Leave</button></div>
+  <div class="ov" id="shop"><h2>Bayou Pawn &amp; Tackle</h2><p style="margin:0;color:#d9cfb8;font-size:19px;text-align:center">"Everything in the case is for fishing. Ask me no questions."</p><div class="col" id="shopL"></div><button class="btn alt" id="shopX">Leave</button></div>
+  <dialog id="case84" aria-label="Case Files"></dialog>
   <div class="ov" id="pause">
     <h2>Neutral Ground</h2>
     <div class="tabs" id="ptabs"><button data-p="pMap" class="on">Map</button><button data-p="pStory">Rap sheet</button><button data-p="pGloss">Yat-ionary</button><button data-p="pHelp">How to play</button><button data-p="pDrive">Driving</button></div>
-    <div class="pane on" id="pMap"><canvas id="mapcv" width="1040" height="720"></canvas><p style="font-size:14px;color:#c9bfa8;margin-top:8px">Gold letter: your next job. Pink: current objective. E: Earl's Paint &amp; Body loses the heat for $100. P: pawn shop. H: home. Violet J: side job. Orange R: race. <span id="sideStat"></span></p><p id="mapCredit" style="font-size:11px;color:#8f8778;margin-top:2px">New Crescent, Louisiana is a fictional city. Street layout derived from OpenStreetMap data &copy; OpenStreetMap contributors.</p></div>
+    <div class="pane on" id="pMap"><canvas id="mapcv" width="1040" height="720"></canvas><p style="font-size:17px;color:#c9bfa8;margin-top:8px">Gold letter: your next job. Pink: current objective. E: Earl's Paint &amp; Body loses the heat for $100. P: pawn shop. H: home. Violet J: side job. Orange R: race. <span id="sideStat"></span></p><p id="mapCredit" style="font-size:16px;color:#8f8778;margin-top:2px">New Crescent, Louisiana is a fictional city. Street layout derived from OpenStreetMap data &copy; OpenStreetMap contributors.</p></div>
     <div class="pane" id="pStory"></div>
     <div class="pane" id="pGloss"></div>
     <div class="pane" id="pHelp">
@@ -504,7 +519,7 @@ body.car #bRadio {
       <p>Camera behind the car.</p>
       <div class="setrow" data-set="cam"><button data-v="close">Close</button><button data-v="far">Far</button></div>
     </div>
-    <div class="row"><button class="btn" id="pResume">Resume</button><button class="btn alt" id="pSound">Sound: on</button><!-- MUSIC --><button class="btn alt" id="pTapes">Play your own songs</button><input id="tapeIn" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav" multiple style="display:none"><!-- /MUSIC --><button class="btn alt" id="pSide" style="display:none">Drop side job</button><button class="btn alt" id="pNew">New game</button></div>
+    <div class="row"><button class="btn" id="pResume">Resume</button><button class="btn alt" id="pFiles84">Save / Load</button><button class="btn alt" id="pSound">Sound: on</button><!-- MUSIC --><button class="btn alt" id="pTapes">Play your own songs</button><input id="tapeIn" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav" multiple style="display:none"><!-- /MUSIC --><button class="btn alt" id="pSide" style="display:none">Drop side job</button><button class="btn alt" id="pNew">New game</button></div>
   </div>
   <div class="ov on loading" id="title">
     <div class="t0">RAP SHEET &middot; NEW CRESCENT, LOUISIANA &middot; 1984</div>
@@ -512,7 +527,7 @@ body.car #bRadio {
     <div class="t2">a little lagniappe for everybody</div>
     <div class="t3">The Fair is broke, the oil money is leaving for Houston, and everybody in this town is taking a taste.</div>
     <div id="tLoad" role="status">WAKING UP THE CITY</div>
-    <div class="col"><button class="btn" id="tStart">New game</button><button class="btn alt" id="tCont" style="display:none">Continue</button></div>
+    <div class="col"><button class="btn" id="tStart">New game</button><button class="btn alt" id="tCont" style="display:none">Continue</button><button class="btn alt" id="tFiles84">Load game</button></div>
     <div class="tip" id="tTip"></div>
     <div class="fine">An original work of fiction. Characters and businesses are invented; any resemblance to real persons is coincidental.</div>
   </div>

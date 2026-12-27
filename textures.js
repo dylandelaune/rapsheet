@@ -2438,7 +2438,7 @@ const styles={};
 function cell(name,w,h,lit,alpha) {
   styles[name]={w,h,lit,alpha};
 }
-cell('street',192,40,0,0);
+cell('street',288,60,0,0);
 cell('shop',256,48,0,0);
 cell('neon',256,64,1,0);
 cell('neonv',56,224,1,0);
@@ -2766,9 +2766,9 @@ for(const v of Object.values(suffix)) suffix[v]=v;
 function street(t) {
   // NOLA black-plate / white-block-lettering / thin ornate border, matching the
   // HUD/caption sign style (G.signPanel) rather than the old green street-sign look.
-  rect(0,0,192,40,ink);
-  frame(2,2,188,36,4,cream,1.6);
-  frame(5,5,182,30,3,gold,.9);
+  const h=60, w=h*4.8, pad=h/10, line=h/30;
+  rect(0,0,w,h,ink);
+  frame(line,line,w-2*line,h-2*line,2*line,cream,line);
 
   const a=t.split(' ');
   const end=a.length>1
@@ -2777,19 +2777,20 @@ function street(t) {
 
   if(end) a.pop();
 
-  const small=end?fit(run(end),end.length>4?50:38,13):null;
+  const small=end?fit(run(end),h*(end.length>4?1.25:.95),h/2):null;
+  const tail=small?small.w+pad:0;
   const main=fit(
     run(a.join(' '),sans,1.3),
-    178-(small?small.w+5:0),
-    28
+    w-2*pad-tail,
+    h-2*pad
   );
 
-  const left=(192-main.w-(small?small.w+5:0))/2;
+  const left=(w-main.w-tail)/2;
 
-  print(main,left+main.w/2,20,cream);
+  print(main,left+main.w/2,h/2,cream);
 
   if(small)
-    print(small,left+main.w+5+small.w/2,7+small.h/2,cream);
+    print(small,left+main.w+pad+small.w/2,h/2,cream);
 }
 
 // ------------------------------------------------------------------

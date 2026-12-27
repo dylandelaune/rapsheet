@@ -115,6 +115,7 @@ function bindInput(canvas) {
     if (e.code === 'Space') { I.brake = true; e.preventDefault(); }
     if (e.code === 'KeyQ' || e.code === 'KeyE') I.swap = true;
     if (e.code === 'KeyR') I.radio = true;
+    if (e.code === 'KeyG' && !e.metaKey && !e.altKey && gumboReady(G.gumbo)) { e.preventDefault(); I.sic = true; }
   });
   addEventListener('keyup', e => { I.keys[e.code] = false; if (kmap[e.code]) I[kmap[e.code]] = false; if (e.code === 'KeyJ' || e.code === 'ControlLeft' || e.code === 'KeyK') I.fire = false; if (e.code === 'Space') I.brake = false; });
   addEventListener('blur', () => {
@@ -246,7 +247,36 @@ function makeVehicle(type, x, y, a, o) {
 }
 G.makeVehicle = makeVehicle;
 function surface(x, y) { const t = W.tileAt(Math.floor(x / T), Math.floor(y / T)); if (t === TT.SWAMP || t === TT.POND) return .5; if (t === TT.GRASS || t === TT.LEVEE || t === TT.SAND || t === TT.TRACK) return .8; if (t === TT.DIRT) return .88; return 1; }
-function pushOut(o, r, noPosts) {
+function bridgeGridFor84(o, r, noPosts, fromX, fromY) {
+  const b = W.BRIDGE84;
+  if (!b || o.y < b.z0 - 10 * T || o.y > b.z1 + 10 * T ||
+      o.x < b.sides[0] - 2 * T || o.x > b.sides[1] + 2 * T)
+    return noPosts ? null : G.colGrid;
+  const w = b.walk, car = Number.isFinite(fromX);
+  function rail(x, lo, hi, half) {
+    if (o.y < lo || o.y > hi) return;
+    const side = (car ? fromX : o.x) < x ? -1 : 1;
+    if (side * (o.x - x) < r + half) o.x = x + side * (r + half);
+  }
+  for (const x of b.sides) rail(x, b.z0, b.z1, 3.5);
+  if (w) {
+    const lo = w.lo + T / 2, hi = w.hi - T / 2;
+    rail(w.outer, lo, hi, 1.75);
+    const span = (o.x - w.inner) * w.s;
+    if (span >= 0 && span <= (w.outer - w.inner) * w.s + T) {
+      for (const z of [w.lo - T / 2 + 4, w.hi + T / 2 - 4]) {
+        const side = (Number.isFinite(fromY) ? fromY : o.y) < z ? -1 : 1;
+        if (side * (o.y - z) < r + 2.5) o.y = z + side * (r + 2.5);
+      }
+    }
+    if (car && Math.abs(o.x - w.cx) <= 12) {
+      if (o.y > lo - r - 2 && o.y < lo + T / 2) o.y = lo - r - 2;
+      if (o.y < hi + r + 2 && o.y > hi - T / 2) o.y = hi + r + 2;
+    }
+  }
+  return noPosts ? G.bridgeGrid84 : G.colGrid;
+}
+function pushOut(o, r, noPosts, fromX84, fromY84) {
   let hit = null; const tx0 = Math.floor((o.x - r) / T), tx1 = Math.floor((o.x + r) / T), ty0 = Math.floor((o.y - r) / T), ty1 = Math.floor((o.y + r) / T);
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
     if (!W.solidAt(tx, ty)) continue;
@@ -258,7 +288,14 @@ function pushOut(o, r, noPosts) {
       else if (!W.solidAt(tx - 1, ty)) { o.x = tx * T - r; hit = { nx: -1, ny: 0 }; } else if (!W.solidAt(tx + 1, ty)) { o.x = tx * T + T + r; hit = { nx: 1, ny: 0 }; } else if (!W.solidAt(tx, ty - 1)) { o.y = ty * T - r; hit = { nx: 0, ny: -1 }; } }
   }
   // posts and trunks
-  const cg = noPosts ? null : G.colGrid; if (cg) { const l = cg.get(((o.x / 96) | 0) + ',' + ((o.y / 96) | 0)); if (l) for (const q of l) { const dx = o.x - q.x, dy = o.y - q.y, R = r + q.r, d2 = dx * dx + dy * dy; if (d2 < R * R && d2 > 1e-4) { const d = Math.sqrt(d2); o.x += dx / d * (R - d); o.y += dy / d * (R - d); hit = { nx: dx / d, ny: dy / d }; } } }
+  const bx84 = o.x, by84 = o.y;
+  const cg = bridgeGridFor84(o, r, noPosts, fromX84, fromY84);
+  if (o.x !== bx84 || o.y !== by84) {
+    const dx84 = o.x - bx84, dy84 = o.y - by84;
+    const d84 = Math.hypot(dx84, dy84);
+    hit = {nx: dx84 / d84, ny: dy84 / d84};
+  }
+  if (cg) { const l = cg.get(((o.x / 96) | 0) + ',' + ((o.y / 96) | 0)); if (l) for (const q of l) { const dx = o.x - q.x, dy = o.y - q.y, R = r + q.r, d2 = dx * dx + dy * dy; if (d2 < R * R && d2 > 1e-4) { const d = Math.sqrt(d2); o.x += dx / d * (R - d); o.y += dy / d * (R - d); hit = { nx: dx / d, ny: dy / d }; } } }
   return hit;
 }
 G.pushOut = pushOut;
@@ -331,7 +368,37 @@ function makeWonderwallColliders(W) {
   return out;
 }
 
-G.buildColliders = function () { const g = G.colGrid = new Map(); const add = (x, y, r) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (((x / 96) | 0) + a) + ',' + (((y / 96) | 0) + b); if (!g.has(k)) g.set(k, []); g.get(k).push({ x, y, r }); } }; for (const t of W.trees) if (!W.roadLike(W.tileAt(Math.floor(t.x / T), Math.floor(t.y / T)))) add(t.x, t.y, t.k === 2 ? 2.5 : 4); W.wonderwallColliders = makeWonderwallColliders(W); for (const q of W.wonderwallColliders) add(q.x, q.y, q.r); };
+G.buildColliders = function () {
+  const g = G.colGrid = new Map();
+  const only84 = G.bridgeGrid84 = new Map();
+  const add = (x, y, r, grid = g) => {
+    const point = {x, y, r};
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      const k = (((x / 96) | 0) + a) + ',' + (((y / 96) | 0) + b);
+      if (!grid.has(k)) grid.set(k, []);
+      grid.get(k).push(point);
+    }
+  };
+  for (const t of W.trees)
+    if (!W.roadLike(W.tileAt(Math.floor(t.x / T), Math.floor(t.y / T))))
+      add(t.x, t.y, t.k === 2 ? 2.5 : 4);
+  W.wonderwallColliders = makeWonderwallColliders(W);
+  for (const q of W.wonderwallColliders) add(q.x, q.y, q.r);
+  if (!W.BRIDGE84) return;
+  for (const p of W.BRIDGE84.bars) {
+    if (!p.solid) continue;
+    const r = p.d / 2;
+    const f = p.Y > 24 ? (24 - p.y) / (p.Y - p.y) : 1;
+    const dx = (p.X - p.x) * f, dz = (p.Z - p.z) * f;
+    const n = Math.ceil(Math.hypot(dx, dz) / (1.75 * r));
+    for (let i = 0; i <= n; i++) {
+      const t = i / (n || 1);
+      const x = p.x + dx * t, z = p.z + dz * t;
+      add(x, z, r);
+      add(x, z, r, only84);
+    }
+  }
+};
 G.damageVehicle = damageVehicle;
 function explode(v) {
   v.fireT = 0; v.dead = true; v.ai = 'parked'; v.driver = false; v.siren = false; v.vx = v.vy = 0;
@@ -511,6 +578,39 @@ function pedPick(p) {
   const t=W.tileAt(x,y);
   const dir=p.dir|0, back=(dir+2)&3, a=DV[dir];
   const office=p.office=ambOffice(p);
+  const walk84 = W.BRIDGE84 && W.BRIDGE84.walk;
+  if (walk84 && t === TT.WALK) {
+    const lane84 = x === walk84.x && y >= walk84.a.y && y <= walk84.b.y;
+    const turn84 = x === walk84.x + walk84.s && (y === walk84.a.y || y === walk84.b.y);
+    if (lane84 || turn84) {
+      const out84 = walk84.s < 0 ? 2 : 0;
+      const in84 = (out84 + 2) & 3;
+      let next84;
+      if (turn84) {
+        next84 = dir === in84 ? in84 : out84;
+      } else if ((y === walk84.a.y && dir === 3) || (y === walk84.b.y && dir === 1)) {
+        next84 = out84;
+      } else {
+        next84 = dir === 1 || dir === 3 ? dir : (p.y < (walk84.lo + walk84.hi) / 2 ? 1 : 3);
+      }
+      const nx84 = x + DV[next84][0], ny84 = y + DV[next84][1];
+      const gx84 = nx84 === walk84.x ? walk84.cx : (nx84 + .5) * T;
+      const gy84 = (ny84 + .5) * T;
+      p.ambPairEnd = 0;
+      p.dir = next84;
+      p.tx = gx84;
+      p.ty = gy84;
+      const head84 = ambPad(gx84, gy84);
+      if (head84) ambClipWalk(p, true, head84);
+      if (Math.floor(p.tx / T) !== nx84 || Math.floor(p.ty / T) !== ny84 ||
+          W.tileAt(nx84, ny84) !== TT.WALK || W.solidPx(p.tx, p.ty)) {
+        p.tx = p.x;
+        p.ty = p.y;
+        p.dir = back;
+      }
+      return;
+    }
+  }
   let nd=back, weight=0;
   if (W.roadLike(t) && !W.solidAt(x+a[0],y+a[1])) {
     nd=dir;
@@ -626,6 +726,7 @@ function civAI(p,dt) {
     return;
   }
   if (p.st==='follow') {
+    if (p === G.gumbo && p.sicTarget && gumboPursue(p, dt)) return;
     const d=Math.hypot(P.x-p.x,P.y-p.y);
     if (P.car && d<62 && Math.hypot(P.car.vx,P.car.vy)<45) {
       p.inCar=true;
@@ -669,7 +770,112 @@ function civAI(p,dt) {
     }
   }
 }
+// Gumbo companion combat — keyboard V1.
+function gumboReady(g) {
+  return !!(g && g.st === 'follow' && !g.gone && !g.inCar && P && !P.car);
+}
+
+function gumboEnemy(p) {
+  return !!(p && p !== P && p !== G.gumbo &&
+    !p.pet && !p.invuln && !p.inCar && !p.gone && p.hp > 0 &&
+    p.st !== 'dead' && p.st !== 'down' && p.st !== 'flee' &&
+    (p.kind === 'goon' || p.kind === 'cop' ||
+    (p.kind === 'civ' && p.hostile)));
+}
+
+function gumboSight(g, p, d) {
+  // The shared los() takes no interior samples at distances <= 12.
+  if (d <= 12) {
+    return !W.solidPx((g.x + p.x) / 2, (g.y + p.y) / 2);
+  }
+  return los(g.x, g.y, p.x, p.y);
+}
+
+G.cancelGumboSic = function () {
+  const g = G.gumbo; if (!g || !g.sicTarget) return;
+  g.sicTarget = null; g.sicTime = 0; g.biteCD = 0; g.sicCD = 5;
+};
+
+function stepGumboOrder(dt) {
+  const g = G.gumbo;
+  const pressed = !!I.sic;
+  I.sic = false;
+  if (!g) return;
+  if (g.sicCD > 0) { g.sicCD = Math.max(0, g.sicCD - dt); }
+  // An active command always permits immediate recall.
+  if (g.sicTarget) {
+    g.sicTime -= dt; g.biteCD = Math.max(0, g.biteCD - dt);
+    if (pressed || !gumboReady(g) || g.sicTime <= 1e-8) { G.cancelGumboSic(); }
+    return;
+  }
+  if (!pressed || !gumboReady(g) || g.sicCD > 1e-8) return;
+  // Acquire exactly one visible hostile, measured from Gumbo.
+  let best = null, nearest = Infinity;
+  for (const p of G.peds) {
+    if (!gumboEnemy(p)) continue;
+    const d = Math.hypot(p.x - g.x, p.y - g.y);
+    if (d > 220 || d >= nearest || !gumboSight(g, p, d)) {
+      continue;
+    }
+    best = p;
+    nearest = d;
+  }
+  // An unsuccessful command costs no cooldown.
+  if (!best) return;
+  g.sicTarget = best;
+  g.sicTime = 6;
+  g.biteCD = 0;
+  G.say(g, 'Woof!', 1);
+}
+
+// True means Gumbo used this tick.
+// False lets normal companion following resume immediately.
+function gumboPursue(g, dt) {
+  const p = g.sicTarget;
+  // Reject invalid, removed or newly protected targets.
+  if (!gumboReady(g) || !gumboEnemy(p) || !G.peds.includes(p)) {
+    G.cancelGumboSic();
+    return false;
+  }
+  const dx = p.x - g.x, dy = p.y - g.y;
+  let d = Math.hypot(dx, dy);
+  // Break pursuit if the target disappears behind cover.
+  if (!gumboSight(g, p, d)) {
+    G.cancelGumboSic();
+    return false;
+  }
+  if (d > 16) {
+    // Sprint toward the target without overshooting at low FPS.
+    const speed = Math.min(185, (d - 12) / Math.max(dt, 1e-6));
+    movePed(g, dx, dy, speed, dt);
+    // Check contact after movement and pushOut.
+    d = Math.hypot(p.x - g.x, p.y - g.y);
+    if (d > 16) return true;
+    if (!gumboSight(g, p, d)) {
+      G.cancelGumboSic();
+      return true;
+    }
+  } else {
+    g.vx = g.vy = 0;
+  }
+  // Face the opponent at contact.
+  if (d > 0.01) {
+    g.a = Math.atan2(p.y - g.y, p.x - g.x);
+  }
+  // One bite per cooldown, using the existing damage pathway.
+  if (g.biteCD <= 1e-8) {
+    g.biteCD = 0.75;
+    hurtPed(p, 24, p.kind === 'cop', g.x, g.y);
+    // Death or flight ends the command immediately.
+    if (!gumboEnemy(p)) {
+      G.cancelGumboSic();
+    }
+  }
+  return true;
+}
+
 function stepPeds(dt) {
+  stepGumboOrder(dt);
   for (let i = G.peds.length - 1; i >= 0; i--) { const p = G.peds[i]; if (!p) continue;
     if (p.flash > 0) p.flash -= dt; if (p.punchT > 0) p.punchT -= dt;
     if (p.inCar) { const c = P.car; if (c) { p.x = c.x; p.y = c.y; } continue; }
@@ -808,6 +1014,8 @@ function damageVehicle(v, d, byPlayer) {
   if (!v.hp && !v.fireT) { v.fireT = v === P.car ? 5.5 : 3.2; if (v === P.car) G.toast('The car is burning. Get out!'); }
 }
 function stepVehicle(v, dt, thr, steer, hb) {
+  const startX84 = v.x, startY84 = v.y;
+  const startCos84 = Math.cos(v.a), startSin84 = Math.sin(v.a);
   const sp = v.spec, r = sp.Wd * .5, arm = sp.L * .5 - r, mine = v === P.car, npc = v.ai === 'traffic' || v.ai === 'route' || v.ai === 'rail';
   const limit = sp.max * surface(v.x, v.y) * (v.hp < sp.hp * .30 ? .78 : 1);
   if (v.fireT || v.dead) thr = 0;
@@ -858,7 +1066,11 @@ function stepVehicle(v, dt, thr, steer, hb) {
     // walls: keep the tangential velocity through a glancing scrape
     for (let k = -1; k <= 1; k += sp.L > 60 ? 1 : 2) {
       const x = v.x + c * arm * k, y = v.y + s * arm * k; roadProbe.x = x; roadProbe.y = y;
-      const hit = pushOut(roadProbe, r, loose); if (!hit) continue;
+      const hit = pushOut(
+        roadProbe, r, loose,
+        startX84 + startCos84 * arm * k,
+        startY84 + startSin84 * arm * k
+      ); if (!hit) continue;
       const nx = hit.nx, ny = hit.ny, dx = roadProbe.x - x, dy = roadProbe.y - y;
       v.x += dx; v.y += dy; if (mine && k === 1 && thr > 0 && c * nx + s * ny < -.09) { v._nx = nx; v._ny = ny; v._noseT = .32; }
       if (!pivot) { v.a += clamp(k * (c * dy - s * dx) * .58 / Math.max(8, arm), -.105, .105); c = Math.cos(v.a); s = Math.sin(v.a); }
@@ -3212,7 +3424,10 @@ function enterExit() {
   if (v.driver) { const c = Math.cos(v.a), s = Math.sin(v.a); if (v.type === 'cop' || v.type === 'fed') { if (v.ai === 'cop') { G.toast('Not that one.'); return; } addHeat(2, 'Stealing a police unit'); }
     const d = makePed(v.type === 'cop' ? 'cop' : 'civ', v.x - s * 20, v.y + c * 20); d.st = 'flee'; d.t = 8; d.fx = v.x; d.fy = v.y; bark(d, 'scared', true); if (v.type !== 'cop' && copNear(v.x, v.y, 330)) addHeat(1, 'Grand theft auto'); scare(v.x, v.y, 160); S.stats.cars++; }
   v.driver = true; v.ai = 'player'; v.siren = false; v.used = true; P.car = v; G.lastCar = v; v.vx *= .3; v.vy *= .3; sfx('door'); sfx('engineStart'); G.carFx = { name: v.tag && v.mission ? '' : (CARNAME[v.type] || ''), t: 3.2 };
-  for (const p of G.peds) if (p.st === 'follow' && Math.hypot(p.x - v.x, p.y - v.y) < 150) p.inCar = true;
+  for (const p of G.peds) if (p.st === 'follow' && Math.hypot(p.x - v.x, p.y - v.y) < 150) {
+    if (p === G.gumbo) G.cancelGumboSic();
+    p.inCar = true;
+  }
   try { AudioSys.radio(true); } catch (e) {}
   if (G.onEnterCar) G.onEnterCar(v);
 }
@@ -3267,7 +3482,7 @@ function railAI(v, dt) {
 G.ferry = null; let ferryArmed = true;
 function stepFerry(dt) {
   const L = W.LOC; if (G.ferry) { const f = G.ferry; f.t += dt; if (f.t > 1.1 && !f.moved) { f.moved = true; const to = f.to === 'W' ? { x: L.ferryW.x, y: L.ferryW.y + 64, a: PI / 2 } : { x: L.ferryE.x, y: L.ferryE.y - 70, a: -PI / 2 };
-      if (P.car) { P.car.x = to.x; P.car.y = to.y; P.car.a = to.a; P.car.vx = P.car.vy = 0; } P.x = to.x; P.y = to.y; P.a = to.a; G.cam.x = P.x; G.cam.y = P.y; S.time = (S.time + .4) % 24; for (const p of G.peds) if (p.st === 'follow' && !p.inCar) { p.x = P.x + 14; p.y = P.y; } if (G.onFerry) G.onFerry(f.to); }
+      if (P.car) { P.car.x = to.x; P.car.y = to.y; P.car.a = to.a; P.car.vx = P.car.vy = 0; } P.x = to.x; P.y = to.y; P.a = to.a; G.cam.x = P.x; G.cam.y = P.y; S.time = (S.time + .4) % 24; for (const p of G.peds) if (p.st === 'follow' && !p.inCar) { if (p === G.gumbo) G.cancelGumboSic(); p.x = P.x + 14; p.y = P.y; } if (G.onFerry) G.onFerry(f.to); }
     if (f.t > 2.6) { G.ferry = null; ferryArmed = false; } return; }
   const dE = Math.hypot(P.x - L.ferryE.x, P.y - L.ferryE.y), dW = Math.hypot(P.x - L.ferryW.x, P.y - L.ferryW.y), near = Math.min(dE, dW);
   if (near > 80) ferryArmed = true;

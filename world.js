@@ -20,6 +20,113 @@ const sH = new Int16Array(MW * MH), sV = new Int16Array(MW * MH);   // street in
 const vIdx = new Int16Array(MW).fill(-1), hIdx = new Int16Array(MH).fill(-1);
 const VX = [], HY = [];
 const BRX = 105;                                  // the bridge / expressway column
+let bridge84 = null;
+function planBridge84() {
+  const l = BRX, r = BRX + 1;
+  const onSpan = y => tileAt(l, y) === TT.BRIDGE || tileAt(r, y) === TT.BRIDGE;
+  let first = 0;
+  while (first < MH && !onSpan(first)) first++;
+  if (first === MH) return null;
+  let last = first;
+  while (last + 1 < MH && onSpan(last + 1)) last++;
+  const junction = y => roadLike(tileAt(l - 1, y)) || roadLike(tileAt(r + 1, y));
+  while (first <= last && junction(first)) first++;
+  while (last >= first && junction(last)) last--;
+  if (last <= first) return null;
+  const z0 = first * T + 4, z1 = (last + 1) * T - 4;
+  const n = 4 * Math.max(2, Math.round((z1 - z0) / 240));
+  const nodes = [];
+  for (let i = 0; i <= n; i++) {
+    const u = Math.min(i, n - i) / n;
+    const k = Math.max(0, 1 - 5 * Math.abs(u - .25));
+    nodes.push({
+      z: z0 + (z1 - z0) * i / n,
+      h: 66 + 84 * k * k,
+      tower: 4 * i === n || 4 * i === 3 * n
+    });
+  }
+  const B = {
+    z0, z1, nodes,
+    sides: [l * T - 4, (r + 1) * T + 4],
+    walk: null, bars: []
+  };
+  const land = new Set([TT.WALK, TT.WHARF, TT.PLAZA, TT.LEVEE, TT.GRASS]);
+  const usable = t => t === TT.WATER || land.has(t);
+  for (const s of [-1, 1]) {
+    const x = s < 0 ? l - 1 : r + 1;
+    function landing(edge, step) {
+      for (let i = 0; i < 4; i++) {
+        const y = edge + i * step;
+        if (y < first || y > last || !usable(tileAt(x, y))) break;
+        if (land.has(tileAt(x, y)) && land.has(tileAt(x + s, y)) && land.has(tileAt(x + 2 * s, y))) return {y, out: s};
+      }
+      return null;
+    }
+    const a = landing(first, 1), b = landing(last, -1);
+    if (!a || !b || b.y - a.y < 3) continue;
+    let ok = true;
+    for (let y = a.y; y <= b.y; y++) {
+      if (!usable(tileAt(x, y))) { ok = false; break; }
+    }
+    if (!ok) continue;
+    for (let y = a.y; y <= b.y; y++) tiles[idx(x, y)] = TT.WALK;
+    for (const end of [a, b]) {
+      tiles[idx(x + s, end.y)] = TT.WALK;
+      tiles[idx(x + 2 * s, end.y)] = TT.WALK;
+    }
+    const cx = (x + .5) * T + 2 * s;
+    B.walk = {
+      x, s, cx, a, b,
+      inner: B.sides[s < 0 ? 0 : 1],
+      outer: cx + s * (T / 2 - 3),
+      lo: (a.y + .5) * T, hi: (b.y + .5) * T
+    };
+    break;
+  }
+  if (!B.walk) console.warn('Bridge 84: no clear path to both banks');
+  function bar(x, y, z, X, Y, Z, d, color, solid = false) {
+    B.bars.push({x, y, z, X, Y, Z, d, color, solid});
+  }
+  const dark = 0x4e626e, light = 0x91a4ad, steel = 0x718893;
+  const [west, east] = B.sides, w = B.walk;
+  for (const x of B.sides) {
+    bar(x, 3.5, z0, x, 3.5, z1, 7, dark, true);
+    for (let i = 0; i <= n; i++) {
+      const p = nodes[i], q = nodes[i + 1];
+      bar(x, 0, p.z, x, p.h, p.z, p.tower ? 10 : 5, steel, true);
+      if (p.tower) bar(x, 0, p.z, x, 13, p.z, 11, dark, true);
+      if (!q) continue;
+      bar(x, p.h, p.z, x, q.h, q.z, 6, light);
+      const a = i % 2 ? q : p, b = i % 2 ? p : q;
+      bar(x, 4, a.z, x, b.h, b.z, 4, steel, true);
+      if (p.tower || q.tower) bar(x, 4, b.z, x, a.h, a.z, 4, dark, true);
+    }
+  }
+  for (let i = 0; i <= n; i++) {
+    const p = nodes[i], q = nodes[i + 1];
+    bar(west, p.h, p.z, east, p.h, p.z, p.tower ? 8 : 4, steel);
+    if (q) {
+      bar(west, p.h, p.z, east, q.h, q.z, 2.5, light);
+      bar(east, p.h, p.z, west, q.h, q.z, 2.5, light);
+    }
+    if (p.tower) {
+      bar(west, 65, p.z, east, 65, p.z, 5, dark);
+      bar(west, 65, p.z, east, p.h, p.z, 4, light);
+      bar(east, 65, p.z, west, p.h, p.z, 4, light);
+    }
+  }
+  if (w) {
+    const x = w.outer, u = w.lo + T / 2, v = w.hi - T / 2;
+    for (const z of [w.lo - T / 2 + 4, w.hi + T / 2 - 4])
+      bar(w.inner, 3, z, w.outer + w.s * T, 3, z, 5, dark, true);
+    bar(x, 9, u, x, 9, v, 3.5, steel, true);
+    bar(x, 4, u, x, 4, v, 2, light);
+    for (let z = u; z <= v; z += T) bar(x, 0, z, x, 9, z, 3, dark);
+    for (const z of [u, v]) for (const dx of [-9.5, 9.5])
+      bar(w.cx + dx, 0, z, w.cx + dx, 10, z, 4, 0xe0ab45, true);
+  }
+  return B;
+}
 
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 /* ---- the river: north (east-bank) and south (west-bank) bank lines, tile y per tile x ---- */
@@ -720,6 +827,7 @@ function generate() {
   LOC.wharf = { x: 70.5 * T, y: 138.4 * T, cx: 70.5 * T, cy: 138.4 * T };
   LOC.fair = { x: 134.5 * T, y: 129.5 * T, cx: 134.5 * T, cy: 128.5 * T };
   if (!LOC.camp) LOC.camp = { x: 24.5 * T, y: 178 * T, cx: 24.5 * T, cy: 173.5 * T };
+  bridge84 = planBridge84();
 }
 
 /* place one story landmark inside block r */
@@ -909,7 +1017,7 @@ function genCell(r, type, rnd) {
         const corner = lx === R.x0 || lx === R.x1;
         if (corner && rnd() < .35 && freeRect(lx, by, 1, Math.min(2, h))) { addB(lx, side === 'N' ? by : by + h - Math.min(2, h), 1, Math.min(2, h), 'store', pick(rnd, PAL.store), pick(rnd, PAL.roof), rnd, { side, sign: signFor(type, rnd) }); return; }
         if (rnd() < bigP && lx + 1 <= R.x1 && freeRect(lx, by, 2, h)) { addB(lx, by, 2, h, rnd() < .5 ? 'shed' : 'store', pick(rnd, PAL.shed), pick(rnd, PAL.roof), rnd, { side }); return; }
-        if (freeRect(lx, by, w, h)) addB(lx, by, w, h, 'shotgun', pick(rnd, PAL.shot), pick(rnd, PAL.roof), rnd, { side });
+        if (freeRect(lx, by, w, h)) addB(lx, by, w, h, 'shotgun', pick(rnd, PAL.shot), pick(rnd, PAL.roof), rnd, lx === 216 && by === 153 && w === 1 && h === 2 && side === 'S' ? { side, momHouse84: true, sign: "MAMA'S HOUSE" } : { side });
       });
       pairChurchLots84(first84, type);
       if (rnd() < .6) tree((R.x0 + rnd() * W) * T, (r.y0 + .5) * T, 22 + rnd() * 10, 0);
@@ -1253,5 +1361,5 @@ function buildMinimap() {
 
 G.W = { renderGround, PAL, idx, edgeOK, goodEdge, T, MW, MH, VX, HY, TT, tiles, zone, vIdx, hIdx, rc, inRiver, westBank, tileAt, riverCell, isQuay, solidAt, solidPx, isRoad, roadLike, solidT, LOC, LM, buildings, trees, lamps, decor, lots, DN, DZ, generate, laneDir, laneCoord, districtAt, getChunk, CS, CSC, buildMinimap, mulberry, shade, rr, WPX: MW * T, HPX: MH * T,
   get BEACH84() { return beach84; },
-  CITY, NAMES, ST, streetAt, NODE, ROUTES, SPOTS, MAPLABELS, CREDIT, RAIL, ELEV, BRX, ij, dist, dens, bnA, bsA };
+  CITY, NAMES, ST, streetAt, NODE, ROUTES, SPOTS, MAPLABELS, CREDIT, RAIL, ELEV, BRX, get BRIDGE84(){return bridge84;}, ij, dist, dens, bnA, bsA };
 })();

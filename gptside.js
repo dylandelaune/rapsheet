@@ -319,7 +319,7 @@ id: 'side_long_way',title: 'Take the Long Way',giver: 'DEACON',start: 'social',r
 blurb: 'A jazz funeral needs a lead car, a patient driver and one last stop that is missing from the printed program.',
 steps: [
 say(
-['DEACON', 'Mr. Clarence left instructions. One slow number, two fast ones and Dalton Drake out front.'],
+['DEACON', 'Mr. Clarence left instructions. One slow number, two fast ones and Dalton Degas out front.'],
 ['REMY', 'He remembered my name?'],
 ['DEACON', 'Your daddy drove him home every Friday for fourteen years. He remembered the cab number too.']
 ),
@@ -381,7 +381,7 @@ choice(
 'You are on the air',
 'What makes that noise?',
 [
-['meter', 'The meter in Dalton Drake\'s cab.'],
+['meter', 'The meter in Dalton Degas\'s cab.'],
 ['washer', 'The washing machine downstairs.'],
 ['chair', 'The barber\'s second chair.']
 ]

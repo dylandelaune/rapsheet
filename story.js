@@ -294,7 +294,7 @@ say(['SIL', 'Lester paid in full. He also wants to know who my new collector is.
 { id: 'm4', poster: 'pelican', title: 'The Pelican Room', blurb: 'A suitcase leaves town.', start: 'pelican', glyph: 'P', reward: 900, time: 22, chapter: card('AUGUST 1984', 'Chapter Two', 'The Count Room'),
   steps: [
     say(['VO', 'The Pelican Room sat just across the parish line, where the sheriff had a famous habit of not looking. Dice, cards, a wheel in the back. No sign on the highway. You had to know.'],
-        ['PROF', "Mr. Drake. You've had a table here all summer and we've never been introduced. Solomon Wexler. They call me the Professor because I can count, which in this business passes for a doctorate."],
+        ['PROF', "Mr. Degas. You've had a table here all summer and we've never been introduced. Solomon Wexler. They call me the Professor because I can count, which in this business passes for a doctorate."],
         ['PROF', 'Every night this room makes a number. I report a smaller number. The difference leaves town in a suitcase, for some gentlemen in St. Louis who paid for the carpet.'],
         ['CELESTE', 'He leaves out the best part. Twice a month somebody tries to follow the suitcase.'],
         ['PROF', 'Celeste sings here. She also notices things, which I pay extra for. Take the case to the West Jetty. A man with a boat runs it across the lake to a car on the north shore. If you grow a tail, lose it first.']),

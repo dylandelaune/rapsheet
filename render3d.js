@@ -2593,11 +2593,54 @@ function addLabelSign(LB, b) { // a building's own name: neon for landmarks and 
   if (b.side === 'N') { bl = [cx + w, y0, z0 - o]; br = [cx - w, y0, z0 - o]; } else if (b.side === 'S') { bl = [cx - w, y0, z1 + o]; br = [cx + w, y0, z1 + o]; } else if (b.side === 'W') { bl = [x0 - o, y0, cz - w]; br = [x0 - o, y0, cz + w]; } else { bl = [x1 + o, y0, cz + w]; br = [x1 + o, y0, cz - w]; }
   return labelQuad(LB, b.sign, neon ? 'neon' : 'shop', bl, br, [br[0], y1, br[2]], [bl[0], y1, bl[2]], b.seed >>> 0);
 }
+function momPlate84(text) {
+  if (momPlate84.last && momPlate84.last.text === text) return momPlate84.last;
+  const a = document.createElement("canvas");
+  a.width = 512;
+  a.height = 256;
+  const c = a.getContext("2d");
+  if (!c) return null;
+  c.scale(1, 4 / 3);
+  const brass = "#e3ba70";
+  c.fillStyle = "#0c3028";
+  c.fillRect(0, 0, 512, 192);
+  c.strokeStyle = brass;
+  c.lineWidth = 5;
+  c.strokeRect(7, 7, 498, 178);
+  c.lineWidth = 2;
+  c.strokeRect(16, 16, 480, 160);
+  c.textAlign = "center";
+  c.fillStyle = brass;
+  c.fillRect(54, 59, 126, 4);
+  c.fillRect(332, 59, 126, 4);
+  c.font = "bold 66px Georgia, serif";
+  c.fillText("418", 256, 82, 132);
+  c.fillStyle = "#fff2d5";
+  c.fillText(text, 256, 151, 444);
+  const tex = new THREE.CanvasTexture(a);
+  if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  else if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+  return momPlate84.last = {text, tex, w:14, h:5.25};
+}
+
 function addSign(grp, b) {
-  if (!b.sign || !window.G3T) return; const big = !!b.lm; let s; try { s = G3T.sign(b.sign, { big }); } catch (e) { return; } if (!s) return;
+  if (!b.sign) return; const big = !!b.lm, mom = b.momHouse84 === true; let s;
+  if (mom) {
+    try { s = momPlate84(b.sign); }
+    catch (e) { console.warn("418 plaque", e); }
+  }
+  if (!s && window.G3T) {
+    try { s = G3T.sign(b.sign, { big }); } catch (e) { return; }
+  }
+  if (!s) return;
   const pad = 2, x0 = b.x * T + pad, z0 = b.y * T + pad, x1 = (b.x + b.w) * T - pad, z1 = (b.y + b.h) * T - pad, hh = b.kind === 'townhouse' ? STOREY + (big ? 9 : 5) : Math.min(bHeight(b).h, STOREY) + (big ? 6 : cornerSide(b) ? 7.5 : -5), sc = big ? 1.25 : 1;
   const face = ((b.side === 'N' || b.side === 'S') ? (x1 - x0) : (z1 - z0)) * .92, fit = Math.min(1, face / (s.w * sc)); const th = b.kind === 'townhouse', cor = !big && cornerSide(b); const m = new THREE.Mesh(new THREE.PlaneGeometry(s.w * sc * fit, s.h * sc * fit), new THREE.MeshBasicMaterial({ map: s.tex, transparent: true, fog: true, toneMapped: !big })); const o = (th ? 9.9 : cor ? 2.6 : 1.2); 
   if (b.side === 'N') { m.position.set((x0 + x1) / 2, hh, z0 - o); m.rotation.y = PI; } else if (b.side === 'S') m.position.set((x0 + x1) / 2, hh, z1 + o); else if (b.side === 'W') { m.position.set(x0 - o, hh, (z0 + z1) / 2); m.rotation.y = -PI / 2; } else { m.position.set(x1 + o, hh, (z0 + z1) / 2); m.rotation.y = PI / 2; }
+  if (mom) {
+    m.name = "momHouse84";
+    m.material.toneMapped = false;
+    m.position.set((x0 + x1) / 2, STOREY - 5, z1 + 1.2);
+  }
   m.userData.sign = big; if (big && FX.signNew > 1) m.material.color.setScalar(FX.signNew); grp.add(m); (grp.userData.signs || (grp.userData.signs = [])).push(m);
 }
 /* rounded curb returns at intersections: repainted corner tiles and curved kerbs (Astra) */
@@ -4663,7 +4706,7 @@ function sdStreet(i,j,di,dj) {
 
 function corner(nameX,nameZ) {
   const y=G+17.8;
-  const w=15,h=w/4.8;
+  const w=22.5,h=w/4.8;
 
   // Terminate the shaft under the lower blade so neither face
   // is obscured by a post running through its lettering.
@@ -6802,7 +6845,7 @@ function buildChunk(cx, cy) {
   const LB = labelInit() ? { day: { p: [], n: [], c: [], uv: [] }, lit: { p: [], n: [], c: [], uv: [] } } : null;
   const azN = newBatch();   // garden shrubs: near-only
   const batches = new Map(), get = k => { let b = batches.get(k); if (!b) { b = newBatch(); b.uv = []; batches.set(k, b); } return b; }, props = newBatch();
-  for (const b of W.buildings) { const bx = (b.kind === 'dome' ? b.cx : (b.x + b.w / 2) * T), bz = (b.kind === 'dome' ? b.cy : (b.y + b.h / 2) * T); if (bx < x0 || bx >= x1 || bz < z0 || bz >= z1) continue; addBuilding(get, b, props, azN); if (b.lm || (b.sign && (b.kind === 'store' || b.kind === 'townhouse' || b.kind === 'tower' || b.kind === 'shed'))) { if (!(LB && addLabelSign(LB, b))) addSign(grp, b); } }
+  for (const b of W.buildings) { const bx = (b.kind === 'dome' ? b.cx : (b.x + b.w / 2) * T), bz = (b.kind === 'dome' ? b.cy : (b.y + b.h / 2) * T); if (bx < x0 || bx >= x1 || bz < z0 || bz >= z1) continue; addBuilding(get, b, props, azN); if (b.lm || b.momHouse84 === true || (b.sign && (b.kind === 'store' || b.kind === 'townhouse' || b.kind === 'tower' || b.kind === 'shed'))) { if (!(LB && addLabelSign(LB, b))) addSign(grp, b); } }
   buildWonderwall(x0, z0, x1, z1, grp, props);
   buildBeauventBeach(x0, z0, x1, z1, grp, props);
   addKerbs(get('all|plain'), cx, cy);
@@ -7387,10 +7430,11 @@ function syncEntities(t, night) {
   // the player
   if (!playerMesh) { const fr = bakePed(G.PLOOK, null, true); playerMesh = { m: shad(new THREE.Mesh(fr[0], propMat)), fr }; scene.add(playerMesh.m); }
   const pv = !P.car && !P.dead && !G.hidePlayer; playerMesh.m.visible = pv || (P.dead && !P.car && !G.hidePlayer);
+  if (!playerMesh.m.visible) heroLast = null;
   if (playerMesh.m.visible) {
     const m = playerMesh.m, fr = playerMesh.fr;
     const rig = fr.daltonRig && fr.daltonRig.children.length ? fr.daltonRig : null;
-    const now = performance.now();
+    const now = G.heroClockMs84;
     const prev = heroLast;
     const sec = prev ? (now - prev[2]) / 1000 : 0;
     const dist = prev ? Math.hypot(P.x - prev[0], P.y - prev[1]) : 0;
@@ -7515,17 +7559,78 @@ function skylineData() { // true positions of the landmarks for Astra's far silh
 }
 function buildStatics() { // the bridge, the ferries, the sausage carts
   const b = newBatch(), g = new THREE.Group(), steel = new THREE.MeshLambertMaterial({ color: 0x8d96a0 });
-  let y0 = 1e9, y1 = -1e9; for (let ty = 0; ty < W.MH; ty++) if (W.tileAt(W.BRX, ty) === TT.BRIDGE) { y0 = Math.min(y0, ty); y1 = Math.max(y1, ty); }
-  if (y1 > y0) { const z0 = y0 * T, z1 = (y1 + 1) * T, len = z1 - z0, n = Math.round(len / 64); for (const sx of [W.BRX * T + 1, (W.BRX + 2) * T - 1]) { const top = new THREE.Mesh(new THREE.BoxGeometry(3, 3, len), steel); top.position.set(sx, 58, z0 + len / 2); g.add(top); const bot = new THREE.Mesh(new THREE.BoxGeometry(3, 5, len), steel); bot.position.set(sx, 5, z0 + len / 2); g.add(bot);
-      for (let i = 0; i <= n; i++) { const z = z0 + i * len / n; const v = new THREE.Mesh(new THREE.BoxGeometry(2.5, 56, 2.5), steel); v.position.set(sx, 30, z); g.add(v); if (i < n) { const dl = Math.hypot(len / n, 54), d = new THREE.Mesh(new THREE.BoxGeometry(2, dl, 2), steel); d.position.set(sx, 31, z + len / n / 2); d.rotation.x = (i % 2 ? 1 : -1) * Math.atan2(len / n, 54); g.add(d); } } }
-    for (let i = 0; i <= n; i++) { const z = z0 + i * len / n; const c = new THREE.Mesh(new THREE.BoxGeometry(64, 2.5, 2.5), steel); c.position.set((W.BRX + 1) * T, 58, z); g.add(c); } }
+  const mats84 = new Map();
+  if (W.BRIDGE84) {
+    const B = W.BRIDGE84;
+    function material84(color) {
+      if (!mats84.has(color))
+        mats84.set(color, new THREE.MeshLambertMaterial({color}));
+      return mats84.get(color);
+    }
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const p of B.bars) {
+      const v = new THREE.Vector3(p.X - p.x, p.Y - p.y, p.Z - p.z);
+      const beam = new THREE.Mesh(
+        new THREE.BoxGeometry(p.d, v.length(), p.d),
+        material84(p.color)
+      );
+      beam.position.set((p.x + p.X) / 2, (p.y + p.Y) / 2, (p.z + p.Z) / 2);
+      beam.quaternion.setFromUnitVectors(up, v.normalize());
+      g.add(beam);
+    }
+    const w = B.walk;
+    if (w) {
+      const slab = new THREE.Mesh(
+        new THREE.BoxGeometry(T, 1.2, w.hi - w.lo),
+        material84(0xb5b5ac)
+      );
+      slab.position.set((w.x + .5) * T, -.65, (w.lo + w.hi) / 2);
+      g.add(slab);
+    }
+  }
   if (W.ELEV) { // the elevated expressway over the avenue's neutral ground: deck, parapets and bents
-    const E = W.ELEV, conc = new THREE.MeshLambertMaterial({ color: 0x9a968c }), ex0 = E.x0 * T, ex1 = (E.x1 + 1) * T, ez0 = E.y0 * T, ez1 = (E.y1 + 1) * T, len = ex1 - ex0, wd = ez1 - ez0, zc = (ez0 + ez1) / 2, hY = 46;
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(len, 5, wd + 10), conc); deck.position.set(ex0 + len / 2, hY, zc); g.add(deck);
-    for (const zz of [ez0 - 5, ez1 + 5]) { const pr = new THREE.Mesh(new THREE.BoxGeometry(len, 7, 2.5), conc); pr.position.set(ex0 + len / 2, hY + 6, zz); g.add(pr); }
+    const E = W.ELEV, conc = new THREE.MeshLambertMaterial({ color: 0x9a968c });
+    const ex0 = E.x0 * T, ex1 = (E.x1 + 1) * T;
+    const ez0 = E.y0 * T, ez1 = (E.y1 + 1) * T;
+    const wd = ez1 - ez0, zc = (ez0 + ez1) / 2, hY = 46;
+    const mid = W.WPX / 2, pad = 96 * T, len = W.WPX + 2 * pad;
+    const boxes = [];
+
+    function i10Box(x, y, z, w, h, d) {
+      boxes.push(new THREE.Matrix4().makeScale(w, h, d).setPosition(x, y, z));
+    }
+
+    i10Box(mid, hY, zc, len, 5, wd + 10);
+    for (const zz of [ez0 - 5, ez1 + 5]) i10Box(mid, hY + 6, zz, len, 7, 2.5);
+
+    // New bents only, aligned to the existing 160-unit grid.
+    const first = ex0 + 48, row = zc / T, bld = W.TT?.BLD ?? 3;
+
+    function i10Clear(x) {
+      if (x < 0 || x >= W.WPX) return true;
+      const u = Math.floor(x / T);
+      for (let v = row - 1; v <= row; v++) {
+        if (W.isRoad(u, v) || W.tileAt(u, v) === bld) return false;
+      }
+      return true;
+    }
+
+    for (let x = first - Math.floor((first + pad) / 160) * 160; x < W.WPX + pad; x += 160) {
+      if (x >= ex0 && x < ex1) continue;
+      const bx = [x, x - T, x + T].find(i10Clear);
+      if (bx === undefined) continue;
+      i10Box(bx, 19, zc, 10, 42, 12);
+      i10Box(bx, 41.75, zc, 12, 3.5, wd - 8);
+    }
+
+    const span = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), conc, boxes.length);
+    boxes.forEach((m, i) => span.setMatrixAt(i, m));
+    g.add(span);
+
     for (let x = ex0 + 48; x < ex1; x += 160) { const tx = Math.floor(x / T); if (W.isRoad(tx, E.y0) || W.isRoad(tx - 1, E.y0) || W.isRoad(tx + 1, E.y0)) continue; const cap = new THREE.Mesh(new THREE.BoxGeometry(9, 6, wd + 4), conc); cap.position.set(x, hY - 5.5, zc); g.add(cap); for (const zz of [ez0 + 22, ez1 - 22]) { const col = new THREE.Mesh(new THREE.BoxGeometry(8, hY - 8, 8), conc); col.position.set(x, (hY - 8) / 2, zz); g.add(col); } } }
   bake(g, b, null); g.traverse(o => o.geometry && o.geometry.dispose());
   if (window.G3M) { try { const L = W.LOC; bake(G3M.ferry(), b, at(L.ferryE.x, -1, L.ferryE.y + 64, PI / 2)); bake(G3M.ferry(), b, at(L.ferryW.x, -1, L.ferryW.y - 64, -PI / 2)); } catch (e) {} }
+  for (const m of mats84.values()) m.dispose();
   statics = shad(new THREE.Mesh(batchGeo(b), propMat)); statics.frustumCulled = false; scene.add(statics);
 }
 const SHW = 330;
@@ -7533,6 +7638,7 @@ let cartMesh = null, cartN = -1, skyT = -1;
 let perfAcc = 0, perfN = 0, perfPR = 0;
 G.draw3D = function (t, dt) {
   if (!renderer) return;
+  G.heroClockMs84 = t * 1000;
   // dynamic resolution: if frames run long, trade sharpness for smoothness
   if (G.state === 'play' && !G.booting) { perfAcc += dt; perfN++; if (perfN >= 150) { const avg = perfAcc / perfN; perfAcc = 0; perfN = 0; if (!perfPR) perfPR = renderer.getPixelRatio(); if (!window.__HQ) { if (avg > .03 && shadowOn) { shadowOn = false; sun.castShadow = false; renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; }); } else if (avg > .03 && perfPR > .8) { perfPR = Math.max(.8, perfPR - .25); renderer.setPixelRatio(perfPR); renderer.setSize(cw, ch, false); if (perfPR <= 1) G.lowSpec = true; } } } }
   if (G.vendors.length !== cartN && window.G3M) { cartN = G.vendors.length; if (cartMesh) { scene.remove(cartMesh); cartMesh.geometry.dispose(); } const b = newBatch(); for (const d of G.vendors) { try { bake(G3M.cart(), b, at(d.x, 0, d.y)); } catch (e) {} } cartMesh = shad(new THREE.Mesh(batchGeo(b), propMat)); scene.add(cartMesh); }

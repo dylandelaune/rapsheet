@@ -210,7 +210,7 @@ function tickServices() {
       else G.toast('Earl: "Come back when somebody\'s chasing you."'); }
     else if (P.car) continue;
     else if (s.k === 'pawn') { M.svcArmed[s.id] = false; UI.shop(); }
-    else if (s.k === 'home') { M.svcArmed[s.id] = false; P.hp = 100; G.save(); U.sfx('pickup'); if (!M.cur && machine()) continue; const g = G.gumbo; if (g && g.st === 'follow' && !M.cur) { g.st = 'idle'; g.x = s.x + 22; g.y = s.y; G.toast('Home. Game saved. Gumbo trips on the step, says oops with her whole face, and flops down on the porch.', 3.5); } else G.toast('Home. Game saved. There are red beans on the stove.', 3.5); } }
+    else if (s.k === 'home') { M.svcArmed[s.id] = false; P.hp = 100; G.save(); U.sfx('pickup'); if (!M.cur && machine()) continue; const g = G.gumbo; if (g && g.st === 'follow' && !M.cur) { G.cancelGumboSic(); g.st = 'idle'; g.x = s.x + 22; g.y = s.y; G.toast('Home. Game saved. Gumbo trips on the step, says oops with her whole face, and flops down on the porch.', 3.5); } else G.toast('Home. Game saved. There are red beans on the stove.', 3.5); } }
 }
 function buildMarkers() {
   const mk = [], bl = [];
@@ -258,7 +258,7 @@ function tickFare(dt) {
 /* small-town legends of the West Bank */
 let eggT = 0, bigfoot = null;
 function tickEggs(dt) {
-  const gm = G.gumbo; if (gm && gm.st === 'idle' && !P.car && Math.hypot(P.x - gm.x, P.y - gm.y) < 26 && Math.hypot(P.x - W.LOC.home.x, P.y - W.LOC.home.y) > 12) { gm.st = 'follow'; G.say(gm, 'Oops! Woof!', 2); G.toast('Gumbo is coming along, all four feet at once. She rides shotgun. Walk her home to leave her on the porch.', 5); }
+  const gm = G.gumbo; if (gm && gm.st === 'idle' && !P.car && Math.hypot(P.x - gm.x, P.y - gm.y) < 26 && Math.hypot(P.x - W.LOC.home.x, P.y - W.LOC.home.y) > 12) { G.cancelGumboSic(); gm.st = 'follow'; G.say(gm, 'Oops! Woof!', 2); G.toast('Gumbo is coming along, all four feet at once. She rides shotgun. Walk her home to leave her on the porch.', 5); }
   const c = G.chair; if (c && !P.car && Math.hypot(P.x - c.x, P.y - c.y) < 16) { if (!c.sat) { c.sat = true; G.toast('You sit in the orange chair. You feel noticeably less smart.', 4); } } else if (c && Math.hypot(P.x - c.x, P.y - c.y) > 60) c.sat = false;
   eggT -= dt; if (eggT > 0) return; eggT = 2;
   if (!bigfoot && !S.flags.bigfoot && W.districtAt(P.x, P.y) === 16 && G.darkness() > .3) { const a = U.rand(0, 6.28), x = P.x + Math.cos(a) * 260, y = P.y + Math.sin(a) * 260; if (!W.solidPx(x, y) && W.districtAt(x, y) === 16) { bigfoot = G.makePed('civ', x, y, { look: { skin: '#4a3220', shirt: '#3a2616', hair: '#2a1a0e', pants: '#2a1a0e', hat: null }, label: '???' }); bigfoot.st = 'flee'; bigfoot.t = 30; bigfoot.fx = P.x; bigfoot.fy = P.y; bigfoot.mission = true; } }
@@ -288,9 +288,109 @@ function placePlayer(where) { const L = W.LOC[where] || W.LOC.home; P.x = L.x; P
 
 /* ---------------- save ---------------- */
 function saveObj() { return { mi: S.mi, money: S.money, dbl: S.dbl, wpn: S.wpn, cur: S.cur, flags: S.flags, time: S.time, hurt: S.stats.hurt || 0, fares: S.stats.fares || 0, v: 1 }; }
-G.save = function () { try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveObj())); } catch (e) {} };
-function loadObj() { try { const hot = window.claude && window.claude.hot && window.claude.hot.data; if (hot && hot.v) return hot; } catch (e) {} try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
-function applySave(o) { if (!o) return; S.mi = o.mi | 0; S.money = +o.money || 0; S.dbl = Array.isArray(o.dbl) ? o.dbl : []; S.wpn = Object.assign({ fist: 1, pistol: 0, shotgun: 0, smg: 0 }, o.wpn || {}); S.cur = o.cur || 'fist'; S.flags = o.flags || {}; S.time = +o.time || 9; S.stats.hurt = o.hurt | 0; S.stats.fares = o.fares | 0; }
+const pending84 = 'lagniappe84.pendingLoad';
+let leaving84 = false;
+
+function valid84(o) {
+  const obj = x => x && typeof x === 'object' && !Array.isArray(x);
+  return !!(obj(o) && o.v === 1 && Number.isInteger(o.mi) && o.mi >= 0 &&
+    (!G.MISSIONS || o.mi <= G.MISSIONS.length) &&
+    Number.isFinite(o.money) && Number.isFinite(o.time) &&
+    Array.isArray(o.dbl) && o.dbl.every(x => typeof x === 'string' || Number.isInteger(x)) &&
+    obj(o.wpn) && typeof o.cur === 'string' && obj(o.flags) &&
+    Number.isFinite(o.hurt) && Number.isFinite(o.fares));
+}
+
+G.save = function () {
+  if (leaving84) return false;
+  try {
+    const o = saveObj();
+    o.savedAt = Date.now();
+    localStorage.setItem(SAVE_KEY, JSON.stringify(o));
+    return true;
+  } catch (e) { return false; }
+};
+
+function key84(n) {
+  if (!Number.isInteger(n) || n < 0 || n > 10) throw Error('Invalid file number.');
+  return n ? 'lagniappe84.slot.' + String(n).padStart(2, '0') : SAVE_KEY;
+}
+
+function read84(n) {
+  const raw = localStorage.getItem(key84(n));
+  if (raw === null) return { n, raw };
+  try {
+    const o = JSON.parse(raw);
+    const f = n ? o : { v: 1, name: 'Current record', savedAt: o.savedAt, data: o };
+    if (f.v === 1 && valid84(f.data) && typeof f.name === 'string' &&
+      f.name.trim() && f.name.length <= 32 &&
+      (!n || (Number.isSafeInteger(f.savedAt) && f.savedAt > 0 && f.savedAt <= 8640000000000000)))
+      return { n, raw, name: f.name, savedAt: f.savedAt, data: f.data };
+  } catch (e) {}
+  return { n, raw, bad: true };
+}
+
+function check84(f) {
+  if (localStorage.getItem(key84(f.n)) !== f.raw)
+    throw Error('File changed. Reopen Case Files.');
+}
+
+G.files84 = {
+  read: read84,
+  allowed() {
+    return G.state === 'pause' && !M.cur && !fare && !leaving84;
+  },
+  suggestion() {
+    const m = (G.MISSIONS || [])[S.mi];
+    return (m && m.title || 'Free roam').slice(0, 32);
+  },
+  write(f, action, name) {
+    check84(f);
+    if (!f.n || leaving84) throw Error('File is protected.');
+    const k = key84(f.n);
+    if (action === 'Delete') {
+      localStorage.removeItem(k);
+      return;
+    }
+    name = name.trim();
+    if (!name || name.length > 32) throw Error('Enter a name of 1 to 32 characters.');
+    const rename = action === 'Rename';
+    if (!rename && !this.allowed()) throw Error('Finish your current job before saving.');
+    const data = rename ? f.data : saveObj();
+    if (!valid84(data)) throw Error('Cannot save invalid progress.');
+    const savedAt = rename ? f.savedAt : Date.now();
+    localStorage.setItem(k, JSON.stringify({ v: 1, name, savedAt, data }));
+  },
+  load(f) {
+    check84(f);
+    if (leaving84 || !valid84(f.data)) throw Error('Cannot load this file.');
+    if (G.state === 'title') {
+      this.start(f.data);
+      return;
+    }
+    if (G.state !== 'pause') throw Error('Pause first.');
+    sessionStorage.setItem(pending84, JSON.stringify({ at: Date.now(), data: f.data }));
+    leaving84 = true;
+    try { location.reload(); }
+    catch (e) {
+      leaving84 = false;
+      sessionStorage.removeItem(pending84);
+      throw e;
+    }
+  }
+};
+
+function loadObj() {
+  try {
+    const h = window.claude && window.claude.hot;
+    if (h && valid84(h.data)) return h.data;
+  } catch (e) {}
+  try {
+    const o = JSON.parse(localStorage.getItem(SAVE_KEY));
+    return valid84(o) ? o : null;
+  } catch (e) { return null; }
+}
+function applySave(o) { if (!o) return; S.mi = o.mi | 0; S.money = +o.money || 0; S.dbl = Array.isArray(o.dbl) ? o.dbl : []; S.wpn = Object.assign({ fist: 1, pistol: 0, shotgun: 0, smg: 0 }, o.wpn || {}); S.cur = o.cur || 'fist'; S.flags = o.flags || {}; S.time = Number.isFinite(o.time) ? o.time : 9; S.stats.hurt = o.hurt | 0; S.stats.fares = o.fares | 0; }
 G.resetSave = function () { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} };
 try { window.claude && window.claude.hot && window.claude.hot.snapshot && window.claude.hot.snapshot(() => saveObj()); } catch (e) {}
 
@@ -307,7 +407,22 @@ G.newGame = function () {
   G.hidePlayer = true; G.camOverride = { x: W.LOC.clotilde.x - 40, y: W.LOC.clotilde.y }; S.timeLock = 5.9; S.time = 5.9;
   startMission({ id: 'intro', title: 'Prologue', steps: [G.PROLOGUE[0], G.PROLOGUE[1], { t: 'do', f: () => { G.hidePlayer = false; G.camOverride = null; G.cam3.init = false; G.cam.x = P.x; G.cam.y = P.y; S.timeLock = 9; S.time = 9; } }, G.PROLOGUE[2]].concat([{ t: 'do', f: () => { G.toast('Walk into the gold ring at the Crescent Cab stand to take your first job.', 6); } }]) }, { silent: true });
 };
-G.continueGame = function () { applySave(loadObj()); S.heat = 0; S.timeLock = null; S.parade = false; populateStatic(); placePlayer('home'); P.y += 30; M.svcArmed.home = false; enterPlay(); };
+G.continueGame = function (chosen) {
+  const o = chosen || loadObj();
+  if (!valid84(o)) {
+    $('tTip').textContent = 'Save unavailable. Open Load game.';
+    return;
+  }
+  applySave(o);
+  S.heat = 0;
+  S.timeLock = null;
+  S.parade = false;
+  populateStatic();
+  placePlayer('home');
+  P.y += 30;
+  M.svcArmed.home = false;
+  enterPlay();
+};
 
 function boot() {
   W.generate(); G.buildColliders();
@@ -320,7 +435,28 @@ function boot() {
   const go = fn => () => { try { AudioSys.init(); AudioSys.theme && AudioSys.theme(false); AudioSys.setStation(0); AudioSys.radio(false); } catch (e) {} U.sfx('select'); fn(); };
   $('title').addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button')) return; try { AudioSys.init(); AudioSys.theme && AudioSys.theme(true); } catch (err) {} });
   $('tStart').addEventListener('click', go(G.newGame)); $('tCont').addEventListener('click', go(G.continueGame));
-  $('title').classList.remove('loading'); let warm = 40;
+  $('title').classList.remove('loading');
+
+  G.files84.start = data => go(() => {
+    G.continueGame(data);
+    if (!G.save()) G.toast('Loaded. Autosave failed. Check browser storage.', 5);
+  })();
+
+  let ticket84;
+  try {
+    ticket84 = sessionStorage.getItem(pending84);
+    if (ticket84 !== null) sessionStorage.removeItem(pending84);
+  } catch (e) { ticket84 = null; }
+
+  if (ticket84 !== null) {
+    let ticket;
+    try { ticket = JSON.parse(ticket84); } catch (e) {}
+    if (ticket && Number.isFinite(ticket.at) && Math.abs(Date.now() - ticket.at) < 120000 && valid84(ticket.data))
+      G.files84.start(ticket.data);
+    else $('tTip').textContent = 'Load expired or invalid. Select the file again.';
+  }
+
+  let warm = 40;
   G.booting = 2; let last = performance.now();
   function frame(ts) {
     let dt = Math.min(.05, (ts - last) / 1000); last = ts; if (!(dt > 0)) dt = .016; clock += dt;
@@ -335,7 +471,12 @@ function boot() {
   requestAnimationFrame(frame);
 }
 G.titleStep = function (dt) { const hp = P.hp; P.dead = true; G.step(dt); P.dead = false; P.hp = hp; G.cam.x = P.x; G.cam.y = P.y; };
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.state !== 'title') G.save(); if (G.state === 'play') UI.pause(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && !leaving84) {
+    if (G.state !== 'title') G.save();
+    if (G.state === 'play') UI.pause();
+  }
+});
 G.debug = { startMission, next, fail, pass, M, pos, tickMission };
 titlePoster();
 if (document.fonts && document.fonts.ready) { let done = false; const start = () => { if (!done) { done = true; requestAnimationFrame(() => setTimeout(boot, 30)); } }; document.fonts.ready.then(start); setTimeout(start, 1800); } else boot();
