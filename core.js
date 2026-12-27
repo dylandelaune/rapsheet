@@ -92,6 +92,8 @@ G.resetExertion84 = resetExertion84;
 resetExertion84(P);
 
 G.vehicles = []; G.peds = []; G.pickups = []; G.parts = []; G.tracers = []; G.bubbles = []; G.vendors = []; G.toasts = [];
+G.tire84 = { now: 0, tick: 0, first: 0, next: 0, cap: 2048,
+  data: new Float32Array(2048 * 10), cars: new WeakMap() };
 G.cam = { x: 0, y: 0, zoom: 0, shake: 0, vw: 800, vh: 800 };
 const WEAPON = {
   fist: { name: 'Fists', melee: true, rate: .38, dmg: 14, range: 24 },
@@ -384,6 +386,35 @@ G.buildColliders = function () {
       add(t.x, t.y, t.k === 2 ? 2.5 : 4);
   W.wonderwallColliders = makeWonderwallColliders(W);
   for (const q of W.wonderwallColliders) add(q.x, q.y, q.r);
+
+  const mono84 = W.FAIR84 && W.FAIR84.ok && W.FAIR84.monorail;
+  const points84 = W.monorailColliders = [];
+
+  if (mono84) {
+    for (const p of mono84.piers) {
+      for (const dx of [-3, 3]) for (const dz of [-3, 3]) {
+        points84.push({ x: p.x + dx, y: p.z + dz, r: 3 });
+      }
+    }
+
+    const rise = (mono84.height + 4) / 28;
+    const end = Math.min(-10, -49 + 3 * 24 / rise);
+    const first = -52 + 3, last = end - 3;
+    const n = Math.max(1, Math.ceil((last - first) / 6));
+
+    for (const s of mono84.stations) {
+      for (let i = 0; i <= n; i++) {
+        const u = first + (last - first) * i / n;
+        for (const dz of [-3, 3]) {
+          points84.push({ x: s.x + s.dir * u, y: s.z + dz, r: 3 });
+        }
+      }
+      points84.push({ x: s.x - 55 * s.dir, y: s.z, r: 4 });
+    }
+
+    for (const q of points84) add(q.x, q.y, q.r);
+  }
+
   if (!W.BRIDGE84) return;
   for (const p of W.BRIDGE84.bars) {
     if (!p.solid) continue;
@@ -742,7 +773,12 @@ function civAI(p,dt) {
           gy=g.y;
         }
       }
-      movePed(p,gx-p.x,gy-p.y,d>120?150:110,dt);
+      if (p === G.gumbo && p.sicCD > 0 && !P.car && gx === P.x && gy === P.y) {
+        if (!gumboSteer(p, P, dt, false)) p.sicNav = null;
+      } else {
+        if (p === G.gumbo) p.sicNav = null;
+        movePed(p,gx-p.x,gy-p.y,d>120?150:110,dt);
+      }
     } else {
       p.vx=p.vy=0;
     }
@@ -792,7 +828,8 @@ function gumboSight(g, p, d) {
 }
 
 G.cancelGumboSic = function () {
-  const g = G.gumbo; if (!g || !g.sicTarget) return;
+  const g = G.gumbo; if (g) g.sicNav = null;
+  if (!g || !g.sicTarget) return;
   g.sicTarget = null; g.sicTime = 0; g.biteCD = 0; g.sicCD = 5;
 };
 
@@ -822,55 +859,173 @@ function stepGumboOrder(dt) {
   }
   // An unsuccessful command costs no cooldown.
   if (!best) return;
+  g.sicNav = null;
   g.sicTarget = best;
   g.sicTime = 6;
   g.biteCD = 0;
   G.say(g, 'Woof!', 1);
 }
 
+/* Check a proposed movement segment against real collisions */
+function gumboLegClear(ax, ay, bx, by) {
+  const count = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 2));
+  const o = {x:0, y:0};
+  for (let i = 1; i <= count; i++) {
+    const f = i / count;
+    const x = ax + (bx - ax) * f;
+    const y = ay + (by - ay) * f;
+    o.x = x;
+    o.y = y;
+    if (pushOut(o, 6) && Math.hypot(o.x - x, o.y - y) > 0.001) return false;
+  }
+  return true;
+}
+
+/* Find a collision-free lateral detour */
+function gumboBypass(g, p, d, side) {
+  const ux = (p.x - g.x) / d, uy = (p.y - g.y) / d;
+  const ahead = Math.min(36, d);
+  const fx = g.x + ux * ahead, fy = g.y + uy * ahead;
+
+  for (const width of [16, 26, 40]) {
+    const x = g.x - uy * width * side;
+    const y = g.y + ux * width * side;
+
+    if (!gumboLegClear(g.x, g.y, x, y)) continue;
+    if (!gumboLegClear(x, y, fx, fy)) continue;
+    if (!los(x, y, p.x, p.y)) continue;
+
+    return {x, y, fx, fy, width, returning:false};
+  }
+  return null;
+}
+
+/* Move in small collision-resolved increments */
+function gumboAdvance(g, x, y, gap, speed, dt) {
+  const len = Math.hypot(x - g.x, y - g.y) - gap;
+  const steps = Math.ceil(Math.min(len, speed * dt) / 5);
+  if (steps < 1) return;
+
+  const h = dt / steps;
+
+  for (let i = 0; i < steps; i++) {
+    const dx = x - g.x, dy = y - g.y;
+    const left = Math.hypot(dx, dy) - gap;
+    if (left < 0.01) break;
+    movePed(g, dx, dy, Math.min(speed, left / h), h);
+  }
+}
+
+/* Shared pursuit and return steering */
+function gumboSteer(g, p, dt, attack) {
+  const n = g.sicNav || (g.sicNav = {x:g.x, y:g.y, still:0, route:null});
+  const r = n.route;
+  const speed = attack ? 185 : (Math.hypot(p.x - g.x, p.y - g.y) > 120 ? 150 : 110);
+
+  if (r) {
+    n.left -= dt;
+    if (n.left <= 0) return false;
+    gumboAdvance(g, r.x, r.y, 0, speed, dt);
+  } else {
+    gumboAdvance(g, p.x, p.y, attack ? 12 : 28, speed, dt);
+  }
+
+  const d = Math.hypot(p.x - g.x, p.y - g.y);
+
+  if (d <= (attack ? 16 : 30)) {
+    g.sicNav = null;
+    return true;
+  }
+
+  if (Math.hypot(g.x - n.x, g.y - n.y) >= 2) {
+    n.x = g.x;
+    n.y = g.y;
+    n.still = 0;
+  } else {
+    n.still += dt;
+  }
+
+  if (r && Math.hypot(r.x - g.x, r.y - g.y) < 0.5) {
+    if (r.returning) {
+      g.sicNav = null;
+    } else {
+      r.x = r.fx;
+      r.y = r.fy;
+      r.returning = true;
+      n.still = 0;
+    }
+  } else if (r && n.still >= 0.2) {
+
+    const alt = n.other;
+    if (!alt || !gumboLegClear(g.x, g.y, alt.x, alt.y)) return false;
+
+    n.route = alt;
+    n.other = null;
+    n.still = 0;
+
+  } else if (!r && n.still >= 0.5) {
+
+    const a = gumboBypass(g, p, d, 1);
+    const b = gumboBypass(g, p, d, -1);
+
+    if (!a && !b) return false;
+
+    n.route = a && (!b || a.width <= b.width) ? a : b;
+    n.other = n.route === a ? b : a;
+    n.left = 1;
+    n.still = 0;
+  }
+
+  return true;
+}
+
 // True means Gumbo used this tick.
 // False lets normal companion following resume immediately.
 function gumboPursue(g, dt) {
   const p = g.sicTarget;
-  // Reject invalid, removed or newly protected targets.
+
   if (!gumboReady(g) || !gumboEnemy(p) || !G.peds.includes(p)) {
     G.cancelGumboSic();
     return false;
   }
-  const dx = p.x - g.x, dy = p.y - g.y;
-  let d = Math.hypot(dx, dy);
-  // Break pursuit if the target disappears behind cover.
+
+  let d = Math.hypot(p.x - g.x, p.y - g.y);
+
   if (!gumboSight(g, p, d)) {
     G.cancelGumboSic();
     return false;
   }
+
   if (d > 16) {
-    // Sprint toward the target without overshooting at low FPS.
-    const speed = Math.min(185, (d - 12) / Math.max(dt, 1e-6));
-    movePed(g, dx, dy, speed, dt);
-    // Check contact after movement and pushOut.
+
+    if (!gumboSteer(g, p, dt, true)) {
+      G.cancelGumboSic();
+      return true;
+    }
+
     d = Math.hypot(p.x - g.x, p.y - g.y);
+
     if (d > 16) return true;
+
     if (!gumboSight(g, p, d)) {
       G.cancelGumboSic();
       return true;
     }
+
   } else {
     g.vx = g.vy = 0;
   }
-  // Face the opponent at contact.
-  if (d > 0.01) {
-    g.a = Math.atan2(p.y - g.y, p.x - g.x);
-  }
-  // One bite per cooldown, using the existing damage pathway.
+
+  g.sicNav = null;
+
+  if (d > 0.01) g.a = Math.atan2(p.y - g.y, p.x - g.x);
+
   if (g.biteCD <= 1e-8) {
     g.biteCD = 0.75;
     hurtPed(p, 24, p.kind === 'cop', g.x, g.y);
-    // Death or flight ends the command immediately.
-    if (!gumboEnemy(p)) {
-      G.cancelGumboSic();
-    }
+    if (!gumboEnemy(p)) G.cancelGumboSic();
   }
+
   return true;
 }
 
@@ -1013,6 +1168,63 @@ function damageVehicle(v, d, byPlayer) {
   v.hp = Math.max(0, v.hp - d * (v === P.car ? .5 : 1)); v.flash = .1;
   if (!v.hp && !v.fireT) { v.fireT = v === P.car ? 5.5 : 3.2; if (v === P.car) G.toast('The car is burning. Get out!'); }
 }
+function roadStrip84(ax, ay, bx, by) {
+  const x0 = Math.floor((Math.min(ax,bx) - 1.1) / T);
+  const y0 = Math.floor((Math.min(ay,by) - 1.1) / T);
+  const x1 = Math.floor((Math.max(ax,bx) + 1.1) / T);
+  const y1 = Math.floor((Math.max(ay,by) + 1.1) / T);
+  if (x0 < 0 || y0 < 0 || x1 * T >= W.WPX || y1 * T >= W.HPX) return false;
+  for (let y=y0; y<=y1; y++) for (let x=x0; x<=x1; x++)
+    if (W.tileAt(x,y) !== TT.ROAD) return false;
+  return true;
+}
+
+function tireStep84(v, x, y, c0, s0, c, s, ink) {
+  const q = G.tire84;
+  if (!q) return;
+  let p = q.cars.get(v);
+  if (!ink) {
+    if (p) p.live = false;
+    return;
+  }
+  if (!p) {
+    p = { wheels: [{},{}] };
+    q.cars.set(v,p);
+  }
+  const mine = v === P.car;
+  const join = p.live && p.mine === mine && p.tick >= q.tick-1 &&
+    p.x === x && p.y === y && p.c === c0 && p.s === s0;
+  p.live = true;
+  p.x = v.x; p.y = v.y; p.c = c; p.s = s; p.tick = q.tick; p.mine = mine;
+  const rear = v.spec.L * .30, offset = v.spec.Wd * .39;
+  for (let j=0; j < 2; j++) {
+    const w = p.wheels[j], side = j ? offset : -offset;
+    if (!join) {
+      w.x = x - c0 * rear - s0 * side;
+      w.y = y - s0 * rear + c0 * side;
+      w.nx = w.ny = 0;
+    }
+    const X = v.x - c * rear - s * side;
+    const Y = v.y - s * rear + c * side;
+    const dx = X - w.x, dy = Y - w.y;
+    const d = Math.hypot(dx,dy);
+    if (d < 4) continue;
+    if (d <= 14 && roadStrip84(w.x,w.y,X,Y)) {
+      const nx = -dy * 1.1 / d, ny = dx * 1.1 / d;
+      if (w.nx * nx + w.ny * ny < .6) { w.nx = nx; w.ny = ny; }
+      const i = (q.next % q.cap) * 10, a = q.data;
+      a[i] = w.x + w.nx; a[i+1] = w.y + w.ny;
+      a[i+2] = w.x - w.nx; a[i+3] = w.y - w.ny;
+      a[i+4] = X + nx; a[i+5] = Y + ny;
+      a[i+6] = X - nx; a[i+7] = Y - ny;
+      a[i+8] = q.now; a[i+9] = ink;
+      q.next++;
+      q.first = Math.max(q.first,q.next-q.cap);
+      w.nx = nx; w.ny = ny;
+    } else w.nx = w.ny = 0;
+    w.x = X; w.y = Y;
+  }
+}
 function stepVehicle(v, dt, thr, steer, hb) {
   const startX84 = v.x, startY84 = v.y;
   const startCos84 = Math.cos(v.a), startSin84 = Math.sin(v.a);
@@ -1034,6 +1246,9 @@ function stepVehicle(v, dt, thr, steer, hb) {
     const speed = Math.sqrt(f * f + l * l), q = clamp(speed / sp.max, 0, 1);
     // BRAKE straight ahead is a service brake; BRAKE plus steering releases the rear
     const u = Math.abs(steer), drift = hb && f > 36 && (u > .20 || Math.abs(l) > 26), brake = hb && !drift;
+    const tx84 = v.x, ty84 = v.y, tc84 = c, ts84 = s;
+    const hard84 = (brake && Math.abs(f) > 60) ||
+      (!hb && thr * f < 0 && Math.abs(thr) >= .8 && Math.abs(f) > 90);
     v._noseT = decay(v._noseT, h);
     // nose against a wall with the throttle down: pivot toward the stick and slide along it
     const pivot = mine && v._noseT > 0 && !hb && thr > .07 && u > .12 && speed < 93 && c * v._nx + s * v._ny < -.09;
@@ -1077,6 +1292,10 @@ function stepVehicle(v, dt, thr, steer, hb) {
       const imp = -(v.vx * nx + v.vy * ny);
       if (imp > 0) { const kick = imp * (imp > 105 ? 1.09 : 1); v.vx += kick * nx; v.vy += kick * ny; if (imp > impact) { impact = imp; ix = roadProbe.x - nx * r; iy = roadProbe.y - ny * r; } }
     }
+    const mark84 = !pivot && !v.dead && !v.fireT && (mine || v.driver) &&
+      v.type !== 'streetcar' && v.type !== 'float' && (hard84 || v.skid);
+    const ink84 = mark84 ? clamp(.25 + speed / 1200 + Math.abs(l) / 380, .28, .62) : 0;
+    tireStep84(v,tx84,ty84,tc84,ts84,c,s,ink84);
   }
   v.x = clamp(v.x, 24, W.WPX - 24); v.y = clamp(v.y, 24, W.HPX - 24);
   v.flash = decay(v.flash, dt); v.hitCd = decay(v.hitCd, dt); v.backOff = decay(v.backOff, dt);
@@ -1324,13 +1543,59 @@ function playerAttack() {
 function clearLane(p, v, spd, c, s) {
   const cop = p.kind === 'cop', dx = p.x - v.x, dy = p.y - v.y, ux = v.vx / spd, uy = v.vy / spd, ahead = dx * ux + dy * uy, side = dy * ux - dx * uy, face = Math.abs(c * ux + s * uy), drift = Math.abs(c * uy - s * ux);
   const front = (v.spec.L * face + v.spec.Wd * drift) * .5 + 6, width = (v.spec.Wd * face + v.spec.L * drift) * .5 + 6, hold = p._yieldCar === v && p._yieldEnd > fightTime;
+  const civilian = p.kind === 'civ' && !p.hostile && !p.mission;
+  if (civilian && v._laneTick84 !== fightTime) {
+    const dt = fightTime - v._laneTick84;
+    v._laneSteady84 = dt > 0 && dt <= streetDt * 1.5 + .00001 &&
+      spd <= v._laneSpeed84 + 18 * dt &&
+      ux * v._laneX84 + uy * v._laneY84 >= 1 - .02 * dt * dt;
+    v._laneSpeed84 = spd;
+    v._laneX84 = ux;
+    v._laneY84 = uy;
+    v._laneTick84 = fightTime;
+  }
   if (ahead < -front || ahead > front + spd * (cop ? .67 : .51) + 8 || Math.abs(side) > width + 14) return false;
   if (ahead < 0 && !hold) return false; if (!hold && Math.abs(side) > width + 6) return false; if (p._yieldTick === fightTime) return true;
   if (!hold) { if (!los(v.x, v.y, p.x, p.y)) return false; let dir = side < 0 ? -1 : 1;
     for (let i = 0; i < 2; i++) { const gap = width + 10 - dir * side, x = p.x - uy * dir * gap, y = p.y + ux * dir * gap; if (!W.solidPx(x, y) && los(p.x, p.y, x, y)) break; if (!i) dir = -dir; else dir = side < 0 ? -1 : 1; }
     p._yieldDir = dir; p._yieldCar = v; p._yieldEnd = fightTime + .76; }
-  p._yieldTick = fightTime; const dir = p._yieldDir, step = Math.min(Math.max(0, width + 11 - side * dir), (cop ? 180 : 148) * streetDt), ox = p.x, oy = p.y;
-  cancelTell(p); p.bustT = 0; p.x -= uy * dir * step; p.y += ux * dir * step; pushOut(p, 6); p.vx = (p.x - ox) / streetDt; p.vy = (p.y - oy) / streetDt; if (step > 0) { p.a = Math.atan2(p.vy, p.vx); p.anim = (p.anim || 0) + streetDt * 13; }
+  p._yieldTick = fightTime; const dir = p._yieldDir, ox = p.x, oy = p.y;
+  const left = Math.max(0, width + 11 - side * dir);
+  let step = Math.min(left, (cop ? 180 : 148) * streetDt);
+  if (!civilian || !v._laneSteady84) {
+    if (p._laneSpan84) p._laneSpan84 = 0;
+  } else if (!hold) {
+    const lateral = ((p.vy || 0) * ux - (p.vx || 0) * uy) * dir;
+    p._laneSpan84 = lateral >= -4 ? left : 0;
+  }
+  if (p._laneSpan84 > 0) {
+    const span = p._laneSpan84;
+    const duration = Math.max(.20, Math.min(.35, span / 94));
+    const age = Math.max(0, fightTime - (p._yieldEnd - .76));
+    if (age < duration) {
+      const closing = spd + Math.max(0, -(p.vx || 0) * ux - (p.vy || 0) * uy);
+      if (spd > 110 || drift > .20 || span > 34.5 ||
+          ahead - front <= closing * (duration - age + .10 + streetDt)) {
+        p._laneSpan84 = 0;
+      } else {
+        const u = Math.min(1, (age + streetDt) / duration);
+        const remaining = span * (1 - u * u * (3 - 2 * u));
+        step = Math.min(step, Math.max(0, left - remaining));
+      }
+    }
+  }
+  cancelTell(p); p.bustT = 0; p.x -= uy * dir * step; p.y += ux * dir * step; pushOut(p, 6); p.vx = (p.x - ox) / streetDt; p.vy = (p.y - oy) / streetDt; if (step > 0) {
+    if (civilian && p._laneSpan84 > 0) {
+      const moved = Math.hypot(p.x - ox, p.y - oy);
+      if (moved > .0001) {
+        p.a += angd(Math.atan2(p.vy, p.vx), p.a) * (1 - Math.exp(-14 * streetDt));
+        p.anim = (p.anim || 0) + moved * (13 / 148);
+      }
+    } else {
+      p.a = Math.atan2(p.vy, p.vx);
+      p.anim = (p.anim || 0) + streetDt * 13;
+    }
+  }
   return true;
 }
 function vehicleVsPeds(v) {
@@ -1372,7 +1637,15 @@ function stepPickups(dt) {
     else if (k.k === 'item') { sfx('pickup'); if (k.on) k.on(k); }
   }
 }
-function stepParts(dt) { for (let i = G.parts.length - 1; i >= 0; i--) { const p = G.parts[i]; p.t += dt; if (p.t > p.life) { G.parts.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 'bead') p.vy += 60 * dt; }
+function stepParts(dt) {
+  const age84 = G.tire84;
+  if (age84) {
+    age84.now += dt;
+    age84.tick++;
+    while (age84.first < age84.next &&
+      age84.now - age84.data[(age84.first % age84.cap) * 10 + 8] >= 90) age84.first++;
+  }
+  for (let i = G.parts.length - 1; i >= 0; i--) { const p = G.parts[i]; p.t += dt; if (p.t > p.life) { G.parts.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 'bead') p.vy += 60 * dt; }
   for (let i = G.tracers.length - 1; i >= 0; i--) { G.tracers[i].t -= dt; if (G.tracers[i].t <= 0) G.tracers.splice(i, 1); }
   for (let i = G.bubbles.length - 1; i >= 0; i--) { const b = G.bubbles[i]; b.t -= dt; if (b.t <= 0 || b.e.st === 'dead') G.bubbles.splice(i, 1); }
   for (let i = G.toasts.length - 1; i >= 0; i--) { G.toasts[i].t -= dt; if (G.toasts[i].t <= 0) G.toasts.splice(i, 1); } }
