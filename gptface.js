@@ -20,6 +20,7 @@ const GOLD = "#ffcd64";
 const WHITE = "#fff5d9";
 // Base, light, half-tone, shadow, reflected light, lip.
 const SKIN = {
+dalton: ['#b37646','#e9b17c','#9d5938','#633735','#735267','#924837'],
 fair:   ["#d99068","#f5ba86","#b85d45","#743c42","#806080","#a64e43"],
 pale:   ["#d99979","#f5c49b","#b96754","#784244","#856789","#a95450"],
 ruddy:  ["#ce7952","#f4ad71","#ad4937","#65333a","#76516b","#a23e33"],
@@ -46,7 +47,7 @@ steel: ["#505461","#858994","#b7b6af","#e5ba79","#212333"]
 // Skin, head width, head height, rotation, mirror, jaw, chin,
 // age, eye spacing, nose width, nose length, mouth width, backdrop.
 const CAST = {
-REMY:   ["fair",  .98,1.035,-.045,0,-3,  4,27, .99,.92,1.03, .96,0],
+REMY:   ["dalton", .98,1.035,-.045,0,2,  4,27, .99,.92,1.03, .96,0],
 VO:     ["old",   .99,1.035,-.055,0, 0,  5,60, .99,.95,1.04, .96,3],
 SIL:    ["old",  1.055, .99, .045,1, 9, -1,68, .97,1.08,1.03, .95,1],
 DIZZY:  ["olive", .96,1.045, .095,1,-7,  1,34, .97,.92,1.00,1.04,2],
@@ -811,7 +812,7 @@ const isLady = female;
 const narrow = is("SIL","DIZZY","GOON","MAWMAW","EARL","TOOKIE");
 const tired = is("REMY","VO","GUS","STL");
 const eyeOpen = (worried ? 1.18 : angry ? .70 : happy ? .72 :
-narrow ? .78 : tired ? .86 : 1) * (1 - blink);
+narrow ? .78 : key === 'REMY' ? .94 : tired ? .86 : 1) * (1 - blink);
 const eyeAngle = near ? -.045 : .035;
 group(x, y, sx, 1, eyeAngle, () => {
 p(mid,
@@ -1109,7 +1110,7 @@ if (detail) l(h[1], 2.5, "M-19 -8 Q-9 -24 8 -19 M-9 18 Q1 25 13 14");
 });
 }
 function pompadour() {
-const h = HAIR.black;
+const h = ['#362219','#573727','#724932','#996749','#1b1210'];
 p(h[4],
 "M139 185 Q119 164 126 133 Q95 126 93 94 Q68 65 98 44 Q96 20 133 19 Q152 1 191 15 Q224 -3 263 16 Q304 5 332 31 Q375 33 386 70 Q413 99 393 134 L379 181 363 204 350 230 330 218 318 174 313 148 Q288 128 266 119 Q231 131 199 131 L166 129 149 150Z", K, 8);
 p(h[1],
@@ -1544,7 +1545,7 @@ l("#d2cbb7", 2.3, "M384 328 Q412 305 393 284 Q378 266 404 249 Q423 237 411 221")
 function stubble() {
 if (!detail || !is("REMY","VO","DIZZY","EARL","COP","COLE")) return;
 const old = key === "VO";
-const col = old ? "#806c66" : shade;
+const col = old ? "#806c66" : (key === 'REMY' ? '#62402e' : shade);
 for (let i = 0; i < (fine ? 54 : 24); i++) {
 const x = 163 + rand() * 139;
 const y = 309 + rand() * 54;

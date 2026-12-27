@@ -8875,7 +8875,7 @@ window.GPTFAR={car,ped};
   }
 
   function daltonStubble(a) {
-    const brown = rgb('7c5035');
+    const brown = rgb('62402e');
     const rows = [
       [[88,0,0],[88,0,23],[54,0,56],[28,0,56]],
       [[93,10,0],[93,10,27],[52,10,65],[18,10,65]],
@@ -8936,9 +8936,9 @@ window.GPTFAR={car,ped};
     const belly=hero?0:heavy*102;
     const neckSize=1.19*(1+.95*(b-1));
 
-    const bodySkin = rgb(hero ? 'b37646' : (o.skin || 'b97b58'));
+    const bodySkin = rgb(o.skin || (hero ? 'b37646' : 'b97b58'));
     let skin = bodySkin;
-    const hair=rgb(hero?'362219':o.hair||'342521');
+    const hair=rgb(o.hair || (hero ? '362219' : '342521'));
 
     const top=rgb(
       cop?'203961':o.top||(hero?'3a2a22':'1f5a45')
@@ -8946,9 +8946,9 @@ window.GPTFAR={car,ped};
 
     const pants=suit||dress||(track&&!o.bottom)||
       outfit==='coverall'?top:
-      rgb(o.bottom||(cop?'16253e':'2f3a4f'));
+      rgb(o.bottom || (cop ? '16253e' : hero ? '303137' : '2f3a4f'));
 
-    const shoe=rgb(hero?'372720':o.shoes||'28232a');
+    const shoe=rgb(o.shoes || (hero ? '2b201b' : '28232a'));
     const dark=tint(top,.65);
     const light=tint(top,1.19);
 
@@ -9249,11 +9249,12 @@ window.GPTFAR={car,ped};
 
     // LOWER TORSO
 
+    const daltonShirt = hero && o.shirt ? rgb(o.shirt) : cream;
     a=batch(spine);
 
     if(hero) {
       // Cream shirt below the knit waistband.
-      a.loft(cream,N,[
+      a.loft(daltonShirt,N,[
         [-4,depth+19,waist+18],
         [31,depth+14,waist+15]
       ],false,0);
@@ -9263,12 +9264,12 @@ window.GPTFAR={car,ped};
       a.loft(top,N,[
         [23,dx+5,wx+5],
         [60,dx+6,wx+7,0,dark],
-        [101,dx+27,wx+28,-5],
+        [101,dx+27,wx+23,-5],
         [202,D,wx+22]
       ],false,1);
 
-      a.panel(cream,dx+8,60,29,dx+24,101,32);
-      a.panel(cream,dx+24,101,32,D+3,202,37);
+      a.panel(daltonShirt,dx+8,60,29,dx+24,101,32);
+      a.panel(daltonShirt,dx+24,101,32,D+3,202,37);
 
       a.panel(dark,-dx-34,101,2,-D-2,202,2);
     } else {
@@ -9323,14 +9324,14 @@ window.GPTFAR={car,ped};
     if(open) {
       // Shirt opening and lapels.
 
-      a.panel(cream,B+3,-18,suit?6:34,D+22,126,42);
-      a.panel(cream,D+22,126,42,D-13,221,34);
+      a.panel(daltonShirt,B+3,-18,suit?6:34,D+22,126,42);
+      a.panel(daltonShirt,D+22,126,42,D-13,221,34);
 
       for(const s of sides) {
         a.tri(light,
           [D-12,225,s*32],
           [D-7,205,s*77*f],
-          [D+25,119,s*40]
+          hero ? [D+22,110,s*39] : [D+25,119,s*40]
         );
 
         a.tri(dark,
@@ -9356,6 +9357,9 @@ window.GPTFAR={car,ped};
       if(hero) {
         // Understated centre-back seam, yoke and folded collar.
 
+        const throat = tint(bodySkin,.92);
+        a.tri(throat,[D+3,184,0],[D-10,221,-23],[D-10,221,23]);
+        a.quad(throat,[D-10,221,-23],[D-28,236,-25],[D-28,236,25],[D-10,221,23]);
         a.panel(dark,-D-2,-18,2,-D-15,126,2);
         a.panel(dark,-D-15,126,2,-D+6,219,2);
         a.panel(dark,-D-15,124,U*.416,-D-15,130,U*.416);
@@ -9538,9 +9542,9 @@ window.GPTFAR={car,ped};
       const smile=[
         [-28,46,47,48,49],
         [-20,39,42,45,46],
-        [-11,35,38,43,45],
-        [0,33,37,42,44],
-        [11,36,39,44,46],
+        [-11,35,38.5,42.5,45],
+        [0,33,37.5,41.5,44],
+        [11,36,39.5,43.5,46],
         [20,40,43,46,47],
         [28,48,49,50,51]
       ];
@@ -9768,7 +9772,7 @@ window.GPTFAR={car,ped};
         sleeve.splice(-1,0,[17,60,52]);
       }
 
-      limb(top, armProfile(sleeve, -150, 185, .11));
+      limb(top, armProfile(sleeve, -150, 185, .14));
       a.finish();
 
       // FOREARM
@@ -9784,7 +9788,26 @@ window.GPTFAR={car,ped};
       if(hi) fore.splice(1,0,[-226,39,34,0,dark]);
       if(low) fore.splice(1,1);
 
-      limb(short ? skin : top, armProfile(fore, -94, 128, .07), 2);
+      if (hi && s < 0) {
+        // Split off the cuff. The band and case move with the forearm.
+        const gold = rgb('b99758');
+        fore.splice(0,1,
+          [-267,31,26,0,bodySkin],[-264,31,26,0,bodySkin],
+          [-263,33,28,0,gold],[-247,33,28,0,gold],
+          [-246,31,26,0,bodySkin],[-243,31,26,0,bodySkin],
+          [-242,34,29,0,dark]);
+        const back=[[-12,-268,-27],[-12,-242,-27],[12,-242,-27],[12,-268,-27]];
+        const rim=back.map(([x,y])=>[x,y,-36]);
+        for (let k=0;k<4;k++) {
+          const n=(k+1)%4;
+          a.quad(tint(gold,.82),back[k],back[n],rim[n],rim[k]);
+        }
+        a.quad(gold,...rim);
+        a.quad(rgb('302721'),[-9,-265,-36.7],[-9,-245,-36.7],[9,-245,-36.7],[9,-265,-36.7]);
+        a.tri(gold,[-.9,-256,-37.1],[-4,-249,-37.1],[.9,-255,-37.1]);
+        a.tri(gold,[0,-254,-37.1],[6,-258,-37.1],[0,-256,-37.1]);
+      }
+      limb(short ? skin : top, armProfile(fore, -94, 128, .09), 2);
       a.finish();
 
       // HAND
@@ -9872,7 +9895,7 @@ window.GPTFAR={car,ped};
       a=batch(knee);
 
       const shin=[
-        [-448,dress?29:47,dress?26:43],
+        [-448,dress?29:hero?44:47,dress?26:hero?41:43],
         [-287,dress?43:62,dress?36:56,-7],
         [-137,66,58,-12],
         [38,51,49]
@@ -10148,6 +10171,11 @@ window.GPTFAR={car,ped};
       lean=mix(lean,aim?-.09:.07 * wind-.24 * punch,fight);
       bank *= 1-fight;
       tilt *= 1-fight;
+      if (aim && hero && !moving && d.liveMotion) {
+        const idle84 = d.liveMotion.time;
+        y += 3.5 * sin(1.54 * idle84 + .18 * sin(.47 * idle84));
+        z += 8 * sin(.69 * idle84 + .35 * sin(.41 * idle84));
+      }
     }
 
     function settle(key, gait, rest) {
@@ -10195,8 +10223,12 @@ window.GPTFAR={car,ped};
 
     const Q=(rx,ry,rz)=>new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz,'YXZ'));
     P.quaternion.copy(Q(tilt,yaw,0));
-    const upper=Q(bank,turn,lean);
-    const mid=Q(mix(tilt,bank,.68),mix(yaw,turn,.57),lean * .55);
+    // Dalton faces +X. Fade out the posture offsets with the existing run blend.
+    const daltonEase = motion && !s.gun ? 1 - motion.runMix : 0;
+    const daltonLift = daltonEase * (Math.PI / 180);
+    const chestLean = daltonLift ? lean + 1.5*daltonLift : lean;
+    const upper=Q(bank,turn,chestLean);
+    const mid=Q(mix(tilt,bank,.68),mix(yaw,turn,.57),chestLean * .55);
     j.spine.quaternion.copy(P.quaternion).invert().multiply(mid);
     j.chest.quaternion.copy(mid).invert().multiply(upper);
     j.neck.quaternion.copy(upper).invert().multiply(Q(0,turn * .31,lean * .36));
@@ -10258,13 +10290,13 @@ window.GPTFAR={car,ped};
       const neckQ = Q(
         .36*bank,
         .24*turn + .48*gaze,
-        .38*lean
+        .38*lean + 1.2*daltonLift
       );
 
       const headQ = Q(
         .105*bank,
         .06*turn + gaze,
-        .09*lean - .007*idle*breath
+        .09*lean - .007*idle*breath + daltonLift
       );
 
       j.neck.quaternion.copy(upper).invert().multiply(neckQ);
@@ -10405,16 +10437,17 @@ window.GPTFAR={car,ped};
       }
       if (motion) {
 
+        if (moving && !run && daltonEase) swing -= .08*daltonEase*(swing - .044);
         swing = settle(
           's'+tag,
           swing,
-          right ? -.058 + .018*breath : -.47 + .012*breath
+          right ? -.058 + .018*breath : -.47 + .04*daltonEase + .012*breath
         );
 
         flex = settle(
           'f'+tag,
           flex,
-          right ? .235 : 1.37
+          right ? .235 : 1.37 - .09*daltonEase
         );
 
         spread = settle(
@@ -11101,7 +11134,7 @@ window.GPTFAR={car,ped};
     var GP = window.GPTPEOPLE; look = look || {};
     if (!GP || inBusk || !M._outfitOf) return OLD.ped(look, q);
     var o = M._outfitOf(look), h = hashOf(look), hero = q === 2, g = new T.Group(), body;
-    o.hero = hero; o.lod = q === 0 ? 1 : q === 3 ? 2 : 0; o.female = o.outfit === 'dress' || (!hero && !look.hat && !look.jacket && (h >>> 9) % 5 === 0 && o.outfit === 'shirt');
+    o.hero = hero; if (hero) o.shirt = look.shirt; o.lod = q === 0 ? 1 : q === 3 ? 2 : 0; o.female = o.outfit === 'dress' || (!hero && !look.hat && !look.jacket && (h >>> 9) % 5 === 0 && o.outfit === 'shirt');
     o.height = hero ? 1.8 : o.female ? 1.57 + ((h >>> 4) % 17) / 100 : 1.68 + ((h >>> 4) % 23) / 100; o.build = hero ? 1 : [.9, 1, 1, 1.08, 1.2][(h >>> 13) % 5];
     if (look.pomp || hero) o.hairStyle = 'short';
     var c = hero ? null : castOf(look);

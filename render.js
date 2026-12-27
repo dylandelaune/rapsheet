@@ -61,13 +61,26 @@ function drawHUD(t, dt) {
   for (const b of G.bubbles) { const e = b.e; if (e.inCar || Math.hypot(e.x - P.x, e.y - P.y) > 300) continue; const q = G.project(e.x, e.y, 36); if (!q.vis) continue; c.font = '600 13px ' + FONT; const lines = wrap(c, b.text, 170), w = Math.max(...lines.map(l => c.measureText(l).width)) + 14, h = lines.length * 15 + 8, bx = q.x - w / 2, by = q.y - h - 6; c.globalAlpha = Math.min(1, b.t * 2); G.signPanel(c, bx, by, w, h, 3, 'tile'); c.fillStyle = '#fff'; lines.forEach((l, i) => c.fillText(l, q.x, by + 15 + i * 15)); c.globalAlpha = 1; }
   }
   const pad = 10, sm = Math.min(cw, ch) < 520, short = ch < 480;
-  // money / health / heat
+  const padB = G.UI.hudLayout84(cw, ch).personal.y;
+  // money / health / stamina / heat
   c.textAlign = 'left'; c.font = '700 ' + (sm ? 21 : 25) + 'px ' + DISP; const mt = '$' + Math.floor(S.money).toLocaleString('en-US');
-  c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(mt, pad + 1.5, pad + 22.5); c.fillStyle = '#f2d59b'; c.fillText(mt, pad, pad + 21);
-  if (G.moneyFx && G.moneyFx.t > 0) { G.moneyFx.t -= dt; c.globalAlpha = Math.min(1, G.moneyFx.t); c.font = '700 15px ' + FONT; c.fillStyle = G.moneyFx.n >= 0 ? '#8fe08f' : '#ff8a7a'; c.fillText((G.moneyFx.n >= 0 ? '+$' : '-$') + Math.abs(G.moneyFx.n).toLocaleString('en-US'), pad + c.measureText(mt).width + (sm ? 46 : 60), pad + 20); c.globalAlpha = 1; }
-  const hw = sm ? 104 : 130; c.fillStyle = 'rgba(0,0,0,.5)'; W.rr(c, pad, pad + 29, hw, 9, 4); c.fill(); c.fillStyle = P.hp > 30 ? '#e0524a' : (Math.sin(t * 10) > 0 ? '#ff7a6a' : '#b03028'); W.rr(c, pad + 1.5, pad + 30.5, Math.max(3, (hw - 3) * P.hp / 100), 6, 3); c.fill();
-  const lvl = G.heatLevel(); for (let i = 0; i < 5; i++) { const on = i < lvl, blink = on && S.heatT < 5 && Math.sin(t * 9) > 0; fleur(c, pad + 10 + i * 21, pad + 56, .82, on ? (blink ? '#fff' : '#f2d59b') : 'rgba(255,255,255,.18)'); }
-  c.font = '600 12px ' + FONT; c.fillStyle = '#fffbed'; const w = G.WEAPON[S.cur]; c.fillText(w.name.toUpperCase() + (S.cur === 'fist' ? '' : '  ' + S.wpn[S.cur]), pad, pad + 82);
+  c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(mt, pad + 1.5, padB + 22.5); c.fillStyle = '#f2d59b'; c.fillText(mt, pad, padB + 21);
+  if (G.moneyFx && G.moneyFx.t > 0) { G.moneyFx.t -= dt; c.globalAlpha = Math.min(1, G.moneyFx.t); c.font = '700 15px ' + FONT; c.fillStyle = G.moneyFx.n >= 0 ? '#8fe08f' : '#ff8a7a'; c.fillText((G.moneyFx.n >= 0 ? '+$' : '-$') + Math.abs(G.moneyFx.n).toLocaleString('en-US'), pad + c.measureText(mt).width + (sm ? 46 : 60), padB + 20); c.globalAlpha = 1; }
+  const hw = sm ? 104 : 130; c.fillStyle = 'rgba(0,0,0,.5)'; W.rr(c, pad, padB + 29, hw, 9, 4); c.fill(); c.fillStyle = P.hp > 30 ? '#e0524a' : (Math.sin(t * 10) > 0 ? '#ff7a6a' : '#b03028'); W.rr(c, pad + 1.5, padB + 30.5, Math.max(3, (hw - 3) * P.hp / 100), 6, 3); c.fill();
+  const runner84 = G.player;
+  if (G.state === 'play' && runner84 && !runner84.car && !runner84.dead && Number.isFinite(runner84.stamina)) {
+    const energy84 = Math.max(0, Math.min(100, runner84.stamina));
+    const color84 = runner84.exhausted ? '#ff805e' : '#ebbf61';
+    const label84 = (runner84.exhausted ? 'WINDED ' : 'STAMINA ') + Math.floor(energy84) + '%';
+    c.font = '600 12px ' + FONT;
+    c.fillStyle = 'rgba(0,0,0,.75)'; c.fillText(label84, pad + 1, padB + 54);
+    c.fillStyle = color84; c.fillText(label84, pad, padB + 53);
+    c.fillStyle = 'rgba(0,0,0,.5)'; W.rr(c, pad, padB + 58, hw, 9, 4); c.fill();
+    const fill84 = (hw - 3) * energy84 / 100;
+    if (fill84 > 0) { c.fillStyle = color84; W.rr(c, pad + 1.5, padB + 59.5, fill84, 6, Math.min(3, fill84 / 2)); c.fill(); }
+  }
+  const lvl = G.heatLevel(); for (let i = 0; i < 5; i++) { const on = i < lvl, blink = on && S.heatT < 5 && Math.sin(t * 9) > 0; fleur(c, pad + 10 + i * 21, padB + 85, .82, on ? (blink ? '#fff' : '#f2d59b') : 'rgba(255,255,255,.18)'); }
+  c.font = '600 12px ' + FONT; c.fillStyle = '#fffbed'; const w = G.WEAPON[S.cur]; c.fillText(w.name.toUpperCase() + (S.cur === 'fist' ? '' : '  ' + S.wpn[S.cur]), pad, padB + 111);
   // radar
   const rr0 = sm ? 56 : 72, rx = cw - pad - rr0, ry = pad + rr0, span = 46;
   c.save(); c.beginPath(); c.arc(rx, ry, rr0, 0, TAU); c.clip(); c.fillStyle = '#103b35'; c.fillRect(rx - rr0, ry - rr0, rr0 * 2, rr0 * 2);

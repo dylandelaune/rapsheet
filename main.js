@@ -4,7 +4,7 @@
 const G = window.G, W = G.W, T = W.T, S = G.S, P = G.player, U = G.util, UI = G.UI, R = G.R;
 const $ = id => document.getElementById(id), PI = Math.PI;
 const SAVE_KEY = 'lagniappe84.v1';
-G.PLOOK = { skin: '#e0ac80', shirt: '#f2efe6', jacket: '#3a2a22', hair: '#1a1410', pomp: true, pants: '#2f3a4f' };
+G.PLOOK = { skin: '#b37646', shirt: '#f2efe6', jacket: '#3a2a22', hair: '#362219', pomp: true, pants: '#303137', shoes: '#2b201b' };
 G.state = 'title';
 const M = G.M = { cur: null, armed: true, svcArmed: {} };
 let clock = 0;

@@ -9,7 +9,7 @@ const TAU = Math.PI * 2;
 
 /* ---------- cast ---------- */
 const CAST = G.CAST = {
-  REMY: { name: 'Dalton Degas', skin: '#e0ac80', hair: '#1a1410', style: 'pomp', top: '#3a2a22', collar: '#f2efe6', bg: '#3b2450' },
+  REMY: { name: 'Dalton Degas', skin: '#b37646', hair: '#362219', style: 'pomp', top: '#3a2a22', collar: '#f2efe6', bg: '#3b2450' },
   VO: { name: 'Dalton \u00b7 looking back', skin: '#e0ac80', hair: '#1a1410', style: 'pomp', top: '#3a2a22', collar: '#f2efe6', bg: '#1f3a40', vo: true },
   SIL: { name: 'Mr. Sil Fontenelli', skin: '#e8c4a0', hair: '#c9c9c9', style: 'slick', top: '#1f1f26', collar: '#f2efe6', glasses: 'tint', cigar: true, bg: '#40202a' },
   DIZZY: { name: 'Jamey "Dizzy" Perque', skin: '#d9a47a', hair: '#0f0c0a', style: 'slick', top: '#b3262e', chain: true, scar: true, bg: '#4a2a1a' },
@@ -1714,8 +1714,9 @@ function layout(w,h,touch) {
 const box = (name,x,y,w,h) => ({name,x,y,w,h});
 const d = Math.min(w,h)<520 ? 112 : 144;
 
+const stats84 = box("stats",10,0,140,116);
 const fixed = [
-box("stats",10,10,140,86),
+stats84,
 box("radar",w-10-d,10,d,d),
 box("clock",w-10-d,14+d,d,18)
 ];
@@ -1742,7 +1743,8 @@ const wide = w>=480 && (h<480 || w>=h);
 const top = wide ? (touch?60:10) : d+56;
 
 const portraitCar = touch && h>w && !!(G.player && G.player.car);
-let touchReserve = 203;
+const footReserve84 = 203;
+let touchReserve = footReserve84;
 
 if (portraitCar) {
   // Minimum base, two lower rows, RADIO offset and height, toast gap.
@@ -1776,7 +1778,40 @@ const width = tiny
 ? w-200
 : Math.min(560,w-2*(middle?191:wide?158:12));
 
-const room = bottom-top;
+const buttons84 = fixed.find(b => b.name === "touch");
+const center84 = (tiny ? w-184 : w)/2;
+const mw84 = Math.min(width,300);
+const mx84 = center84-mw84/2;
+const low84 = bottom-10;
+const minEnd84 = top+157;
+const clear84 = buttons84 ? buttons84.x-4 : w;
+
+// On short phones, use the free space beside the buttons when necessary.
+if (buttons84 && Math.min(w,h)<520 && clear84-stats84.x>=104) {
+stats84.w = Math.min(stats84.w,clear84-stats84.x);
+}
+const right84 = stats84.x+stats84.w+8;
+const sameLane84 = center84-width/2 < right84;
+let statsBottom84 = low84;
+let centerBottom84 = low84;
+if (buttons84) {
+if (stats84.x+stats84.w>clear84) {
+statsBottom84 = Math.min(low84,buttons84.y-4);
+} else {
+// Preserve the on-foot position if the car buttons are entirely to the right.
+if (portraitCar) statsBottom84 = h-(h-top-footReserve84<157 ? 8 : footReserve84)-10;
+if (sameLane84) statsBottom84 = Math.min(h-10,Math.max(statsBottom84,minEnd84+6+stats84.h));
+}
+if (center84+width/2>clear84) {
+centerBottom84 = Math.min(low84,buttons84.y-4);
+} else if (tiny) {
+centerBottom84 = Math.min(h-10,Math.max(low84,minEnd84));
+}
+}
+stats84.y = Math.max(0,statsBottom84-stats84.h);
+const upperBottom84 = sameLane84 ? Math.min(centerBottom84,stats84.y-6) : centerBottom84;
+const meterBottom84 = mx84<right84 ? upperBottom84 : centerBottom84;
+const room = Math.max(1,upperBottom84-top);
 
 // Objective, timer, meter, title, toast, inter-band gap.
 const sizes = room>=270
@@ -1792,22 +1827,29 @@ let y=top;
 function band(name,i,maxWidth) {
 const bw=Math.min(width,maxWidth);
 const bh=sizes[i]*k;
-const b=box(name,((tiny?w-184:w)-bw)/2,y,bw,bh);
+const b=box(name,center84-bw/2,y,bw,bh);
 y+=bh+gap;
 return b;
 }
 
 const objective=band("objective",0,560);
 const timer=band("timer",1,128);
-const meter=band("meter",2,300);
 const banner=band("title",3,460);
 const message=band("toast",4,490);
+const mh84=sizes[2]*k;
+const meter=box("meter",mx84,meterBottom84-mh84,mw84,mh84);
+message.y=Math.min(upperBottom84,meter.y)-gap-message.h;
 
-// The toast owns the bottom of the usable area.
-message.y=bottom-message.h;
+// A wider banner or toast can meet the street label on short, wide screens.
+for (const b of [banner,message]) {
+if (street.x>center84 && b.y<street.y+street.h && b.y+b.h>street.y && b.x+b.w>street.x-4) {
+b.w = 2*(street.x-4-center84);
+b.x = center84-b.w/2;
+}
+}
 
 return {
-w,h,touch,fixed,street,objective,timer,meter,banner,message
+w,h,touch,fixed,street,objective,timer,meter,banner,message,personal:stats84
 };
 }
 
@@ -2042,12 +2084,7 @@ if(toast.left<=0) toast=null;
 if(!toast && notes.length) toast=notes.shift();
 }
 
-function paint(R) {
-const w=hud.clientWidth;
-const h=hud.clientHeight;
-
-if(!w || !h) return;
-
+UI.hudLayout84 = function(w,h) {
 const touch=document.body.classList.contains("touch");
 const inCar=!!(G.player && G.player.car);
 
@@ -2055,6 +2092,17 @@ if(!plan || w!==plan.w || h!==plan.h || touch!==plan.touch || inCar!==plan.inCar
 plan=layout(w,h,touch);
 plan.inCar=inCar;
 }
+
+return plan;
+};
+
+function paint(R) {
+const w=hud.clientWidth;
+const h=hud.clientHeight;
+
+if(!w || !h) return;
+
+const {touch,inCar}=UI.hudLayout84(w,h);
 
 for(const b of plan.fixed) shown.push(b);
 
@@ -2136,35 +2184,9 @@ c.restore();
 }
 
 // METER
-const runner84 = G.player;
-const stamina84 =
-  G.state === 'play' &&
-  runner84 &&
-  !runner84.car &&
-  !runner84.dead &&
-  runner84.stamina < 100
-    ? {
-        v: runner84.stamina / 100,
-
-        label:
-          (runner84.exhausted
-            ? 'WINDED '
-            : 'STAMINA ') +
-          Math.floor(runner84.stamina) +
-          '%',
-
-        col: runner84.exhausted
-          ? '#ff805e'
-          : '#ebbf61'
-      }
-    : null;
-
-const visibleMeter84 =
-  R.meter || stamina84;
-
-if (visibleMeter84) {
+if (R.meter) {
 const b = meter;
-const m = visibleMeter84;
+const m = R.meter;
 
 begin(b);
 
@@ -2175,14 +2197,6 @@ const bh = Math.max(
 
 const w = b.w - 12;
 
-const both = !!(
-  R.meter && stamina84
-);
-
-const mw = both
-  ? Math.floor(w * 0.62)
-  : w;
-
 c.fillStyle = '#171615';
 c.fillRect(6, 2, w, bh);
 
@@ -2191,40 +2205,9 @@ c.fillStyle = m.col || TEAL;
 c.fillRect(
   6,
   2,
-  mw * Math.max(0, Math.min(1, m.v)),
+  w * Math.max(0, Math.min(1, m.v)),
   bh
 );
-
-if (both) {
-  const x = 6 + mw + 2;
-
-  c.save();
-
-  c.fillStyle = stamina84.col;
-
-  c.fillRect(
-    x + 12,
-    2,
-    Math.max(0, w - mw - 14) * stamina84.v,
-    bh
-  );
-
-  c.translate(x, 2);
-  c.scale(1, bh / 12);
-
-  c.beginPath();
-  c.moveTo(6, 0);
-  c.lineTo(2, 7);
-  c.lineTo(5, 7);
-  c.lineTo(4, 12);
-  c.lineTo(10, 5);
-  c.lineTo(7, 5);
-  c.lineTo(9, 0);
-  c.closePath();
-  c.fill();
-
-  c.restore();
-}
 
 const p=wrap("meter",m.label||"",b.w-12,16,16,1,"700");
 
