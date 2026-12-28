@@ -363,7 +363,7 @@ function addB(x, y, w, h, kind, c1, c2, rnd, extra) {
 function churchLot84(x, y, w, h, side) {
   if (side !== 'N' && side !== 'S') return false;
   if (w < 2 || w > 3 || h < w || h > 5) return false;
-  let n = Math.imul(x, 73856093) ^ Math.imul(y, 19349663);
+  let n = Math.imul(x - SHIFT, 73856093) ^ Math.imul(y, 19349663);
   n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
   if (((n ^ (n >>> 16)) >>> 0) % 34 !== 0) return false;
   const cx = x + w / 2, cy = y + h / 2;
@@ -1124,8 +1124,8 @@ function genCell(r, type, rnd) {
       for (let n = 0; n < Math.max(3, W / 2); n++) tree((r.x0 + rnd() * w0) * T, (r.y0 + rnd() * h0) * T, 16 + rnd() * 10, rnd() < .4 ? 2 : 0);
       break; }
     case 'wharf': { // the uptown wharves: long sheds on the dock, a gap left open at the story wharf
-      for (x = r.x0 + 1; x + 5 <= r.x1; x += 9) { if (x + 6 > 65 && x < 77) continue; if (x < 36) continue; const hh = Math.min(3, h0 - 2); if (freeRect(x, r.y0 + 1, 6, hh)) addB(x, r.y0 + 1, 6, hh, 'shed', pick(rnd, PAL.shed), pick(rnd, PAL.roof), rnd, { side: 'N', sign: rnd() < .4 ? signFor('warehouse', rnd) : '' }); }
-      for (y = r.y0; y <= r.y1; y++) for (x = r.x0; x <= r.x1; x++) if (tiles[idx(x, y)] === TT.FREE) tiles[idx(x, y)] = x < 36 ? TT.LEVEE : TT.WHARF;
+      for (x = r.x0 + 1; x + 5 <= r.x1; x += 9) { if (x + 6 > 65 + SHIFT && x < 77 + SHIFT) continue; if (x < 36 + SHIFT) continue; const hh = Math.min(3, h0 - 2); if (freeRect(x, r.y0 + 1, 6, hh)) addB(x, r.y0 + 1, 6, hh, 'shed', pick(rnd, PAL.shed), pick(rnd, PAL.roof), rnd, { side: 'N', sign: rnd() < .4 ? signFor('warehouse', rnd) : '' }); }
+      for (y = r.y0; y <= r.y1; y++) for (x = r.x0; x <= r.x1; x++) if (tiles[idx(x, y)] === TT.FREE) tiles[idx(x, y)] = x < 36 + SHIFT ? TT.LEVEE : TT.WHARF;
       break; }
     case 'market': { // the Quarter riverfront: brewery, cafe, the long market sheds, the river walk
       for (const [bx, bw, kind, sign, c] of [[190, 5, 'civic', NAMES.brewery, '#b0a79a'], [199, 4, 'store', '', '#c96f5a'], [208, 4, 'store', '', '#7fa88c'], [241, 6, 'shed', NAMES.market, '#d9c9a0'], [248, 6, 'shed', NAMES.market, '#d9c9a0'], [255, 6, 'shed', NAMES.market2, '#d9c9a0']]) if (bx >= r.x0 && bx + bw - 1 <= r.x1 && freeRect(bx, r.y0 + 1, bw, 2)) addB(bx, r.y0 + 1, bw, 2, kind, c, pick(rnd, PAL.roof), rnd, { side: 'N', sign: (sign || signFor('quarter', rnd)).toUpperCase() });
