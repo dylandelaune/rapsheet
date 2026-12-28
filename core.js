@@ -709,7 +709,7 @@ function movePed(p,dx,dy,sp,dt) {
   }
   ambCheckFeet(p);
 }
-function scare(x, y, rad) { for (const p of G.peds) { if (p.kind !== 'civ' || p.st === 'dead' || p.st === 'down' || p.mission || p.busk || p.pet) continue; if (Math.hypot(p.x - x, p.y - y) < rad) { if (p.st !== 'flee' && Math.random() < .18) bark(p, 'scared'); p.st = 'flee'; p.t = rand(4, 7); p.fx = x; p.fy = y; } } }
+function scare(x, y, rad) { for (const p of G.peds) { if (p.kind !== 'civ' || p.st === 'dead' || p.st === 'down' || p.mission || p.pet) continue; if (Math.hypot(p.x - x, p.y - y) < rad) { if (p.st !== 'flee' && Math.random() < .18) bark(p, 'scared'); p.st = 'flee'; p.t = rand(4, 7); p.fx = x; p.fy = y; } } }
 G.scare = scare;
 function bark(p, kind, force) {
   const F = window.FLAVOR && window.FLAVOR.barks; if (!F) return; if (!force && G.bubbles.length > 2) return;
@@ -733,7 +733,7 @@ G.hurtPed = hurtPed;
 function hurtPlayer(d, src) { if (P.dead || P.inv > 0 || G.state !== 'play') return; P.hp -= d; P.flash = .15; G.cam.shake = Math.max(G.cam.shake, 4); if (P.hp <= 0) { P.hp = 0; P.dead = true; if (P.car) { P.car.driver = false; P.car = null; } G.onWasted && G.onWasted(src); } }
 G.hurtPlayer = hurtPlayer;
 function civAI(p,dt) {
-  if (p.busk) {
+  if (p.busk && p.st!=='flee') {
     p.anim+=dt*3;
     p.t-=dt;
     if (p.t<=0) {
@@ -751,10 +751,18 @@ function civAI(p,dt) {
   if (p.st==='flee') {
     p.t-=dt;
     const dx=p.x-(p.fx||P.x), dy=p.y-(p.fy||P.y);
-    movePed(p,dx+rand(-20,20),dy+rand(-20,20),150,dt);
+    const fleeSpeed = p.kind === 'civ' && Number.isFinite(p.speed) ? Math.max(135, Math.min(165, 150 + (p.speed - 43) * (5 / 3))) : 150;
+    movePed(p,dx+rand(-20,20),dy+rand(-20,20),fleeSpeed,dt);
     if (p.t<=0) {
-      p.st='walk';
-      pedPick(p);
+      p.t=0;
+      if (p.busk) {
+        p.st='idle';
+        p.vx=p.vy=0;
+        p.anim=0;
+      } else {
+        p.st='walk';
+        pedPick(p);
+      }
     }
     return;
   }
@@ -794,6 +802,7 @@ function civAI(p,dt) {
     (p.ambPace||(p.ambPace=rand(39,48))) : p.speed;
   const dx=p.tx-p.x, dy=p.ty-p.y;
   if (dx*dx+dy*dy<36) {
+    p.t=0;
     pedPick(p);
   } else {
     const ox=p.x, oy=p.y;
@@ -805,6 +814,8 @@ function civAI(p,dt) {
         p.dir=(p.dir+2)&3;
         pedPick(p);
       }
+    } else {
+      p.t=0;
     }
   }
 }
@@ -1709,7 +1720,7 @@ function vehicleVsPeds(v) {
       if (mine) { bark(p, 'hit', true); if (cop) { if (heatLevel() > 0) { if (!officerStrike) { officerStrike = true; addHeat(.5, 'Striking an officer'); } } else { addHeat(.5, 'Striking an officer'); if (heatLevel() > 0) officerStrike = true; } } else if (copNear(p.x, p.y, 380)) addHeat(.35, 'Reckless driving'); } }
     if (mine) scare(p.x, p.y, 220);
   }
-  if (!mine && !P.car && !P.dead && v.driver && spd > 60) { const dx = P.x - v.x, dy = P.y - v.y, f = dx * c + dy * s, l = -dx * s + dy * c; if (Math.abs(f) < hl && Math.abs(l) < hw) { hurtPlayer(spd * .16, 'car'); P.x += (l > 0 ? -s : s) * 14; P.y += (l > 0 ? c : -c) * 14; pushOut(P, 6); } }
+  if (!mine && !P.car && !G.streetcarRide84 && !P.dead && v.driver && spd > 60) { const dx = P.x - v.x, dy = P.y - v.y, f = dx * c + dy * s, l = -dx * s + dy * c; if (Math.abs(f) < hl && Math.abs(l) < hw) { hurtPlayer(spd * .16, 'car'); P.x += (l > 0 ? -s : s) * 14; P.y += (l > 0 ? c : -c) * 14; pushOut(P, 6); } }
 }
 
 /* ---------------- particles / pickups / toasts ---------------- */
@@ -1723,6 +1734,7 @@ G.toast = function (text, t) { for (const x of G.toasts) if (x.text === text) { 
 G.giveMoney = function (n) { S.money += n; if (n > 0) sfx('cash'); G.moneyFx = { n, t: 2 }; };
 function stepPickups(dt) {
   for (let i = G.pickups.length - 1; i >= 0; i--) { const k = G.pickups[i]; k.t += dt; if (k.k === 'cash' && k.t > 40) { G.pickups.splice(i, 1); continue; }
+    if (G.streetcarRide84) continue;
     const d = Math.hypot(k.x - P.x, k.y - P.y); if (d > (P.car ? 30 : 18)) continue; if (P.car && !k.car && k.k !== 'dbl') continue;
     if (k.k === 'health' && P.hp >= 100) continue;
     G.pickups.splice(i, 1);
@@ -3788,6 +3800,7 @@ function populate(dt) {
 
 /* ---------------- player ---------------- */
 function enterExit() {
+if (G.streetcarRide84) return;
   if (P.car) { const v = P.car, c = Math.cos(v.a), s = Math.sin(v.a); if (Math.hypot(v.vx, v.vy) > (v.fireT ? 220 : 130)) { G.toast('Slow down first.'); return; }
     const o = v.spec.Wd / 2 + 11, A = [v.x + s * o, v.y - c * o], B = [v.x - s * o, v.y + c * o], tg = G.R && G.R.target, sc = q => W.solidPx(q[0], q[1]) ? 1e9 : (tg ? Math.hypot(q[0] - tg.x, q[1] - tg.y) : (W.roadLike(W.tileAt(Math.floor(q[0] / T), Math.floor(q[1] / T))) ? 1 : 0)); const best = sc(A) <= sc(B) ? A : B; let ex = best[0], ey = best[1];
     if (W.solidPx(ex, ey)) { ex = v.x - c * (v.spec.L / 2 + 10); ey = v.y - s * (v.spec.L / 2 + 10); }
@@ -3806,10 +3819,141 @@ function enterExit() {
   if (G.onEnterCar) G.onEnterCar(v);
 }
 G.enterExit = enterExit;
+function streetStopped84(v) {
+  return v.wait > 0 || v.railBlocked84;
+}
+
+function canBoardStreetcar84() {
+  const v = G.streetcar;
+  if (!v || P.car || P.dead || G.ferry || G.hidePlayer || G.streetcarRide84 ||
+      v.dead || v.ai !== 'rail' || !v.driver || !streetStopped84(v)) return false;
+  const dx = Math.max(0, Math.abs(P.x - v.x) - v.spec.L / 2);
+  const dy = Math.max(0, Math.abs(P.y - v.y) - v.spec.Wd / 2);
+  return dx * dx + dy * dy <= 18 * 18 && G.vehicles.includes(v);
+}
+
+function streetLabel84(next) {
+  const old = G.actLabel || '';
+  if (old === next) return;
+  G.actLabel = next;
+  if (G.refreshStreet84) G.refreshStreet84();
+  if (!old && next === 'RIDE' && I.src === 'kb') G.toast('F - Ride streetcar');
+}
+
+function boardStreetcar84() {
+  const v = G.streetcar;
+  const party = G.peds.filter(p => p && !p.inCar && !p.gone && p.st === 'follow' &&
+    Math.hypot(p.x - v.x, p.y - v.y) < 150);
+  for (const p of party) {
+    if (p === G.gumbo) G.cancelGumboSic();
+    p.inCar = true;
+  }
+  G.streetcarRide84 = { v, party, side: P.y < v.y ? -1 : 1,
+    origin: { x: P.x, y: P.y }, exitRequested: false };
+  G.hidePlayer = true;
+  P.x = v.x; P.y = v.y; P.a = v.a; P.moving = false;
+  sfx('door');
+  G.toast(I.src === 'kb' ? 'F - Request a stop or get off while stopped.' : 'Tap STOP to request the next stop.');
+}
+
+function streetOccupied84(x, y, pad) {
+  return G.vehicles.some(o => {
+    const dx = x - o.x, dy = y - o.y;
+    if (Math.hypot(dx, dy) > o.spec.L + o.spec.Wd + pad) return false;
+    const c = Math.cos(o.a), s = Math.sin(o.a);
+    if (Math.abs(dx*c + dy*s) < o.spec.L / 2 + pad &&
+        Math.abs(dy*c - dx*s) < o.spec.Wd / 2 + pad) return true;
+    const cc = vehCircles(o), n = cc.length - 1;
+    for (let k = 0; k < n; k++)
+      if (Math.hypot(x - cc[k][0], y - cc[k][1]) < cc[n] + pad) return true;
+    return false;
+  });
+}
+
+function streetExits84(r) {
+  const v = r.v, pad = Math.max(6, P.r), gap = 2 * pad + 2, spots = [];
+  for (const sign of [r.side, -r.side]) for (const col of [0, -1, 1, -2, 2]) {
+    const x = v.x + col * gap;
+    for (let row = 0; row <= Math.floor(r.party.length / 5); row++) {
+      const y = v.y + sign * (v.spec.Wd / 2 + Math.max(11, pad + 2) + row * gap);
+      if (x < 16 || y < 16 || x > W.WPX - 16 || y > W.HPX - 16) break;
+      if (W.solidPx(x, y) || pushOut({ x, y }, pad) || streetOccupied84(x, y, pad)) break;
+      // A post exactly under the first probe has zero separation.
+      if (pushOut({ x: x + .03, y }, pad)) break;
+      if (G.peds.some(p => p && !p.inCar && !p.gone && Math.hypot(p.x-x, p.y-y) < pad+6)) break;
+      const road = W.roadLike(W.tileAt(Math.floor(x / T), Math.floor(y / T)));
+      spots.push({ x, y, score: (road ? 100 : 0) + 10*row + Math.abs(col) });
+    }
+  }
+  spots.sort((a,b) => a.score - b.score);
+  if (spots.length && r.party.length) {
+    const side = Math.sign(spots[0].y - v.y);
+    spots.sort((a,b) => (side * (a.y-v.y) < 0) - (side * (b.y-v.y) < 0));
+  }
+  return spots;
+}
+
+function clearStreetcar84(spots) {
+  const r = G.streetcarRide84;
+  G.streetcarRide84 = null;
+  if (r) {
+    G.hidePlayer = false;
+    r.party.forEach((p,i) => {
+      const q = spots ? spots[i+1] : r.origin;
+      p.inCar = false; p.x = q.x; p.y = q.y;
+    });
+  }
+  if (!spots) streetLabel84('');
+}
+G.clearStreetcar84 = clearStreetcar84;
+
+function leaveStreetcar84(r) {
+  r.exitRequested = false;
+  const spots = streetExits84(r);
+  if (spots.length <= r.party.length) { G.toast("Can't get off here. Try another stop."); return; }
+  const q = spots[0];
+  P.x = q.x; P.y = q.y; P.a = q.y > r.v.y ? PI / 2 : -PI / 2;
+  P.moving = false;
+  clearStreetcar84(spots);
+  sfx('door');
+}
+
+function rideInput84(dt) {
+  const r = G.streetcarRide84, act = I.act;
+  I.act = I.swap = I.radio = false;
+  exertion84(P, dt, false, 0);
+  if (!act) return;
+  if (streetStopped84(r.v)) { leaveStreetcar84(r); return; }
+  r.exitRequested = !r.exitRequested;
+  G.toast(r.exitRequested ? 'Next stop requested.' : 'Stop request canceled.');
+}
+
+function syncStreetcar84() {
+  const r = G.streetcarRide84;
+  if (!r) return;
+  const v = r.v;
+  P.x = v.x; P.y = v.y; P.a = v.a; P.moving = false;
+  for (const p of r.party) { p.x = v.x; p.y = v.y; }
+  if (r.exitRequested && v.wait > 0) leaveStreetcar84(r);
+}
+
 function stepPlayer(dt) {
   readMove(); if (P.cd > 0) P.cd -= dt; if (P.punchT > 0) P.punchT -= dt; if (P.inv > 0) P.inv -= dt; if (P.flash > 0) P.flash -= dt;
+  const ride84 = G.streetcarRide84;
+  if (ride84 && (P.dead || P.car || ride84.v !== G.streetcar || ride84.v.dead ||
+      ride84.v.ai !== 'rail' || !ride84.v.driver || !G.vehicles.includes(ride84.v))) {
+    clearStreetcar84();
+    I.act = false;
+  }
   if (P.dead) return;
-  if (I.act) { I.act = false; if (!(G.onAction && G.onAction())) enterExit(); }
+  if (!G.streetcarRide84 && I.act) {
+    I.act = false;
+    if (!(G.onAction && G.onAction())) {
+      if (canBoardStreetcar84()) boardStreetcar84();
+      else enterExit();
+    }
+  }
+  if (G.streetcarRide84) { rideInput84(dt); return; }
   if (I.swap) { I.swap = false; swapWeapon(); }
   if (I.radio) { I.radio = false; if (P.car && window.AudioSys) { const st = AudioSys.nextStation(); G.radioFx = { st, t: 5, line: st && window.FLAVOR && FLAVOR.radio[st.id] ? pick(FLAVOR.radio[st.id]) : '' }; } }
   const v = P.car;
@@ -3842,16 +3986,17 @@ function stepPlayer(dt) {
 }
 
 /* ---------------- the streetcar & the ferry ---------------- */
-function initStreetcar() { const y = W.RAIL.y; const v = makeVehicle('streetcar', W.RAIL.x0 + 12 * T, y, 0, { ai: 'rail' }); v.rdir = 1; v.wait = 0; v.driver = true; G.streetcar = v; }
+function initStreetcar() { clearStreetcar84(); const y = W.RAIL.y; const v = makeVehicle('streetcar', W.RAIL.x0 + 12 * T, y, 0, { ai: 'rail' }); v.rdir = 1; v.wait = 0; v.driver = true; G.streetcar = v; }
 function railAI(v, dt) {
   const x0 = W.RAIL.x0, x1 = W.RAIL.x1; if (v.wait > 0) { v.wait -= dt; v.vx = v.vy = 0; return; }
   let blocked = false; const fx = v.x + v.rdir * (v.spec.L / 2 + 26);
-  if (!P.car && Math.abs(P.x - fx) < 26 && Math.abs(P.y - v.y) < 16) blocked = true;
+  if (!P.car && !G.streetcarRide84 && Math.abs(P.x - fx) < 26 && Math.abs(P.y - v.y) < 16) blocked = true;
   for (const o of G.vehicles) if (o !== v && Math.abs(o.x - fx) < 34 && Math.abs(o.y - v.y) < 22) blocked = true;
-  if (blocked) { v.vx = 0; v.bellT = (v.bellT || 0) - dt; if (v.bellT <= 0) { v.bellT = 2.5; sfxAt('streetcar', v.x, v.y, .8); } return; }
+  v.railBlocked84 = blocked;
+  if (blocked) { v.vx = v.vy = 0; v.bellT = (v.bellT || 0) - dt; if (v.bellT <= 0) { v.bellT = 2.5; sfxAt('streetcar', v.x, v.y, .8); } return; }
   v.vx = v.rdir * 62; v.vy = 0; v.x += v.vx * dt; v.y = W.RAIL.y; v.a = v.rdir > 0 ? 0 : PI;
-  v.stopT = (v.stopT || 9) - dt; if (v.stopT <= 0) { v.stopT = rand(10, 16); v.wait = 2.5; sfxAt('streetcar', v.x, v.y, .7); }
-  if ((v.rdir > 0 && v.x > x1) || (v.rdir < 0 && v.x < x0)) { v.rdir *= -1; v.wait = 3; }
+  v.stopT = (v.stopT || 9) - dt; if (v.stopT <= 0) { v.stopT = rand(10, 16); v.wait = 4; v.vx = v.vy = 0; sfxAt('streetcar', v.x, v.y, .7); }
+  if ((v.rdir > 0 && v.x > x1) || (v.rdir < 0 && v.x < x0)) { v.rdir *= -1; v.wait = 5; v.vx = v.vy = 0; }
 }
 G.ferry = null; let ferryArmed = true;
 function stepFerry(dt) {
@@ -3866,18 +4011,23 @@ function stepFerry(dt) {
 /* ---------------- world step ---------------- */
 function step(dt) {
   S.time = S.timeLock != null ? S.timeLock : (S.time + dt / 42) % 24;
-  if (G.ferry) { stepFerry(dt); stepParts(dt); return; }
+  if (G.ferry) { clearStreetcar84(); stepFerry(dt); stepParts(dt); return; }
   stepPlayer(dt);
   fieldT -= dt; if (fieldT <= 0) { fieldT = .45; computeField(); }
   const act = []; const R = Math.max(G.cam.vw, G.cam.vh) / 2 + 520;
   for (const v of G.vehicles) { v.sleep = Math.abs(v.x - P.x) > R || Math.abs(v.y - P.y) > R; if (v.sleep && v.ai !== 'route' && v.ai !== 'rail' && !v.mission) continue; if (v.sleep && v.ai === 'parked') continue; act.push(v);
     if (v === P.car) continue;
     if (v.ai === 'traffic' && v.driver) trafficTick(v, dt); else if (v.ai === 'cop' && v.driver) copCarAI(v, dt); else if (v.ai === 'route' && v.driver) routeAI(v, dt); else if (v.ai === 'chase' && v.driver) chaseAI(v, dt, P.car || P, true); else if (v.ai === 'rail') railAI(v, dt); else { if (Math.abs(v.vx) + Math.abs(v.vy) > .5 || v.fireT || v.hp < v.spec.hp * .38) stepVehicle(v, dt, 0, 0, true); } }
-  collideVehicles(act); for (const v of act) vehicleVsPeds(v);
-  stepPeds(dt); stepHeat(dt); stepPickups(dt); stepParts(dt); stepFerry(dt); populate(dt);
+  collideVehicles(act);
+  syncStreetcar84();
+  for (const v of act) vehicleVsPeds(v);
+  stepPeds(dt); stepHeat(dt); stepPickups(dt); stepParts(dt); if (!G.streetcarRide84) stepFerry(dt); populate(dt);
+  const rideUI84 = G.streetcarRide84;
+  streetLabel84(rideUI84 ? (streetStopped84(rideUI84.v) ? 'EXIT' : rideUI84.exitRequested ? 'CANCEL' : 'STOP')
+    : canBoardStreetcar84() ? 'RIDE' : '');
   if (S.parade) { G.beadT = (G.beadT || 0) - dt; if (G.beadT <= 0) { G.beadT = .15; for (const v of G.vehicles) if (v.type === 'float' && G.onScreen(v.x, v.y, 40)) part(v.x + rand(-30, 30), v.y + rand(-10, 10), 'bead', rand(-70, 70), rand(-90, -20)); } }
   // vendors: a po-boy for two dollars
-  if (!P.car && P.hp < 100) for (const d of G.vendors) if (Math.hypot(d.x - P.x, d.y - P.y) < 26 && S.money >= 2) { S.money -= 2; P.hp = Math.min(100, P.hp + 40); sfx('pickup'); G.toast('Hot sausage po-boy, $2. Worth every nickel.'); }
+  if (!P.car && !G.streetcarRide84 && P.hp < 100) for (const d of G.vendors) if (Math.hypot(d.x - P.x, d.y - P.y) < 26 && S.money >= 2) { S.money -= 2; P.hp = Math.min(100, P.hp + 40); sfx('pickup'); G.toast('Hot sausage po-boy, $2. Worth every nickel.'); }
 }
 G.step = step; G.initStreetcar = initStreetcar; G.computeField = computeField; G.pedPick = pedPick;
 })();

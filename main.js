@@ -186,7 +186,7 @@ G.onPlayerCrash = function (o, imp) { const m = M.cur; if (!m || !m.step) return
 G.onWasted = function () { downed('LAID OUT', 'hospital', 'You got laid out.'); };
 G.onBusted = function () { if (G.downing) return; downed('PINCHED', 'police', 'You got pinched.'); };
 function downed(title, where, reason) {
-  if (G.downing) return; G.downing = true; const hadM = M.cur && !M.cur.pending;
+  if (G.downing) return; G.downing = true; G.clearStreetcar84(); const hadM = M.cur && !M.cur.pending;
   if (P.car) { P.car.driver = false; P.car.ai = 'parked'; P.car = null; } try { AudioSys.engine(false); AudioSys.radio(false); AudioSys.siren(false, 0); AudioSys.sting(where === 'police' ? 'busted' : 'wasted'); } catch (e) {}
   if (hadM) { const def = M.cur.def; cleanupMission(false); M.retry = def; }
   P.dead = true; UI.banner(title, hadM ? (/^job blown/i.test(reason || '') ? reason : 'Job blown. ' + reason) : (where === 'police' ? 'Bail came out of your pocket.' : 'Providence General patched you up. It was not free.'), true, 3000);
@@ -276,7 +276,7 @@ function populateStatic() {
   const bk = W.SPOTS.buskers;
   for (const [tx, ty, k] of bk) { const p = freeSpot({ x: tx * T, y: ty * T }); const e = G.makePed('civ', p.x, p.y, { busk: k }); e.a = -PI / 2; e.st = 'idle'; }
   // thirty Carnival doubloons
-  if (!G.DBL) { const r2 = W.mulberry(1985), ok = new Set([W.TT.WALK, W.TT.PLAZA, W.TT.WHARF, W.TT.SAND, W.TT.GRASS, W.TT.DIRT, W.TT.LOT, W.TT.LEVEE]); G.DBL = []; let guard = 0; while (G.DBL.length < 30 && guard++ < 20000) { const tx = 3 + (r2() * (W.MW - 6)) | 0, ty = 3 + (r2() * (W.MH - 6)) | 0; if (!ok.has(W.tileAt(tx, ty))) continue; let far = true; for (const d of G.DBL) if (Math.abs(d.tx - tx) + Math.abs(d.ty - ty) < 26) { far = false; break; } if (far) G.DBL.push({ tx, ty, x: (tx + .5) * T, y: (ty + .5) * T, id: G.DBL.length }); } }
+  if (!G.DBL) { const r2 = W.mulberry(1985), ok = new Set([W.TT.WALK, W.TT.PLAZA, W.TT.WHARF, W.TT.SAND, W.TT.GRASS, W.TT.DIRT, W.TT.LOT, W.TT.LEVEE]); G.DBL = []; let guard = 0; while (G.DBL.length < 30 && guard++ < 20000) { const tx = W.SHIFT + ((3 + r2() * (W.MW - W.SHIFT - 6)) | 0), ty = 3 + (r2() * (W.MH - 6)) | 0; if (!ok.has(W.tileAt(tx, ty))) continue; let far = true; for (const d of G.DBL) if (Math.abs(d.tx - tx) + Math.abs(d.ty - ty) < 26) { far = false; break; } if (far) G.DBL.push({ tx, ty, x: (tx + .5) * T, y: (ty + .5) * T, id: G.DBL.length }); } }
   for (const d of G.DBL) if (!S.dbl.includes(d.id)) G.pickups.push({ x: d.x, y: d.y, k: 'dbl', id: d.id, t: 0 });
   G.pickups.push({ x: W.LOC.home.x + 26, y: W.LOC.home.y, k: 'health', t: 0 });
   G.initStreetcar();
@@ -284,7 +284,7 @@ function populateStatic() {
   G.chair = { x: W.LOC.camp.x + 78, y: W.LOC.camp.y + 46 };
   if (!W.decor.some(d => d.k === 'chair')) W.decor.push({ k: 'chair', x: G.chair.x, y: G.chair.y });
 }
-function placePlayer(where) { const L = W.LOC[where] || W.LOC.home; P.x = L.x; P.y = L.y; P.a = ({ N: -PI / 2, S: PI / 2, W: PI, E: 0 })[L.side] || 0; P.car = null; P.dead = false; P.hp = 100; G.cam.x = P.x; G.cam.y = P.y; G.computeField(); }
+function placePlayer(where) { G.clearStreetcar84(); const L = W.LOC[where] || W.LOC.home; P.x = L.x; P.y = L.y; P.a = ({ N: -PI / 2, S: PI / 2, W: PI, E: 0 })[L.side] || 0; P.car = null; P.dead = false; P.hp = 100; G.cam.x = P.x; G.cam.y = P.y; G.computeField(); }
 
 /* ---------------- save ---------------- */
 function saveObj() { return { mi: S.mi, money: S.money, dbl: S.dbl, wpn: S.wpn, cur: S.cur, flags: S.flags, time: S.time, hurt: S.stats.hurt || 0, fares: S.stats.fares || 0, v: 1 }; }
@@ -400,7 +400,7 @@ function titlePoster() { titleSz = window.innerWidth + 'x' + window.innerHeight;
 /* animated title poster, about 20 frames a second and only on the title screen */
 const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function tickTitle(ts) { if (!titleCv || calm && titleSz === window.innerWidth + 'x' + window.innerHeight) return; if (titleSz !== window.innerWidth + 'x' + window.innerHeight) return titlePoster(); if (ts - titleT < 48) return; titleT = ts; try { GPTART.poster(titleCv, 'title', { title: 'Rap Sheet', subtitle: 'Neutral Ground \u2022 1984', seed: 1984, time: (ts / 14000) % 1 }); } catch (e) { UI.dropPoster($('title')); titleCv = null; } }
-function enterPlay() { $('title').classList.remove('on'); UI.dropPoster($('title')); titleCv = null; G.hidePlayer = false; G.camOverride = null; G.cam3.init = false; G.state = 'play'; UI.playChrome(true); UI.labels(); }
+function enterPlay() { $('title').classList.remove('on'); UI.dropPoster($('title')); titleCv = null; G.refreshStreet84 = () => UI.labels(); G.hidePlayer = !!G.streetcarRide84; G.camOverride = null; G.cam3.init = false; G.state = 'play'; UI.playChrome(true); UI.labels(); }
 G.newGame = function () {
   if (G.resetProps84) G.resetProps84();
   if (M.cur) cleanupMission(false); S.mi = 0; S.money = 40; S.dbl = []; S.wpn = { fist: 1, pistol: 0, shotgun: 0, smg: 0 }; S.cur = 'fist'; S.flags = {}; S.stats.hurt = 0; S.stats.fares = 0; S.heat = 0; S.timeLock = null; S.time = 9; S.parade = false;
