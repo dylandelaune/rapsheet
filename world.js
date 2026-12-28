@@ -1144,7 +1144,7 @@ function genCell(r, type, rnd) {
     case 'cemetery': tombs(); break;
     case 'woods': park(); break;
     case 'circle': { // the column on its mound, in the middle of the streetcar avenue
-      const sx = 117, sy = 103; for (y = r.y0; y <= r.y1; y++) for (x = r.x0; x <= r.x1; x++) if (tiles[idx(x, y)] === TT.FREE) tiles[idx(x, y)] = (x === r.x0 || x === r.x1 || y === r.y0 || y === r.y1) ? TT.PLAZA : TT.GRASS;
+      const sx = 117 + SHIFT, sy = 103; for (y = r.y0; y <= r.y1; y++) for (x = r.x0; x <= r.x1; x++) if (tiles[idx(x, y)] === TT.FREE) tiles[idx(x, y)] = (x === r.x0 || x === r.x1 || y === r.y0 || y === r.y1) ? TT.PLAZA : TT.GRASS;
       tiles[idx(sx, sy)] = TT.TOMB; zone[idx(sx, sy)] = DZ.square; decor.push({ k: 'statue', x: (sx + .5) * T, y: (sy + .5) * T });
       break; }
     case 'dome': {
