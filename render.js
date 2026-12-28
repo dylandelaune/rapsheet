@@ -36,7 +36,7 @@ G.signPanel = function (c, x, y, w, h, r, face) {
   c.stroke();
   if (w - inset2 * 2 > 4 && h - inset2 * 2 > 4) {
     c.lineWidth = .75;
-    c.strokeStyle = '#e0a83a';
+    c.strokeStyle = face === 'danger' ? '#e0392f' : '#e0a83a';
     W.rr(c, x + inset2, y + inset2, w - inset2 * 2, h - inset2 * 2, Math.max(0, r - inset2));
     c.stroke();
   }
