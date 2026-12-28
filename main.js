@@ -465,7 +465,7 @@ function boot() {
       if (G.state === 'play') { const n = dt > .028 ? 2 : 1; for (let i = 0; i < n; i++) G.step(dt / n); tickMission(dt); tickVoices(dt); tickFare(dt); tickStart(); if (G.SIDE) G.SIDE.tick(dt); /* SIDE */ tickServices(); tickEggs(dt); tickAmbient(dt); buildMarkers(); }
       else if (G.state === 'title') { G.input.act = G.input.fire = false; if (!titleCv || warm > 0) G.titleStep(dt); tickTitle(ts); }
       UI.tick(dt); if (G.state !== 'title' || !titleCv || warm-- > 0) G.draw(clock, dt);
-    } catch (e) { if (!G.errShown) { G.errShown = true; console.error(e); } }
+    } catch (e) { console.error(e); G.errShown = true; }
     if (G.booting > 0) G.booting--;
     requestAnimationFrame(frame);
   }
