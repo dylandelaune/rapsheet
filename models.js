@@ -4279,7 +4279,7 @@ const a0=x0+Math.min(1.85,rear-archRadius-x0-0.10);
 const a1=x1-Math.min(1.85,x1-front-archRadius-0.10);
 const deckH=Math.max(H,2*R+0.30);
 const rake=Math.min(Math.max(0,deckH-2*R-0.30)/front,is('exotic') ? 0.032 : is('gt') ? 0.025 :
- is('pony') ? 0.016 : is('coupe') ? 0.012 : 0);
+ is('pony') ? 0.016 : is('coupe') ? 0.012 : is('sedan') || is('taxi') || is('compact') || is('wagon') ? 0.012 : 0);
 
 function endFactor(x) {
  if (x<a0) return (a0-x)/(a0-x0);

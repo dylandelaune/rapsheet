@@ -7670,7 +7670,7 @@ function syncEntities(t, night) {
   for (const v of G.vehicles) { const d = Math.hypot(v.x - cam3.px, v.y - cam3.pz); if (d > 1300) continue; seen.add(v.id); let m = vehMesh.get(v.id);
     const key = v.type + '|' + v.color + (v.dead ? '|x' : ''); if (m && m.userData.key !== key) { scene.remove(m); m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } m = null; }
     if (!m) { m = carMesh(v); vehMesh.set(v.id, m); }
-    m.position.set(v.x, 0, v.y); m.rotation.y = -v.a; m.castShadow = d < 700; { const still = !v.driver && v.ai === 'parked';
+    m.position.set(v.x, v.z || 0, v.y); m.rotation.y = -v.a; m.castShadow = d < 700; { const still = !v.driver && v.ai === 'parked';
       const level84 =
         (d < (G.lowSpec ? LODK.hi : 300) ||
          v === P.car)

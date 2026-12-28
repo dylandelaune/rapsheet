@@ -191,7 +191,7 @@ function downed(title, where, reason) {
   if (hadM) { const def = M.cur.def; cleanupMission(false); M.retry = def; }
   P.dead = true; UI.banner(title, hadM ? (/^job blown/i.test(reason || '') ? reason : 'Job blown. ' + reason) : (where === 'police' ? 'Bail came out of your pocket.' : 'Providence General patched you up. It was not free.'), true, 3000);
   setTimeout(() => UI.fade(true), 1500);
-  setTimeout(() => { const L = W.LOC[where]; P.x = L.x; P.y = L.y; P.hp = 100; P.dead = false; P.inv = 3; G.setHeat(0); clearCops(); const fee = Math.min(500, Math.floor(S.money * .1)); S.money -= fee; if (where === 'police') { S.wpn.pistol = S.wpn.shotgun = S.wpn.smg = 0; S.cur = 'fist'; } S.time = (S.time + 3) % 24; G.cam.x = P.x; G.cam.y = P.y; UI.fade(false); G.downing = false; if (M.retry) setTimeout(promptRetry, 900); }, 2600);
+  setTimeout(() => { const L = W.LOC[where]; P.x = L.x; P.y = L.y; P.hp = 100; P.dead = false; P.inv = 3; G.setHeat(0); clearCops(); const fee = Math.max(50, Math.round(S.money * .12)); S.money -= fee; if (where === 'police') { S.wpn.pistol = S.wpn.shotgun = S.wpn.smg = 0; S.cur = 'fist'; } S.time = (S.time + 3) % 24; G.cam.x = P.x; G.cam.y = P.y; UI.fade(false); G.downing = false; if (M.retry) setTimeout(promptRetry, 900); }, 2600);
 }
 
 /* ---------------- services & world extras ---------------- */

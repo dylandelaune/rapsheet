@@ -713,13 +713,19 @@ function scare(x, y, rad) { for (const p of G.peds) { if (p.kind !== 'civ' || p.
 G.scare = scare;
 function bark(p, kind, force) {
   const F = window.FLAVOR && window.FLAVOR.barks; if (!F) return; if (!force && G.bubbles.length > 2) return;
-  let a = F[kind]; if (kind === 'idle') { const z = W.districtAt(p.x, p.y); const X = G.X2 && G.X2.street; if (X && !S.parade && Math.random() < .28) { const c = S.mi < 3 ? X.ch1 : S.mi < 6 ? X.ch2 : S.mi < 9 ? X.ch3 : S.mi < 11 ? X.ch4 : X.ch5; G.bubbles.push({ e: p, text: pick(c), t: 3.4 }); return; } if (S.parade && Math.random() < .7) a = F.parade; else if (z === 1 && Math.random() < .6) a = F.quarter; else if ((z === 3 || z === 11) && Math.random() < .5) a = F.uptown; else if ((z === 15 || z === 16) && Math.random() < .6) a = F.bayou; }
+  let a = F[kind]; if (kind === 'idle') { const z = W.districtAt(p.x, p.y); const X = G.X2 && G.X2.street; if (X && !S.parade && Math.random() < .28) { for (const b of G.bubbles) if (b.e === p) return; const c = S.mi < 3 ? X.ch1 : S.mi < 6 ? X.ch2 : S.mi < 9 ? X.ch3 : S.mi < 11 ? X.ch4 : X.ch5; G.bubbles.push({ e: p, text: pick(c), t: 3.4 }); return; } if (S.parade && Math.random() < .7) a = F.parade; else if (z === 1 && Math.random() < .6) a = F.quarter; else if ((z === 3 || z === 11) && Math.random() < .5) a = F.uptown; else if ((z === 15 || z === 16) && Math.random() < .6) a = F.bayou; }
   if (!a || !a.length) return; for (const b of G.bubbles) if (b.e === p) return; G.bubbles.push({ e: p, text: pick(a), t: 3.2 });
 }
 G.bark = bark; G.say = (p, text, t) => { for (let i = G.bubbles.length - 1; i >= 0; i--) if (G.bubbles[i].e === p) G.bubbles.splice(i, 1); G.bubbles.push({ e: p, text, t: t || 3.5 }); };
 function hurtPed(p, dmg, byPlayer, fx, fy) {
   if (p.st === 'dead' || p.invuln) return; p.hp -= dmg; p.flash = .12;
-  if (p.kind === 'civ' && !p.mission && p.st !== 'down') { p.st = 'flee'; p.t = 6; p.fx = fx; p.fy = fy; }
+  if (p.kind === 'civ' && !p.mission && p.st !== 'down') {
+    const allies = byPlayer && !p.hostile && p.hp > 0 ? G.peds.filter(q => q !== p && q.kind === 'civ' && !q.mission && !q.hostile && q.st !== 'dead' && q.st !== 'down' && Math.hypot(q.x - p.x, q.y - p.y) < 140).length : 0;
+    if (allies > 0 && Math.random() < .12) {
+      p.hostile = true; p.alert = true; p.st = 'walk'; bark(p, 'hit', true);
+      for (const q of G.peds) { if (q !== p && q.kind === 'civ' && !q.mission && !q.hostile && q.st !== 'dead' && q.st !== 'down' && Math.hypot(q.x - p.x, q.y - p.y) < 70 && Math.random() < .35) { q.hostile = true; q.alert = true; q.st = 'walk'; } }
+    } else { p.st = 'flee'; p.t = 6; p.fx = fx; p.fy = fy; }
+  }
   if (p.kind === 'goon' || p.hostile) p.alert = true;
   if (p.hp <= 0) { p.st = 'dead'; p.t = 0; p.vx = p.vy = 0; puff(p.x, p.y, '#a33', 6);
     if (byPlayer) { if (p.kind === 'cop') addHeat(1.6, 'Officer down'); else if (p.kind === 'civ') { addHeat(1, 'Assault on a citizen'); if (!p.mission) S.stats.hurt = (S.stats.hurt || 0) + 1; } }
@@ -1329,6 +1335,43 @@ function strikeProps84(v,x,y,c0,s0,c,s,speed) {
   }
 }
 
+// Stunt jumps: a minimal, additive height/airborne layer bolted on top of the ground-based
+// vx/vy/slip/grip model above — never reads or writes v.vx/v.vy/v.a/skid, only v.z/v.vz.
+function rampZones84() {
+  if (G._rampZones84) return G._rampZones84;
+  const L = W.LOC, zones = [];
+  // real landmark coordinates (already used by the ferry/marina/wharf/fairgrounds systems),
+  // offset a short distance onto open levee/lot ground beside each so the trigger isn't inside a building
+  if (L.marina) zones.push({ x: L.marina.x + 60, y: L.marina.y + 20, r: 46 });
+  if (L.wharf) zones.push({ x: L.wharf.x - 70, y: L.wharf.y - 10, r: 46 });
+  if (L.fair) zones.push({ x: L.fair.x + 40, y: L.fair.y + 60, r: 46 });
+  return G._rampZones84 = zones;
+}
+function stepStunt84(v, dt, mine) {
+  if (v.z > 0 || v.vz) {
+    v.vz -= 360 * dt;
+    v.z += v.vz * dt;
+    if (v.z <= 0) {
+      v.z = 0; v.vz = 0; v._airborne84 = false;
+      if (mine) { G.cam.shake = Math.max(G.cam.shake || 0, 2.2); }
+      spark(v.x, v.y, 2);
+    }
+    return;
+  }
+  if (v._airborne84 || v.type === 'streetcar' || v.type === 'float' || v.ai === 'rail' || v.dead) return;
+  const speed = Math.hypot(v.vx, v.vy);
+  if (speed < 110 || !(mine || v.driver)) return;
+  for (const rz of rampZones84()) {
+    const dx = v.x - rz.x, dy = v.y - rz.y;
+    if (dx * dx + dy * dy <= rz.r * rz.r) {
+      v._airborne84 = true;
+      v.vz = Math.min(230, 70 + speed * .55);
+      v.z = .1;
+      if (mine) G.cam.shake = Math.max(G.cam.shake || 0, 1.4);
+      break;
+    }
+  }
+}
 function stepVehicle(v, dt, thr, steer, hb) {
   const startX84 = v.x, startY84 = v.y;
   const startCos84 = Math.cos(v.a), startSin84 = Math.sin(v.a);
@@ -1371,8 +1414,9 @@ function stepVehicle(v, dt, thr, steer, hb) {
     // the body rotated, world momentum has not: resolve it against the new tire direction
     f = c * v.vx + s * v.vy; l = c * v.vy - s * v.vx; const m = Math.sqrt(f * f + l * l);
     if (m > .001) {
-      const slip = Math.atan2(l, Math.abs(f)), grip = drift ? 4.15 : Math.max(12, sp.grip * 2.35), a = slip * Math.exp(-grip * h);
-      const corner = mine && thr >= 0 && !hb ? clamp(u * 1.65, 0, 1) : 0, coast = .78 - corner * (.66 - .27 * clamp(thr / .29, 0, 1));
+      const corner = mine && thr >= 0 && !hb ? clamp(u * 1.65, 0, 1) : 0;
+      const slip = Math.atan2(l, Math.abs(f)), grip = (drift ? 4.15 : Math.max(12, sp.grip * 2.35)) * (1 - corner * .4 * clamp(speed / 160, 0, 1)), a = slip * Math.exp(-grip * h);
+      const coast = .78 - corner * (.66 - .27 * clamp(thr / .29, 0, 1));
       const roll = brake ? .08 : drift ? .23 : coast * (1 - Math.abs(thr)), scrub = drift ? .21 : .92 - .51 * corner, drag = roll + scrub * slip * slip;
       let z = m * Math.exp(-drag * h); const cap = limit * (f < 0 ? .42 : 1);
       if (z > cap) z -= (z - cap) * easeK(5, h);
@@ -1405,6 +1449,7 @@ function stepVehicle(v, dt, thr, steer, hb) {
       strikeProps84(v,tx84,ty84,tc84,ts84,c,s,speed);
   }
   v.x = clamp(v.x, 24, W.WPX - 24); v.y = clamp(v.y, 24, W.HPX - 24);
+  stepStunt84(v, dt, mine);
   v.flash = decay(v.flash, dt); v.hitCd = decay(v.hitCd, dt); v.backOff = decay(v.backOff, dt);
   // shared damage allowance across all pursuing police cars
   const reserve = Math.min(10, sp.hp * .067); v._budget = Math.min(reserve, (v._budget == null ? reserve : v._budget) + Math.min(2.55, sp.hp * .017) * dt);
@@ -1642,9 +1687,9 @@ function playerAttack() {
   }
   P._chain = 0; if (S.cur === 'pistol') { const interval = Math.max(.55, w.rate), previous = P._nextPistol || 0, lateness = fightTime - previous; P._nextPistol = previous > 0 && lateness >= 0 && lateness <= streetDt + 1e-6 ? previous + interval : fightTime + interval; P.cd = Math.max(.01, P._nextPistol - fightTime - 1e-7); }
   else { P._nextPistol = 0; P.cd = w.rate; }
-  if (S.wpn[S.cur] <= 0) { S.cur = 'fist'; G.toast('Out of ammo'); return; }
+  if (S.wpn[S.cur] <= 0) { S.cur = 'fist'; P.cd = 0; G.toast('Out of ammo'); return; }
   S.wpn[S.cur]--; const t = autoAim(w.range); let a = P.car ? P.car.a : P.a; if (t) { a = Math.atan2(t.y - P.y, t.x - P.x); if (!P.car) P.a = a; }
-  fire(P, a, S.cur, true); if (S.wpn[S.cur] <= 0) { G.toast(WEAPON[S.cur].name + ' is empty'); S.cur = 'fist'; }
+  fire(P, a, S.cur, true); if (S.wpn[S.cur] <= 0) { G.toast(WEAPON[S.cur].name + ' is empty'); S.cur = 'fist'; P.cd = 0; }
 }
 /* people jump clear of cars when they can */
 function clearLane(p, v, spd, c, s) {
@@ -1774,6 +1819,7 @@ const ambClear=[], ambStops=[], ambLocal=[], ambFree=[[],[],[],[]];
 const ambTaken=new Set(), ambBlocked=new Set();
 const ambN=new Int32Array(3);
 const ambWant=new Int32Array(3);
+G.ambN=ambN; G.ambWant=ambWant; // diagnostic-only exposure for test/density.js
 const ambFeed=new Int32Array(3);
 const ambCount=new Int32Array(12);
 const ambBusy=new Int32Array(4);

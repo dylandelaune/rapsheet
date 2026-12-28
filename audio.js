@@ -1944,7 +1944,15 @@ var recordings84 = (function () {
 
     sfx: function (name, opts) {
       try {
-        if (!SFX.hasOwnProperty(name) || !wake() || muted || ctx.state !== 'running') return;
+        if (!SFX.hasOwnProperty(name) || !wake() || muted) return;
+        // ctx.resume() (just requested by wake()) resolves after this tick, so the very first
+        // sfx call on a cold context (e.g. the title screen's first click) would otherwise be
+        // dropped silently here before the context ever reaches 'running'. Retry once it does.
+        if (ctx.state !== 'running') {
+          var self = this, p = ctx.resume();
+          if (p && p.then) p.then(function () { if (!muted) self.sfx(name, opts); }, function () {});
+          return;
+        }
         var now = ctx.currentTime, gap = SFX_GAP[name] || 0.03;
         if (lastSfx[name] !== undefined && now - lastSfx[name] < gap && now >= lastSfx[name]) return;
         lastSfx[name] = now;
@@ -2021,7 +2029,12 @@ var recordings84 = (function () {
 
     sting: function (name) {
       try {
-        if (!STING.hasOwnProperty(name) || !wake() || muted || ctx.state !== 'running') return;
+        if (!STING.hasOwnProperty(name) || !wake() || muted) return;
+        if (ctx.state !== 'running') {
+          var self = this, p = ctx.resume();
+          if (p && p.then) p.then(function () { if (!muted) self.sting(name); }, function () {});
+          return;
+        }
         if (recordings84.shot('sting_' + name, ctx.currentTime + 0.02, 1, 1, stingBus)) return;
         OUT = stingBus;
         STING[name](ctx.currentTime + 0.02);
