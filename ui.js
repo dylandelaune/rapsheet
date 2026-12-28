@@ -1712,7 +1712,7 @@ function ngTouchBounds(w, h) {
 }
 function layout(w,h,touch) {
 const box = (name,x,y,w,h) => ({name,x,y,w,h});
-const d = Math.min(w,h)<520 ? 112 : 144;
+const d = Math.min(w,h)<520 ? 140 : 200;
 
 const stats84 = box("stats",10,0,140,116);
 const fixed = [
@@ -2402,13 +2402,13 @@ return result;
   const fonts = [
     '700 16px ' + F,
     '700 16px ' + F,
-    '600 16px ' + F,
+    '600 18px ' + F,
     '700 16px ' + F,
     'italic 700 30px ' + DF,
     'italic 700 36px ' + DF,
     'italic 700 26px ' + DF
   ];
-  const sizes = [12, 11, 13, 10, 30, 36, 26];
+  const sizes = [12, 11, 15, 10, 30, 36, 26];
   const places = {
     E: "EARL'S PAINT & BODY",
     P: 'PAWN',
@@ -2937,7 +2937,7 @@ return result;
         }
 
         s.bw = max(22, width + 14);
-        s.bh = s.lines.length * 15 + 8;
+        s.bh = s.lines.length * 17 + 8;
       }
 
     } else {
@@ -3224,7 +3224,7 @@ return result;
       c.fillStyle = '#fff';
 
       for (let i = 0; i < s.lines.length; i++) {
-        c.fillText(s.lines[i], mid, y + 15 + i * 15);
+        c.fillText(s.lines[i], mid, y + 17 + i * 17);
       }
 
     } else {

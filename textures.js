@@ -2782,7 +2782,7 @@ function street(t) {
   const main=fit(
     run(a.join(' '),sans,1.3),
     w-2*pad-tail,
-    h-2*pad
+    h*0.6
   );
 
   const left=(w-main.w-tail)/2;
