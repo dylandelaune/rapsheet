@@ -9,6 +9,8 @@
 'use strict';
 const G = window.G = window.G || {};
 const T = 32, MW = 368, MH = 190;
+const SHIFT = MW - 368;
+const WEST_MEDIANS = [];
 const CITY = 'New Crescent';
 const TT = {WATER:0,ROAD:1,WALK:2,BLD:3,GRASS:4,PLAZA:5,TOMB:6,BRIDGE:7,WHARF:8,SWAMP:9,DIRT:10,TRACK:11,LOT:12,LEVEE:13,SAND:14,POND:15,FREE:255};
 const tiles = new Uint8Array(MW * MH).fill(TT.FREE);
@@ -19,7 +21,7 @@ const owl = new Uint8Array(MW * MH);             // same, kept through intersect
 const sH = new Int16Array(MW * MH), sV = new Int16Array(MW * MH);   // street index + 1 covering each tile
 const vIdx = new Int16Array(MW).fill(-1), hIdx = new Int16Array(MH).fill(-1);
 const VX = [], HY = [];
-const BRX = 105;                                  // the bridge / expressway column
+const BASE_BRX = 105, BRX = BASE_BRX + SHIFT;     // the bridge / expressway column
 let bridge84 = null;
 function planBridge84() {
   const l = BRX, r = BRX + 1;
@@ -133,12 +135,20 @@ function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let 
 const BN = [[0,143],[100,143],[112,146],[130,149],[150,148],[164,142],[178,132],[186,130],[200,128],[232,127],[270,127],[300,131],[330,138],[362,146],[368,146]];
 const BS = [[0,164],[100,165],[130,168],[155,165],[176,154],[190,148],[268,148],[300,152],[330,158],[362,166],[368,166]];
 function lerpPts(P, x) { for (let k = 1; k < P.length; k++) if (x <= P[k][0]) { const a = P[k - 1], b = P[k]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return P[P.length - 1][1]; }
+// The first 48 columns form a trial upriver bend. Keep the old bank coordinates intact at the join.
+if (SHIFT === 48) {
+  for (const points of [BN, BS]) for (const p of points) p[0] += SHIFT;
+  BN.unshift([0,113], [8,114], [16,119], [32,135], [40,141]);
+  BS.unshift([0,134], [8,139], [16,147], [32,161], [40,163]);
+} else if (SHIFT !== 0) {
+  throw new RangeError('No bank profile for this width');
+}
 const bnA = new Int16Array(MW), bsA = new Int16Array(MW);
 for (let x = 0; x < MW; x++) { bnA[x] = Math.round(lerpPts(BN, x)); bsA[x] = Math.round(lerpPts(BS, x)); }
-const CANAL_X = 363;                              // the canal closes the map on the downriver side
+const CANAL_X = 363 + SHIFT;                      // the canal closes the map on the downriver side
 function rc(x) { x = Math.max(0, Math.min(MW - 1, x | 0)); return (bnA[x] + bsA[x]) / 2; }
 function inRiver(x, y) { if (x < 0 || x >= MW) return false; if (x >= CANAL_X) return y >= 9 && y < bsA[x]; return y >= bnA[x] && y < bsA[x]; }
-function inLake(x, y) { return y + .5 < 7 + 1.6 * Math.sin(x / 17) + 1.0 * Math.sin(x / 7.3); }
+function inLake(x, y) { x -= SHIFT; return y + .5 < 7 + 1.6 * Math.sin(x / 17) + 1.0 * Math.sin(x / 7.3); }
 function westBank(x, y) { x = Math.max(0, Math.min(MW - 1, x)); return y >= bsA[x]; }
 const idx = (x, y) => y * MW + x;
 const inb = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH;
@@ -216,7 +226,7 @@ const V = (k, x, a, b, o) => ST.push(Object.assign({ k, ax: 'V', p: x, a, b: b +
   V('washington', 42, 62, 134); V('third', 51, 78, 134); V('jackson', 60, 20, 134);
   V('josephine', 69, 78, 134); V('felicity', 78, 62, 134); V('melpomene', 87, 10, 134); V('erato', 96, 78, 134);
   // the expressway and the bridge (one span in '84)
-  V('expressway', BRX, 10, 134); V('bridge', BRX, 136, 172, { bridge: 1 });
+  V('expressway', BASE_BRX, 10, 134); V('bridge', BASE_BRX, 136, 172, { bridge: 1 });
   V('circle', 114, 99, 106, { ow: 1 }); V('circle', 120, 99, 106, { ow: 3 });
   V('howard', 120, 54, 99); V('howard', 120, 106, 134);
   V('julia', 129, 10, 134); V('girod', 138, 70, 134);
@@ -241,13 +251,19 @@ const V = (k, x, a, b, o) => ST.push(Object.assign({ k, ax: 'V', p: x, a, b: b +
   for (const [x, n, a] of [[169, 'Gravois Street West', 156], [191, 'Seguin Row', 156], [198, 'Bermuda Row', 156], [205, 'Delaronde Row', 156], [212, 'Vallette Row', 156], [226, 'Belleville Row', 156], [240, 'Elmira Row', 156], [254, 'Pacific Row', 156], [268, 'Atlantic Row', 156], [290, 'Socrates Row', 156], [304, 'Newton Row', 164], [322, 'Behrman Row', 164]]) V('', x, a, 180, { n });
 })();
 for (const s of ST) if (!s.n) s.n = NAMES[s.k] || s.k;
+// Translate the original street list once, after streets() and before lattice().
+for (const s of ST) {
+  if (s.ax === 'V') s.p += SHIFT;
+  else { s.a += SHIFT; s.b += SHIFT; }
+}
+// Append western roads here in physical tile coordinates before building the lattice.
 (function lattice() { const xs = new Set(), ys = new Set(); for (const s of ST) (s.ax === 'V' ? xs : ys).add(s.p);
   [...xs].sort((a, b) => a - b).forEach((c, k) => { VX.push(c); vIdx[c] = k; vIdx[c + 1] = k; });
   [...ys].sort((a, b) => a - b).forEach((r, k) => { HY.push(r); hIdx[r] = k; hIdx[r + 1] = k; }); })();
 /* neutral grounds (medians) between boulevard carriageways: [axis, first median tile, last median tile, from, to, planting] */
 const MEDIANS = [['H', 50, 53, 6, 359, 'under'], ['H', 101, 105, 35, 113, 'rail'], ['V', 180, 183, 22, 126, 'palm'], ['V', 149, 151, 56, 133, 'palm'], ['V', 270, 273, 22, 119, 'oak'], ['V', 300, 303, 12, 126, 'oak']];
-const RAIL = { y: 103.5 * T, x0: 37 * T, x1: 111 * T };          // the streetcar on the avenue's neutral ground
-const ELEV = { y0: 50, y1: 53, x0: 107, x1: 300 };                 // the elevated expressway over the avenue's neutral ground
+const RAIL = { y: 103.5 * T, x0: (37 + SHIFT) * T, x1: (111 + SHIFT) * T };          // the streetcar on the avenue's neutral ground
+const ELEV = { y0: 50, y1: 53, x0: 107 + SHIFT, x1: 300 + SHIFT };                 // the elevated expressway over the avenue's neutral ground
 
 /* story landmarks. at = a tile inside the block (door faces `side`), or xy = exact top-left tile. Business names are fictional and unchanged. */
 const LM = [
@@ -291,6 +307,14 @@ const SPECIAL = [
   { r: [116, 101, 119, 105], type: 'circle' },
   { r: [131, 0, 159, 9], type: 'marina' }
 ];
+// LM and SPECIAL are declared in original city coordinates. Do this once at module load.
+if (SHIFT) {
+  for (const L of LM) {
+    if (L.at) L.at[0] += SHIFT;
+    if (L.xy) L.xy[0] += SHIFT;
+  }
+  for (const { r } of SPECIAL) { r[0] += SHIFT; r[2] += SHIFT; }
+}
 const LOC = {};            // id -> {x,y,cx,cy,side}
 const buildings = [];      // {x,y,w,h,kind,c1,c2,seed,sign,side,lm}
 const trees = [];          // {x,y,r,k}
@@ -303,7 +327,10 @@ const BIW = 64;
 /* which district a tile belongs to */
 function dist(x, y) {
   if (inRiver(x, y)) return 'river';
-  if (westBank(x, y)) return x < 60 ? 'swamp' : x < 150 ? 'gretna' : x < 325 ? 'algiers' : 'woods';
+  const wb = westBank(x, y);
+  // Add western district rules here before enabling the wider map.
+  x -= SHIFT;
+  if (wb) return x < 60 ? 'swamp' : x < 150 ? 'gretna' : x < 325 ? 'algiers' : 'woods';
   if (y < 22) return 'lake';
   if (y < 48) return x < 60 ? 'metairie' : x < 214 ? 'midcity' : 'gentilly';
   if (y < 80) return x < 107 ? 'central' : x < 176 ? 'cbd' : x < 270 ? 'treme' : x < 300 ? 'marigny' : 'bywater';
@@ -320,7 +347,7 @@ let beach84 = null;
 function rmInit() { const R = window.REALMAP; if (!R || RM) return; const dec = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }; RM = { step: R.step, w: R.w, h: R.h, d: dec(R.d), s: dec(R.s) }; }
 function dens(r) { // mean built share, tall share, park / cemetery share, footprint size class over a tile rect
   const o = { valid: false, b: 0, tall: 0, park: 0, cem: 0, size: 0 }; if (!RM) return o; let n = 0, nb = 0;
-  for (let y = Math.floor(r.y0 / RM.step); y <= Math.floor(r.y1 / RM.step); y++) for (let x = Math.floor(r.x0 / RM.step); x <= Math.floor(r.x1 / RM.step); x++) {
+  for (let y = Math.floor(r.y0 / RM.step); y <= Math.floor(r.y1 / RM.step); y++) for (let x = Math.floor((r.x0 - SHIFT) / RM.step); x <= Math.floor((r.x1 - SHIFT) / RM.step); x++) {
     if (x < 0 || y < 0 || x >= RM.w || y >= RM.h) continue; const v = RM.d[y * RM.w + x]; if (!(v & 128)) continue; n++;
     const b = ((v & 7) + .5) / 9; o.b += b; const sp = (v >> 5) & 3; if (sp === 1) o.park++; else if (sp === 2) o.cem++;
     if ((v & 7) > 0) { nb++; o.tall += ((v >> 3) & 3) / 3; o.size += RM.s[y * RM.w + x]; } }
@@ -385,8 +412,8 @@ function planFair84(pads, clear) {
     a.x < b.x + b.w && b.x < a.x + a.w &&
     a.y < b.y + b.h && b.y < a.y + a.h;
 
-  const wheel = point(150.5, 141);
-  const gate = point(134.5, 129.5);
+  const wheel = point(150.5 + SHIFT, 141);
+  const gate = point(134.5 + SHIFT, 129.5);
 
   const avoid = [
     [wheel.x, wheel.z, 3.2 * T],
@@ -401,12 +428,13 @@ function planFair84(pads, clear) {
       avoid.push([p.cx, p.cy, T]);
   }
 
+  const fairX0 = 108 + SHIFT, fairX1 = fairX0 + 57;
   const map = new Uint8Array(57 * 18);
-  const cell = (x, y) => map[(y - 130) * 57 + x - 108] || 0;
+  const cell = (x, y) => map[(y - 130) * 57 + x - fairX0] || 0;
 
   for (let y = 130; y < 148; y++) {
-    for (let x = 108; x < 165; x++) {
-      if ((x >= 133 && x <= 135 && y < 133) || dist(x, y) !== 'fair') continue;
+    for (let x = fairX0; x < fairX1; x++) {
+      if ((x >= 133 + SHIFT && x <= 135 + SHIFT && y < 133) || dist(x, y) !== 'fair') continue;
 
       if (avoid.some(([u, v, r]) => {
         const dx = Math.max(0, Math.abs((x + .5) * T - u) - T / 2);
@@ -415,7 +443,7 @@ function planFair84(pads, clear) {
       })) continue;
 
       const t = tileAt(x, y);
-      map[(y - 130) * 57 + x - 108] =
+      map[(y - 130) * 57 + x - fairX0] =
         t === TT.FREE || t === TT.PLAZA ? 2 :
         t === TT.ROAD || t === TT.WALK ? 1 : 0;
     }
@@ -433,7 +461,7 @@ function planFair84(pads, clear) {
   function sites(w, h, tx, ty, make) {
     const out = [];
     for (let y = 130; y <= 148 - h; y++) {
-      for (let x = 108; x <= 165 - w; x++) {
+      for (let x = fairX0; x <= fairX1 - w; x++) {
         const bounds = rect(x, y, w, h);
         const s = make(x, y, bounds);
         if (!s) continue;
@@ -456,7 +484,7 @@ function planFair84(pads, clear) {
     return out.sort((a, b) => a.cost - b.cost);
   }
 
-  const walls = sites(16, 1, 127, 136.6, (x, y, r) => {
+  const walls = sites(16, 1, 127 + SHIFT, 136.6, (x, y, r) => {
     if (!fits(r, 1)) return null;
 
     const parts = [];
@@ -501,7 +529,7 @@ function planFair84(pads, clear) {
     return { parts, gates, access };
   });
 
-  const pools = sites(5, 4, 143, 141, (x, y, r) => {
+  const pools = sites(5, 4, 143 + SHIFT, 141, (x, y, r) => {
     if (!fits(r) || !cell(x + 2, y + 4)) return null;
 
     return {
@@ -545,7 +573,7 @@ function planFair84(pads, clear) {
       Math.abs(2 * a.i + a.n - w) - Math.abs(2 * b.i + b.n - w)
     );
 
-    return sites(w, 5, 135, 136, (x, y) => {
+    return sites(w, 5, 135 + SHIFT, 136, (x, y) => {
       const parts = [
         rect(x, y, w, 1),
         rect(x, y + 4, w, 1),
@@ -608,7 +636,9 @@ function planFair84(pads, clear) {
   function planMonorail84(fairTiles, keep) {
     if (T !== 32) return null;
 
-    const x0 = 4352, x1 = 4780, z0 = 4244, z1 = 4396;
+    const shiftPx = SHIFT * T;
+    const x0 = 4352 + shiftPx, x1 = 4780 + shiftPx, z0 = 4244, z1 = 4396;
+    const plazaX = 4592 + shiftPx, riverfrontX = 4624 + shiftPx;
     const radius = 32, height = 64, margin = 12;
     const west = x0 + radius, east = x1 - radius;
     const north = z0 + radius, south = z1 - radius;
@@ -620,14 +650,14 @@ function planFair84(pads, clear) {
       [4372, 4244], [4528, 4244], [4656, 4244],
       [4780, 4276], [4760, 4396], [4688, 4396],
       [4560, 4396], [4480, 4396], [4372, 4396]
-    ].map(([x, z]) => ({ x, z }));
+    ].map(([x, z]) => ({ x: x + shiftPx, z }));
 
     const half = 80, depth = 25;
     const stations = [
-      { name: 'Centennial Plaza', x: 4592, z: z0, dir: 1,
-        s: 4592 - west, supports: [1, 2] },
-      { name: 'International Riverfront', x: 4624, z: z1, dir: -1,
-        s: run + 2 * turn + side + east - 4624, supports: [6, 5] }
+      { name: 'Centennial Plaza', x: plazaX, z: z0, dir: 1,
+        s: plazaX - west, supports: [1, 2] },
+      { name: 'International Riverfront', x: riverfrontX, z: z1, dir: -1,
+        s: run + 2 * turn + side + east - riverfrontX, supports: [6, 5] }
     ];
 
     function occupies(x, y, w = 1, h = 1) {
@@ -700,7 +730,7 @@ function planFair84(pads, clear) {
         const min = Math.min(3, pads.length);
 
         for (let y = 130; keep.length < min && y <= 146; y++) {
-          for (let x = 108; keep.length < min && x <= 163; x += 3) {
+          for (let x = fairX0; keep.length < min && x <= fairX1 - 2; x += 3) {
 
             if (!fits(rect(x, y, 2, 2)) ||
                 reserved(x, y, 2, 2) ||
@@ -757,68 +787,76 @@ function generate() {
       if (tiles[i] === TT.WATER && !s.bridge) continue; if (tiles[i] === TT.FREE || tiles[i] === TT.WATER) tiles[i] = kind;
       if (s.ax === 'H') sH[i] = n + 1; else sV[i] = n + 1; if (s.ow != null) { ow[i] = s.ow + 1; owl[i] = s.ow + 1; } } });
   for (let i = 0; i < ow.length; i++) if (sH[i] && sV[i]) ow[i] = 0;
-  // neutral grounds
-  for (const [ax, m0, m1, a, b, kind] of MEDIANS) for (let t = a; t <= b; t++) for (let m = m0; m <= m1; m++) { const tx = ax === 'H' ? t : m, ty = ax === 'H' ? m : t, i = idx(tx, ty); if (tiles[i] !== TT.FREE) continue;
-    if (kind === 'under') tiles[i] = (tx >= ELEV.x0 && tx <= ELEV.x1) ? TT.LOT : TT.GRASS;
-    else if (kind === 'rail') tiles[i] = m === 103 ? TT.TRACK : TT.GRASS;
-    else tiles[i] = TT.GRASS;
-    if (kind === 'rail' && (m === m0 || m === m1)) {
-      const north = m === m0;
+  function prepareBand(lo, hi, rows, rnd) {
+    let x, y;
+    // Keep local t and m for all planting and radius formulas.
+    for (const [ax, m0, m1, a, b, kind] of rows) for (let t = a; t <= b; t++) for (let m = m0; m <= m1; m++) {
+      const tx = lo + (ax === 'H' ? t : m), ty = ax === 'H' ? m : t;
+      if (tx < lo || tx >= hi || !inb(tx, ty)) throw new RangeError('Median outside band');
+      const i = idx(tx, ty);
+      if (tiles[i] !== TT.FREE) continue;
+      if (kind === 'under') tiles[i] = (tx >= ELEV.x0 && tx <= ELEV.x1) ? TT.LOT : TT.GRASS;
+      else if (kind === 'rail') tiles[i] = m === 103 ? TT.TRACK : TT.GRASS;
+      else tiles[i] = TT.GRASS;
+      if (kind === 'rail' && (m === m0 || m === m1)) {
+        const north = m === m0;
 
-      if (t % 3 === 0) {
-        tree(
-          (tx + .5) * T,
-          (ty + .5) * T,
-          37 + rnd() * 8,
-          0
-        );
-      } else if (t % 3 === (north ? 1 : 2)) {
-        const left = tileAt(tx - 1, ty);
-        const right = tileAt(tx + 1, ty);
-
-        if (
-          left !== TT.ROAD &&
-          left !== TT.BRIDGE &&
-          right !== TT.ROAD &&
-          right !== TT.BRIDGE
-        ) {
+        if (t % 3 === 0) {
           tree(
-            (tx + (north ? .7 : .3)) * T,
+            (tx + .5) * T,
             (ty + .5) * T,
-            34 + ((t + m) % 5),
+            37 + rnd() * 8,
             0
           );
+        } else if (t % 3 === (north ? 1 : 2)) {
+          const left = tileAt(tx - 1, ty);
+          const right = tileAt(tx + 1, ty);
+
+          if (
+            left !== TT.ROAD &&
+            left !== TT.BRIDGE &&
+            right !== TT.ROAD &&
+            right !== TT.BRIDGE
+          ) {
+            tree(
+              (tx + (north ? .7 : .3)) * T,
+              (ty + .5) * T,
+              34 + ((t + m) % 5),
+              0
+            );
+          }
         }
       }
+      if (kind === 'palm' && m === m0 + 1 && t % 4 === 1) tree((tx + (m1 - m0 === 2 ? .5 : 1)) * T, (ty + .5) * T, 17 + rnd() * 4, 2);
+      if (kind === 'oak' && (m === m0 + 1) && t % 3 === 0) tree((tx + 1) * T, (ty + .5) * T, 30 + rnd() * 10, 0);
+      if (kind === 'under' && tiles[i] === TT.LOT && (m === m0 || m === m1) && t % 2 === 0 && rnd() < .45) lots.push({ x: (tx + .5) * T, y: (ty + .5) * T, a: Math.PI / 2 });
+      if (kind === 'under' && tiles[i] === TT.GRASS && m === m0 + 1 && t % 4 === 0) tree((tx + .5) * T, (ty + 1) * T, 28 + rnd() * 10, 0); }
+    // levee / wharves / shore
+    const nearWater = (x, y, d, test) => { for (let b = -d; b <= d; b++) for (let a = -d; a <= d; a++) if (x + a >= lo && inb(x + a, y + b) && test(x + a, y + b)) return true; return false; };
+    for (y = 0; y < MH; y++) for (x = lo; x < hi; x++) {
+      riverMask[y * MW + x] = inRiver(x, y) ? 1 : 0;
+      if (tiles[idx(x, y)] !== TT.FREE) continue;
+      if (nearWater(x, y, 2, inRiver)) {
+        const wb = westBank(x, y), u = x - SHIFT; let t = TT.LEVEE;
+        if (!wb && ((u >= 36 && u <= 119) || (u >= 300 && x < CANAL_X - 3))) t = TT.WHARF;
+        if (!wb && u >= 120 && u <= 268) t = TT.PLAZA;
+        if (wb && u >= 172 && u <= 196) t = TT.WHARF;
+        tiles[idx(x, y)] = t;
+      } else if (nearWater(x, y, 1, inLake)) tiles[idx(x, y)] = TT.SAND;
     }
-    if (kind === 'palm' && m === m0 + 1 && t % 4 === 1) tree((tx + (m1 - m0 === 2 ? .5 : 1)) * T, (ty + .5) * T, 17 + rnd() * 4, 2);
-    if (kind === 'oak' && (m === m0 + 1) && t % 3 === 0) tree((tx + 1) * T, (ty + .5) * T, 30 + rnd() * 10, 0);
-    if (kind === 'under' && tiles[i] === TT.LOT && (m === m0 || m === m1) && t % 2 === 0 && rnd() < .45) lots.push({ x: (tx + .5) * T, y: (ty + .5) * T, a: Math.PI / 2 });
-    if (kind === 'under' && tiles[i] === TT.GRASS && m === m0 + 1 && t % 4 === 0) tree((tx + .5) * T, (ty + 1) * T, 28 + rnd() * 10, 0); }
-  // levee / wharves / shore
-  const nearWater = (x, y, d, test) => { for (let b = -d; b <= d; b++) for (let a = -d; a <= d; a++) if (inb(x + a, y + b) && test(x + a, y + b)) return true; return false; };
-  for (y = 0; y < MH; y++) for (x = 0; x < MW; x++) {
-    riverMask[y * MW + x] = inRiver(x, y) ? 1 : 0;
-    if (tiles[idx(x, y)] !== TT.FREE) continue;
-    if (nearWater(x, y, 2, inRiver)) {
-      const wb = westBank(x, y); let t = TT.LEVEE;
-      if (!wb && ((x >= 36 && x <= 119) || (x >= 300 && x < CANAL_X - 3))) t = TT.WHARF;
-      if (!wb && x >= 120 && x <= 268) t = TT.PLAZA;
-      if (wb && x >= 172 && x <= 196) t = TT.WHARF;
-      tiles[idx(x, y)] = t;
-    } else if (nearWater(x, y, 1, inLake)) tiles[idx(x, y)] = TT.SAND;
+    // zones first (roads included), set pieces override
+    for (y = 0; y < MH; y++) for (x = lo; x < hi; x++) if (tiles[idx(x, y)] !== TT.WATER) zone[idx(x, y)] = DZ[dist(x, y)] || 0;
   }
-  // zones first (roads included), set pieces override
-  for (y = 0; y < MH; y++) for (x = 0; x < MW; x++) if (tiles[idx(x, y)] !== TT.WATER) zone[idx(x, y)] = DZ[dist(x, y)] || 0;
+  prepareBand(SHIFT, MW, MEDIANS, rnd);
   // landmarks pinned to exact tiles, then the two free-form riverfront sites: the Fair and the downriver wharves
   for (const L of LM) if (L.xy) placeLM(L, null, null, rnd);
   { const cols = ['#e84a8a','#34b6c9','#f2c230','#8a5fd1','#4fc27a','#f07a3a'];
     const clear = (x0, y0, w, h) => { for (let b = -1; b <= h; b++) for (let a = -1; a <= w; a++) { const t = tileAt(x0 + a, y0 + b); if (a >= 0 && b >= 0 && a < w && b < h ? t !== TT.FREE : (t === TT.ROAD || t === TT.BLD || t === TT.WATER)) return false; } return true; };
     const fairCandidates = [];
     for (y = 130; y < 148; y += 3) {
-      for (x = 108; x < 165; x += 3) {
+      for (x = 108 + SHIFT; x < 165 + SHIFT; x += 3) {
         if (dist(x, y) !== 'fair' || !clear(x, y, 2, 2)) continue;
-        if (Math.hypot(x - 150, y - 140.5) < 3.2 || (x >= 133 && x <= 135 && y < 133)) continue;
+        if (Math.hypot(x - SHIFT - 150, y - 140.5) < 3.2 || (x >= 133 + SHIFT && x <= 135 + SHIFT && y < 133)) continue;
         if (rnd() < .85) {
           fairCandidates.push({ x, y, w: 2, h: 2, c1: pick(rnd, cols), c2: pick(rnd, cols), roll: rnd() });
         }
@@ -829,39 +867,48 @@ function generate() {
       for (const r of fair.tiles) {
         fillFree({ x0: r.x, y0: r.y, x1: r.x + r.w - 1, y1: r.y + r.h - 1 }, TT.PLAZA);
       }
-      fillFree({ x0: 149, y0: 140, x1: 151, y1: 141 }, TT.PLAZA);
+      fillFree({ x0: 149 + SHIFT, y0: 140, x1: 151 + SHIFT, y1: 141 }, TT.PLAZA);
     } else {
       console.warn('Fair 84: no compatible layout', fair.counts);
     }
     for (const p of fair.pads) {
       addB(p.x, p.y, 2, 2, 'pavilion', p.c1, p.c2, () => p.roll, { sign: '' });
     }
-    decor.push({ k: 'wheel', x: 150.5 * T, y: 141 * T }); decor.push({ k: 'label', x: 127 * T, y: 136.6 * T, t: NAMES.wonderwall.toUpperCase() }); decor.push({ k: 'label', x: 134.5 * T, y: 129.5 * T, t: NAMES.fair.toUpperCase() });
+    decor.push({ k: 'wheel', x: (150.5 + SHIFT) * T, y: 141 * T }); decor.push({ k: 'label', x: (127 + SHIFT) * T, y: 136.6 * T, t: NAMES.wonderwall.toUpperCase() }); decor.push({ k: 'label', x: (134.5 + SHIFT) * T, y: 129.5 * T, t: NAMES.fair.toUpperCase() });
     // Astra: visual-only metadata for the fair pavilions (period roof style + the three landmark towers). No tile/collision changes.
-    { const pads = buildings.filter(b => b.kind === 'pavilion' && b.x >= 108 && b.x < 165 && b.y >= 130 && b.y < 148);
-      for (const b of pads) { b.expoRoof = ((b.x - 108) / 3 + b.y - 130) & 3; b.expoTower = 0; }
-      for (const [tx, ty, id] of [[134.5, 129.5, 1], [127, 136.6, 2], [150.5, 141, 3]]) {
+    { const pads = buildings.filter(b => b.kind === 'pavilion' && b.x >= 108 + SHIFT && b.x < 165 + SHIFT && b.y >= 130 && b.y < 148);
+      for (const b of pads) { b.expoRoof = ((b.x - SHIFT - 108) / 3 + b.y - 130) & 3; b.expoTower = 0; }
+      for (const [tx, ty, id] of [[134.5 + SHIFT, 129.5, 1], [127 + SHIFT, 136.6, 2], [150.5 + SHIFT, 141, 3]]) {
         let best = null, distance = Infinity;
         for (const b of pads) { if (b.expoTower) continue; const d = Math.hypot(tx - b.x - 1, ty - b.y - 1); if (d < distance) { best = b; distance = d; } }
         if (!best) break;
         best.expoTower = id;
         const dx = tx - best.x - 1, dz = ty - best.y - 1;
         best.expoYaw = Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) * Math.PI / 2 : dz < 0 ? Math.PI : 0;
-        if (id === 3) { best.expoPlaza = true; for (let j = 140; j <= 141; j++) for (let i = 149; i <= 151; i++) if (tiles[idx(i, j)] !== TT.PLAZA) best.expoPlaza = false; }
+        if (id === 3) { best.expoPlaza = true; for (let j = 140; j <= 141; j++) for (let i = 149 + SHIFT; i <= 151 + SHIFT; i++) if (tiles[idx(i, j)] !== TT.PLAZA) best.expoPlaza = false; }
       }
     }
-    for (y = 130; y < 146; y += 5) for (x = 307; x < 357; x += 7) { const w = 4 + ((rnd() * 2) | 0); if (dist(x, y) !== 'industrial' || !clear(x, y, w, 3)) continue; if (rnd() < .8) addB(x, y, w, 3, 'shed', pick(rnd, PAL.shed), pick(rnd, PAL.roof), rnd, { side: 'N', sign: rnd() < .4 ? signFor('warehouse', rnd) : '' }); } }
+    for (y = 130; y < 146; y += 5) for (x = 307 + SHIFT; x < 357 + SHIFT; x += 7) { const w = 4 + ((rnd() * 2) | 0); if (dist(x, y) !== 'industrial' || !clear(x, y, w, 3)) continue; if (rnd() < .8) addB(x, y, w, 3, 'shed', pick(rnd, PAL.shed), pick(rnd, PAL.roof), rnd, { side: 'N', sign: rnd() < .4 ? signFor('warehouse', rnd) : '' }); } }
   // set pieces
   for (const s of SPECIAL) genCell({ x0: s.r[0], y0: s.r[1], x1: s.r[2], y1: s.r[3] }, s.type, rnd);
   // every other block: maximal free rectangles between the streets
-  const rects = [];
   const claimed = new Uint8Array(MW * MH);
-  for (y = 0; y < MH; y++) for (x = 0; x < MW; x++) { if (tiles[idx(x, y)] !== TT.FREE || claimed[idx(x, y)]) continue;
-    let w = 0; while (x + w < MW && tiles[idx(x + w, y)] === TT.FREE && !claimed[idx(x + w, y)] && w < 110) w++;
-    let h = 1; for (; y + h < MH && h < 20; h++) { let ok = true; for (let a = 0; a < w; a++) if (tiles[idx(x + a, y + h)] !== TT.FREE || claimed[idx(x + a, y + h)]) { ok = false; break; } if (!ok) break; }
-    for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) claimed[idx(x + a, y + b)] = 1;
-    rects.push({ x0: x, y0: y, x1: x + w - 1, y1: y + h - 1 }); }
-  for (const r of rects) genCell(r, dist((r.x0 + r.x1) >> 1, (r.y0 + r.y1) >> 1), rnd);
+  function fillBand(lo, hi, rnd) {
+    const rects = [];
+    let x, y;
+    for (y = 0; y < MH; y++) for (x = lo; x < hi; x++) { if (tiles[idx(x, y)] !== TT.FREE || claimed[idx(x, y)]) continue;
+      let w = 0; while (x + w < hi && tiles[idx(x + w, y)] === TT.FREE && !claimed[idx(x + w, y)] && w < 110) w++;
+      let h = 1; for (; y + h < MH && h < 20; h++) { let ok = true; for (let a = 0; a < w; a++) if (tiles[idx(x + a, y + h)] !== TT.FREE || claimed[idx(x + a, y + h)]) { ok = false; break; } if (!ok) break; }
+      for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) claimed[idx(x + a, y + b)] = 1;
+      rects.push({ x0: x, y0: y, x1: x + w - 1, y1: y + h - 1 }); }
+    for (const r of rects) genCell(r, dist((r.x0 + r.x1) >> 1, (r.y0 + r.y1) >> 1), rnd);
+  }
+  fillBand(SHIFT, MW, rnd);
+  if (SHIFT > 0) {
+    const westRnd = mulberry(1985);
+    prepareBand(0, SHIFT, WEST_MEDIANS, westRnd);
+    fillBand(0, SHIFT, westRnd);
+  }
   for (let k = 0; k < tiles.length; k++) if (tiles[k] === TT.FREE) tiles[k] = TT.GRASS;
   for (const L of LM) if (!LOC[L.id]) console.warn('landmark not placed', L.id);
   for (let k = trees.length - 1; k >= 0; k--) { const t = tileAt(Math.floor(trees[k].x / T), Math.floor(trees[k].y / T)); if (t === TT.WATER || t === TT.ROAD || t === TT.BRIDGE || t === TT.WHARF || t === TT.BLD || t === TT.TRACK) trees.splice(k, 1); }
@@ -870,12 +917,12 @@ function generate() {
     if (!solidAt(c - 1, r - 1) && !isRoad(c - 1, r - 1)) lamps.push({ x: (c - .3) * T, y: (r - .3) * T }); if (!solidAt(c + 2, r + 2) && !isRoad(c + 2, r + 2)) lamps.push({ x: (c + 2.3) * T, y: (r + 2.3) * T }); }
   buildings.forEach((b, n) => { for (let cy = b.y >> 3; cy <= (b.y + b.h) >> 3; cy++) for (let cx = b.x >> 3; cx <= (b.x + b.w) >> 3; cx++) { const k = cy * BIW + cx; if (!bIndex.has(k)) bIndex.set(k, []); bIndex.get(k).push(n); } });
   // ferry landings + extra named points
-  LOC.ferryE = { x: 182 * T, y: 130.4 * T, cx: 182 * T, cy: 130.4 * T };
-  LOC.ferryW = { x: 182 * T, y: (bsA[181] + .6) * T, cx: 182 * T, cy: (bsA[181] + .6) * T };
-  LOC.marina = { x: 145 * T, y: 9.3 * T, cx: 145.5 * T, cy: 10.5 * T };
-  LOC.wharf = { x: 70.5 * T, y: 138.4 * T, cx: 70.5 * T, cy: 138.4 * T };
-  LOC.fair = { x: 134.5 * T, y: 129.5 * T, cx: 134.5 * T, cy: 128.5 * T };
-  if (!LOC.camp) LOC.camp = { x: 24.5 * T, y: 178 * T, cx: 24.5 * T, cy: 173.5 * T };
+  LOC.ferryE = { x: (182 + SHIFT) * T, y: 130.4 * T, cx: (182 + SHIFT) * T, cy: 130.4 * T };
+  LOC.ferryW = { x: (182 + SHIFT) * T, y: (bsA[181 + SHIFT] + .6) * T, cx: (182 + SHIFT) * T, cy: (bsA[181 + SHIFT] + .6) * T };
+  LOC.marina = { x: (145 + SHIFT) * T, y: 9.3 * T, cx: (145.5 + SHIFT) * T, cy: 10.5 * T };
+  LOC.wharf = { x: (70.5 + SHIFT) * T, y: 138.4 * T, cx: (70.5 + SHIFT) * T, cy: 138.4 * T };
+  LOC.fair = { x: (134.5 + SHIFT) * T, y: 129.5 * T, cx: (134.5 + SHIFT) * T, cy: 128.5 * T };
+  if (!LOC.camp) LOC.camp = { x: (24.5 + SHIFT) * T, y: 178 * T, cx: (24.5 + SHIFT) * T, cy: 173.5 * T };
   bridge84 = planBridge84();
 }
 
