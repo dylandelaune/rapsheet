@@ -8,9 +8,9 @@
 (function () {
 'use strict';
 const G = window.G = window.G || {};
-const T = 32, MW = 368, MH = 190;
+const T = 32, MW = 416, MH = 190;
 const SHIFT = MW - 368;
-const WEST_MEDIANS = [];
+const WEST_MEDIANS = SHIFT === 48 ? [['V', 22, 25, 22, 77, 'grove']] : [];
 const CITY = 'New Crescent';
 const TT = {WATER:0,ROAD:1,WALK:2,BLD:3,GRASS:4,PLAZA:5,TOMB:6,BRIDGE:7,WHARF:8,SWAMP:9,DIRT:10,TRACK:11,LOT:12,LEVEE:13,SAND:14,POND:15,FREE:255};
 const tiles = new Uint8Array(MW * MH).fill(TT.FREE);
@@ -197,6 +197,12 @@ const NAMES = {
 const DN = ['']; for (let k = 1; k <= 27; k++) DN.push(NAMES['d' + k]);
 /* district ids are stable (the engine keys on 16 = bayou, 22 = the square, 26/27 = water) */
 const DZ = {quarter:1,cbd:2,uptown:3,irish:4,treme:5,marigny:6,bywater:7,midcity:8,lake:9,metairie:10,carrollton:11,gentilly:12,central:13,east:13,algiers:14,gretna:15,swamp:16,warehouse:17,fair:18,citypark:19,audubon:20,dome:21,square:22,cemetery:23,race:24,beach:25,river:26,lakew:27,lakeshore:9,wharf:4,market:1,industrial:7,camp:16,pelican:8,circle:2,cathedral:1,tambourpark:5,marina:9};
+if (SHIFT === 48) {
+  DZ.oldmetairie = 28;
+  DZ.westwego = 29;
+  DN[28] = 'Old Beau Pré';
+  DN[29] = 'Belle Rive Landing';
+}
 
 /* ---------------- streets ----------------
    Every street is a 2-tile-wide run on a lattice line. H(key, y, xFrom, xTo) / V(key, x, yFrom, yTo): from/to are the
@@ -257,6 +263,28 @@ for (const s of ST) {
   else { s.a += SHIFT; s.b += SHIFT; }
 }
 // Append western roads here in physical tile coordinates before building the lattice.
+if (SHIFT === 48) {
+  for (const [key, y, start] of [['broad',40,4], ['robertson',62,4], ['shell',172,SHIFT]]) {
+    const s = ST.find(s => s.ax === 'H' && s.k === key && s.p === y && s.a === SHIFT + 6);
+    if (!s) throw new Error('Missing western approach ' + key);
+    s.cityStart84 = s.a;
+    s.a = start;
+  }
+  V('', 4, 20, 78, { n: 'Briar Drive' });
+  V('', 20, 20, 78, { n: 'North Oaks Blvd', ow: 1 });
+  V('', 26, 20, 78, { n: 'North Oaks Blvd', ow: 3 });
+  V('', 42, 20, 78, { n: 'Garden Lane' });
+  H('', 20, 4, 42, { n: 'Country Club Rd' });
+  H('', 78, 4, 42, { n: 'Ridge Road' });
+  V('', 4, 156, 184, { n: 'Cypress Row' });
+  V('', 16, 156, 184, { n: 'Salette Ave' });
+  V('', 30, 164, 184, { n: 'Barataria St' });
+  V('', 42, 172, 184, { n: 'Reed Street' });
+  H('', 156, 4, 16, { n: 'Packing Row' });
+  H('', 164, 4, 30, { n: 'Icehouse St' });
+  H('', 172, 4, 46, { n: 'Landing Rd' });
+  H('', 184, 4, 42, { n: 'Marsh Road' });
+}
 (function lattice() { const xs = new Set(), ys = new Set(); for (const s of ST) (s.ax === 'V' ? xs : ys).add(s.p);
   [...xs].sort((a, b) => a - b).forEach((c, k) => { VX.push(c); vIdx[c] = k; vIdx[c + 1] = k; });
   [...ys].sort((a, b) => a - b).forEach((r, k) => { HY.push(r); hIdx[r] = k; hIdx[r + 1] = k; }); })();
@@ -327,6 +355,10 @@ const BIW = 64;
 /* which district a tile belongs to */
 function dist(x, y) {
   if (inRiver(x, y)) return 'river';
+  if (SHIFT === 48 && x >= 0 && x < SHIFT) {
+    if (westBank(x, y)) return x >= 4 && x <= 43 && y >= 156 && y <= 185 ? 'westwego' : 'swamp';
+    return y < 20 ? 'lake' : y < 80 ? 'oldmetairie' : 'carrollton';
+  }
   const wb = westBank(x, y);
   // Add western district rules here before enabling the wider map.
   x -= SHIFT;
@@ -783,7 +815,7 @@ function generate() {
   for (y = 0; y < MH; y++) for (x = 0; x < MW; x++) { if (inRiver(x, y)) { tiles[idx(x, y)] = TT.WATER; zone[idx(x, y)] = DZ.river; } else if (inLake(x, y)) { tiles[idx(x, y)] = TT.WATER; zone[idx(x, y)] = DZ.lakew; } }
   // streets
   ST.forEach((s, n) => { const kind = s.bridge ? TT.BRIDGE : s.dirt ? TT.DIRT : TT.ROAD;
-    for (let t = s.a; t <= s.b; t++) for (let w = 0; w < 2; w++) { const tx = s.ax === 'H' ? t : s.p + w, ty = s.ax === 'H' ? s.p + w : t; if (!inb(tx, ty)) continue; const i = idx(tx, ty);
+    for (let t = s.cityStart84 ?? s.a; t <= s.b; t++) for (let w = 0; w < 2; w++) { const tx = s.ax === 'H' ? t : s.p + w, ty = s.ax === 'H' ? s.p + w : t; if (!inb(tx, ty)) continue; const i = idx(tx, ty);
       if (tiles[i] === TT.WATER && !s.bridge) continue; if (tiles[i] === TT.FREE || tiles[i] === TT.WATER) tiles[i] = kind;
       if (s.ax === 'H') sH[i] = n + 1; else sV[i] = n + 1; if (s.ow != null) { ow[i] = s.ow + 1; owl[i] = s.ow + 1; } } });
   for (let i = 0; i < ow.length; i++) if (sH[i] && sV[i]) ow[i] = 0;
@@ -905,8 +937,28 @@ function generate() {
   }
   fillBand(SHIFT, MW, rnd);
   if (SHIFT > 0) {
+    ST.forEach((s, n) => {
+      if (s.cityStart84 == null) return;
+      for (let tx = s.a; tx < s.cityStart84; tx++) for (let ty = s.p; ty <= s.p + 1; ty++) {
+        const i = idx(tx, ty), t = tiles[i];
+        if (sV[i] && t === TT.ROAD) ow[i] = 0;
+        else if (t === TT.FREE || t === TT.WALK || t === TT.GRASS || t === TT.SWAMP)
+          tiles[i] = s.dirt ? TT.DIRT : TT.ROAD;
+        else throw new Error('Blocked western approach ' + s.k + ' at ' + tx + ',' + ty);
+        sH[i] = n + 1;
+      }
+    });
+    edgeMemo.clear();
+    for (let k = trees.length - 1; k >= 0; k--) {
+      const tx = Math.floor(trees[k].x / T), ty = Math.floor(trees[k].y / T);
+      if (tx >= SHIFT && tx < SHIFT + 6 && (ty === 172 || ty === 173)) trees.splice(k, 1);
+    }
     const westRnd = mulberry(1985);
     prepareBand(0, SHIFT, WEST_MEDIANS, westRnd);
+    for (let j = 23; j < 77; j += 3) {
+      if (tileAt(23, j) !== TT.GRASS || tileAt(25, j) !== TT.GRASS) continue;
+      for (const tx of [23, 25]) tree(tx * T, (j + .5) * T, 36 + westRnd() * 7, 0);
+    }
     fillBand(0, SHIFT, westRnd);
   }
   for (let k = 0; k < tiles.length; k++) if (tiles[k] === TT.FREE) tiles[k] = TT.GRASS;
@@ -949,8 +1001,65 @@ function placeLM(L, r, R, rnd) {
 }
 const inR = (p, r) => p[0] >= r.x0 && p[0] <= r.x1 && p[1] >= r.y0 && p[1] <= r.y1;
 
+function westCell84(r, R, type, rnd) {
+  const W = R.x1 - R.x0 + 1, H = R.y1 - R.y0 + 1;
+  function put(x, y, w, h, kind, pal, side, sign = '') {
+    if (x < R.x0 || y < R.y0 || x + w - 1 > R.x1 || y + h - 1 > R.y1 || !freeRect(x, y, w, h)) return;
+    addB(x, y, w, h, kind, pick(rnd, pal), pick(rnd, PAL.roof), rnd, { side, sign });
+  }
+  function oak(x, y, rad) {
+    if (tileAt(Math.floor(x), Math.floor(y)) === TT.FREE) tree(x * T, y * T, rad, 0);
+  }
+  if (type === 'oldmetairie' && W === 12 && H >= 12) {
+    const facing = r.x0 < 20 ? 'E' : 'W';
+    const outer = r.x0 === 6 && r.y0 === 64 ? -1 : facing === 'E' ? 0 : 1;
+    for (const side of ['W', 'E']) {
+      const left = side === 'W', curb = left ? R.x0 + .55 : R.x1 + .45;
+      for (let j = 0; j < 2; j++) {
+        const lo = R.y0 + Math.floor(j * H / 2), hi = R.y0 + Math.floor((j + 1) * H / 2);
+        const manor = side === facing || j === outer;
+        const back = rnd() < .3 ? 3 : 2;
+        const bx = left ? R.x0 + back : R.x1 - 1 - back;
+        put(bx, Math.floor((lo + hi) / 2) - 1, 2, 2, manor ? 'mansion' : 'ranch', manor ? PAL.mansion : PAL.ranch, side);
+        oak(curb, lo + .9, 34 + rnd() * 7);
+        if (hi - lo >= 8) oak(curb, hi - 1.8, 32 + rnd() * 6);
+      }
+    }
+  } else if (type === 'oldmetairie' && r.x0 === 44 && r.y0 === 42) {
+    put(R.x0, R.y0, 2, 2, 'store', PAL.store, 'N', 'BEAU PRÉ FLORIST');
+    put(R.x0, R.y1 - 1, 2, 2, 'store', PAL.store, 'S', 'RIDGE BAKERY');
+  } else if (type === 'westwego' && r.x0 === 6 && r.y0 === 158) {
+    put(R.x0, R.y0, 4, 3, 'shed', PAL.shed, 'N', 'SALETTE PACKING');
+    put(R.x1 - 1, R.y0, 2, 3, 'shed', PAL.shed, 'N', 'ICE & FUEL');
+    fillFree(R, TT.LOT);
+  } else if (type === 'westwego' && r.x0 === 18 && r.y0 === 166) {
+    const signs = ['FRESH SHRIMP', 'CRABS & OYSTERS', 'BAIT & TACKLE'];
+    signs.forEach((sign, i) => put(R.x0 + 1 + 3 * i, R.y0, 2, 2, 'store', PAL.store, 'S', sign));
+    fillFree(R, TT.LOT);
+  } else if (type === 'westwego' && r.y1 === 171 && W >= 4 && H >= 4) {
+    put(R.x0, R.y1 - 1, 2, 2, 'store', PAL.store, 'S', r.x0 === 6 ? 'NET & TWINE' : 'LANDING GROCERY');
+    if (W >= 7) put(R.x1 - 2, R.y1 - 1, 3, 2, 'shed', PAL.shed, 'S', 'MARINE REPAIR');
+    fillFree(R, TT.LOT);
+  } else if (type === 'westwego' && r.y0 === 174 && W >= 8 && H >= 6) {
+    for (const side of ['N', 'S']) {
+      const by = side === 'N' ? R.y0 : R.y1 - 1;
+      for (let a = 0; a < W; a += 2) {
+        const ranch = a === (side === 'N' ? 2 : W - 4);
+        put(R.x0 + a, by, ranch ? 2 : 1, 2, ranch ? 'ranch' : 'shotgun', ranch ? PAL.ranch : PAL.shot, side);
+      }
+    }
+    for (let a = 1; a < W; a += 3) oak(R.x0 + a + .3, R.y0 + H / 2, 22 + rnd() * 7);
+  } else {
+    for (let y = R.y0; y <= R.y1; y += 4) for (let x = R.x0; x <= R.x1; x += 4) {
+      if (rnd() >= .76) continue;
+      const dx = Math.min(4, R.x1 - x + 1) - .8, dy = Math.min(4, R.y1 - y + 1) - .8;
+      oak(x + .4 + rnd() * dx, y + .4 + rnd() * dy, 24 + rnd() * 12);
+    }
+  }
+  fillFree(r, TT.GRASS);
+}
 function genCell(r, type, rnd) {
-  const z = DZ[type]; if (z) setZone(r, z);
+  const z = DZ[type]; if (z && r.x0 >= SHIFT) setZone(r, z);
   let x, y;
   const w0 = r.x1 - r.x0 + 1, h0 = r.y1 - r.y0 + 1;
   const noWalk = type === 'swamp' || type === 'camp' || type === 'marina' || type === 'circle' || type === 'wharf';
@@ -963,6 +1072,8 @@ function genCell(r, type, rnd) {
   if (!noWalk) kerb();
   const R = { x0: r.x0 + 1, y0: r.y0 + 1, x1: r.x1 - 1, y1: r.y1 - 1 }, W = R.x1 - R.x0 + 1, H = R.y1 - R.y0 + 1;
   for (const L of LM) if (!LOC[L.id] && inR(L.xy || L.at, r)) placeLM(L, r, R, rnd);
+  if (SHIFT === 48 && r.x1 < SHIFT && ['oldmetairie','westwego','lake','carrollton'].includes(type))
+    return westCell84(r, R, type, rnd);
   const dn = dens(R);
   const rowLots = (minW, maxW, dN, dS, fn) => { // two rows of lots facing the N and S streets
     for (const side of ['N', 'S']) { const depth = side === 'N' ? dN : dS; if (depth < 1) continue;
@@ -1128,7 +1239,7 @@ function genCell(r, type, rnd) {
       for (y = r.y0; y <= r.y1; y++) for (x = r.x0; x <= r.x1; x++) if (tiles[idx(x, y)] === TT.FREE) tiles[idx(x, y)] = x < 36 + SHIFT ? TT.LEVEE : TT.WHARF;
       break; }
     case 'market': { // the Quarter riverfront: brewery, cafe, the long market sheds, the river walk
-      for (const [bx, bw, kind, sign, c] of [[190, 5, 'civic', NAMES.brewery, '#b0a79a'], [199, 4, 'store', '', '#c96f5a'], [208, 4, 'store', '', '#7fa88c'], [241, 6, 'shed', NAMES.market, '#d9c9a0'], [248, 6, 'shed', NAMES.market, '#d9c9a0'], [255, 6, 'shed', NAMES.market2, '#d9c9a0']]) if (bx >= r.x0 && bx + bw - 1 <= r.x1 && freeRect(bx, r.y0 + 1, bw, 2)) addB(bx, r.y0 + 1, bw, 2, kind, c, pick(rnd, PAL.roof), rnd, { side: 'N', sign: (sign || signFor('quarter', rnd)).toUpperCase() });
+      for (const [bx, bw, kind, sign, c] of [[190 + SHIFT, 5, 'civic', NAMES.brewery, '#b0a79a'], [199 + SHIFT, 4, 'store', '', '#c96f5a'], [208 + SHIFT, 4, 'store', '', '#7fa88c'], [241 + SHIFT, 6, 'shed', NAMES.market, '#d9c9a0'], [248 + SHIFT, 6, 'shed', NAMES.market, '#d9c9a0'], [255 + SHIFT, 6, 'shed', NAMES.market2, '#d9c9a0']]) if (bx >= r.x0 && bx + bw - 1 <= r.x1 && freeRect(bx, r.y0 + 1, bw, 2)) addB(bx, r.y0 + 1, bw, 2, kind, c, pick(rnd, PAL.roof), rnd, { side: 'N', sign: (sign || signFor('quarter', rnd)).toUpperCase() });
       for (x = r.x0; x <= r.x1; x += 5) if (tileAt(x, r.y1) === TT.FREE) tree((x + .5) * T, (r.y1 + .5) * T, 16, 2);
       fillFree(r, TT.PLAZA); break; }
     case 'citypark': case 'audubon': case 'tambourpark': {
@@ -1274,6 +1385,10 @@ if (SHIFT) {
 const CREDIT = 'Street layout derived from OpenStreetMap data \u00a9 OpenStreetMap contributors';
 
 /* ---------- chunk rendering ---------- */
+if (SHIFT === 48) {
+  if (MAPLABELS[0][0] === 184) for (const p of MAPLABELS) p[0] += SHIFT;
+  MAPLABELS.push([24, 51, DN[28]], [24, 169, DN[29]]);
+}
 const CS = 384, CSC = 2;               // world px per chunk, render scale
 const chunkCache = new Map(); let chunkTick = 0;
 const GROUND = { 0:'#1d5a6e', 1:'#3b3d44', 2:'#a8a69c', 3:'#55504a', 4:'#5f8f4e', 5:'#b9ad96', 6:'#7f9a66', 7:'#4b4f58', 8:'#8f7655', 9:'#4c6b45', 10:'#8b7350', 11:'#5f8f4e', 12:'#4a4c52', 13:'#6f9a55', 14:'#d9c9a0', 15:'#3f7f8a' };
