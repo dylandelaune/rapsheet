@@ -1113,7 +1113,7 @@ function genCell(r, type, rnd) {
         const corner = lx === R.x0 || lx === R.x1;
         if (corner && rnd() < .35 && freeRect(lx, by, 1, Math.min(2, h))) { addB(lx, side === 'N' ? by : by + h - Math.min(2, h), 1, Math.min(2, h), 'store', pick(rnd, PAL.store), pick(rnd, PAL.roof), rnd, { side, sign: signFor(type, rnd) }); return; }
         if (rnd() < bigP && lx + 1 <= R.x1 && freeRect(lx, by, 2, h)) { addB(lx, by, 2, h, rnd() < .5 ? 'shed' : 'store', pick(rnd, PAL.shed), pick(rnd, PAL.roof), rnd, { side }); return; }
-        if (freeRect(lx, by, w, h)) addB(lx, by, w, h, 'shotgun', pick(rnd, PAL.shot), pick(rnd, PAL.roof), rnd, lx === 216 && by === 153 && w === 1 && h === 2 && side === 'S' ? { side, momHouse84: true, sign: "MAMA'S HOUSE" } : { side });
+        if (freeRect(lx, by, w, h)) addB(lx, by, w, h, 'shotgun', pick(rnd, PAL.shot), pick(rnd, PAL.roof), rnd, lx === 216 + SHIFT && by === 153 && w === 1 && h === 2 && side === 'S' ? { side, momHouse84: true, sign: "MAMA'S HOUSE" } : { side });
       });
       pairChurchLots84(first84, type);
       if (rnd() < .6) tree((R.x0 + rnd() * W) * T, (r.y0 + .5) * T, 22 + rnd() * 10, 0);
@@ -1253,10 +1253,10 @@ function streetAt(px, py) { const tx = Math.floor(px / T), ty = Math.floor(py / 
 const node = (x, y) => ({ x: (x + 1) * T, y: (y + 1) * T });
 const ij = (x, y) => [vIdx[x], hIdx[y]];
 /* named points and scripted drives used by the story (lattice nodes, so they follow the streets) */
-const NODE = { lake: node(129, 20), dome: node(129, 70) };
+const NODE = { lake: node(129 + SHIFT, 20), dome: node(129 + SHIFT, 70) };
 const ROUTES = {
-  bakery: [[261,113],[254,113],[247,113],[240,113],[240,106],[247,106],[254,106],[261,106],[261,113],[254,113],[247,113],[240,113],[233,113],[233,106],[240,106],[247,106],[254,106],[261,106],[268,106],[268,113],[261,113]].map(p => ij(p[0], p[1])),
-  armored: [[129,70],[138,70],[138,78],[138,85],[160,85],[160,92],[169,92],[169,85],[169,78],[160,78],[160,85],[169,85]].map(p => ij(p[0], p[1]))
+  bakery: [[261,113],[254,113],[247,113],[240,113],[240,106],[247,106],[254,106],[261,106],[261,113],[254,113],[247,113],[240,113],[233,113],[233,106],[240,106],[247,106],[254,106],[261,106],[268,106],[268,113],[261,113]].map(p => ij(p[0] + SHIFT, p[1])),
+  armored: [[129,70],[138,70],[138,78],[138,85],[160,85],[160,92],[169,92],[169,85],[169,78],[160,78],[160,85],[169,85]].map(p => ij(p[0] + SHIFT, p[1]))
 };
 const SPOTS = {
   attract: { x: 222 * T, y: 100.5 * T },
@@ -1265,6 +1265,12 @@ const SPOTS = {
 };
 /* labels for the pause-menu map: [tile x, tile y, text, colour] */
 const MAPLABELS = [[184, 4, NAMES.lake.toUpperCase(), '#9fd8ea'], [226, 139, NAMES.river.toUpperCase(), '#e0cfa0'], [228, 97, DN[1]], [150, 92, DN[2]], [70, 111, DN[3]], [70, 126, DN[4]], [240, 56, DN[5]], [286, 90, DN[6]], [334, 96, DN[7]], [70, 36, DN[8]], [236, 26, DN[19], '#b8f0a8'], [60, 16, DN[9]], [232, 166, DN[14]], [108, 177, DN[15]], [30, 186, DN[16], '#b8f0a8'], [140, 139, DN[18], '#ff9ad0'], [330, 34, DN[12]], [20, 100, DN[20], '#b8f0a8'], [66, 88, DN[13]], [139, 63, 'Pelican Dome', '#ffe9a8'], [287, 36, DN[24], '#ffe9a8'], [146, 126, DN[17]]];
+if (SHIFT) {
+  SPOTS.attract.x += SHIFT * T;
+  for (const p of SPOTS.vendors) p[0] += SHIFT;
+  for (const p of SPOTS.buskers) p[0] += SHIFT;
+  for (const p of MAPLABELS) p[0] += SHIFT;
+}
 const CREDIT = 'Street layout derived from OpenStreetMap data \u00a9 OpenStreetMap contributors';
 
 /* ---------- chunk rendering ---------- */
@@ -1455,7 +1461,7 @@ function buildMinimap() {
   return cv;
 }
 
-G.W = { renderGround, PAL, idx, edgeOK, goodEdge, T, MW, MH, VX, HY, TT, tiles, zone, vIdx, hIdx, rc, inRiver, westBank, tileAt, riverCell, isQuay, solidAt, solidPx, isRoad, roadLike, solidT, LOC, LM, buildings, trees, lamps, decor, lots, DN, DZ, generate, laneDir, laneCoord, districtAt, getChunk, CS, CSC, buildMinimap, mulberry, shade, rr, WPX: MW * T, HPX: MH * T,
+G.W = { renderGround, PAL, idx, edgeOK, goodEdge, T, MW, MH, VX, HY, TT, tiles, zone, vIdx, hIdx, rc, inRiver, westBank, tileAt, riverCell, isQuay, solidAt, solidPx, isRoad, roadLike, solidT, LOC, LM, buildings, trees, lamps, decor, lots, DN, DZ, generate, laneDir, laneCoord, districtAt, getChunk, CS, CSC, buildMinimap, mulberry, shade, rr, WPX: MW * T, HPX: MH * T, SHIFT,
   get BEACH84() { return beach84; },
   CITY, NAMES, ST, streetAt, NODE, ROUTES, SPOTS, MAPLABELS, CREDIT, RAIL, ELEV, BRX, get BRIDGE84(){return bridge84;}, ij, dist, dens, bnA, bsA };
 })();
