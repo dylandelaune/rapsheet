@@ -7947,7 +7947,7 @@ G.init3D = function (canvas) {
     mesh.name = 'TireMarks84';
     mesh.frustumCulled = false;
     mesh.visible = false;
-    mesh.renderOrder = -1;
+    mesh.renderOrder = 1;
     scene.add(mesh);
     let session = null, written = 0;
 

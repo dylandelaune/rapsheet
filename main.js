@@ -183,7 +183,7 @@ G.onPlayerCrash = function (o, imp) { const m = M.cur; if (!m || !m.step) return
   if (s.sick && imp > 105) { m.sick++; G.toast(U.pick(['Ti-Boy: "Mais, easy!"', 'Ti-Boy: "I\'m gonna be sick, me."', 'Ti-Boy: "Poo-yi. Slow down, cher."'])); }
   if (o && s.t === 'ram' && o === m.v[s.v]) G.damageVehicle(o, imp * .13);
   if (o && s.t === 'tail' && o === m.v[s.v]) m.st.sus = 1.01; };
-G.onWasted = function () { downed('LAID OUT', 'hospital', 'You got laid out.'); };
+G.onWasted = function () { if (G.downing) return; downed('LAID OUT', 'hospital', 'You got laid out.'); };
 G.onBusted = function () { if (G.downing) return; downed('PINCHED', 'police', 'You got pinched.'); };
 function downed(title, where, reason) {
   if (G.downing) return; G.downing = true; G.clearStreetcar84(); const hadM = M.cur && !M.cur.pending;
@@ -191,7 +191,7 @@ function downed(title, where, reason) {
   if (hadM) { const def = M.cur.def; cleanupMission(false); M.retry = def; }
   P.dead = true; UI.banner(title, hadM ? (/^job blown/i.test(reason || '') ? reason : 'Job blown. ' + reason) : (where === 'police' ? 'Bail came out of your pocket.' : 'Providence General patched you up. It was not free.'), true, 3000);
   setTimeout(() => UI.fade(true), 1500);
-  setTimeout(() => { const L = W.LOC[where]; P.x = L.x; P.y = L.y; P.hp = 100; P.dead = false; P.inv = 3; G.setHeat(0); clearCops(); const fee = Math.max(50, Math.round(S.money * .12)); S.money -= fee; if (where === 'police') { S.wpn.pistol = S.wpn.shotgun = S.wpn.smg = 0; S.cur = 'fist'; } S.time = (S.time + 3) % 24; G.cam.x = P.x; G.cam.y = P.y; UI.fade(false); G.downing = false; if (M.retry) setTimeout(promptRetry, 900); }, 2600);
+  setTimeout(() => { const L = W.LOC[where]; P.x = L.x; P.y = L.y; P.hp = 100; P.dead = false; P.inv = 3; G.setHeat(0); clearCops(); const fee = Math.min(S.money, Math.max(50, Math.round(S.money * .12))); S.money -= fee; if (where === 'police') { S.wpn.pistol = S.wpn.shotgun = S.wpn.smg = 0; S.cur = 'fist'; } S.time = (S.time + 3) % 24; G.cam.x = P.x; G.cam.y = P.y; UI.fade(false); G.downing = false; if (M.retry) setTimeout(promptRetry, 900); }, 2600);
 }
 
 /* ---------------- services & world extras ---------------- */

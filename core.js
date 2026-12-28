@@ -1348,17 +1348,18 @@ function rampZones84() {
   return G._rampZones84 = zones;
 }
 function stepStunt84(v, dt, mine) {
+  if (v._stuntCD84 > 0) v._stuntCD84 -= dt;
   if (v.z > 0 || v.vz) {
     v.vz -= 360 * dt;
     v.z += v.vz * dt;
     if (v.z <= 0) {
-      v.z = 0; v.vz = 0; v._airborne84 = false;
+      v.z = 0; v.vz = 0; v._airborne84 = false; v._stuntCD84 = .5;
       if (mine) { G.cam.shake = Math.max(G.cam.shake || 0, 2.2); }
       spark(v.x, v.y, 2);
     }
     return;
   }
-  if (v._airborne84 || v.type === 'streetcar' || v.type === 'float' || v.ai === 'rail' || v.dead) return;
+  if (v._airborne84 || v._stuntCD84 > 0 || v.type === 'streetcar' || v.type === 'float' || v.ai === 'rail' || v.dead) return;
   const speed = Math.hypot(v.vx, v.vy);
   if (speed < 110 || !(mine || v.driver)) return;
   for (const rz of rampZones84()) {
