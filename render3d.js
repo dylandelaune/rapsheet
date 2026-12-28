@@ -7996,7 +7996,7 @@ function skylineData() { // true positions of the landmarks for Astra's far silh
   for (const b of W.buildings) { if (b.kind === 'tower') towers.push({ x: (b.x + b.w / 2) * T, z: (b.y + b.h / 2) * T, w: b.w * T - 4, d: b.h * T - 4, h: bHeight(b).h }); else if (b.kind === 'dome') dome = { x: b.cx, z: b.cy, r: b.r }; else if (b.kind === 'cathedral') cathedral = { x: (b.x + b.w / 2) * T, z: (b.y + b.h / 2) * T, h: bHeight(b).h }; }
   for (const d of W.decor) if (d.k === 'wheel') wheel = { x: d.x, z: d.y, r: 95 };
   let y0 = 1e9, y1 = -1e9; for (let ty = 0; ty < W.MH; ty++) if (W.tileAt(W.BRX, ty) === TT.BRIDGE) { y0 = Math.min(y0, ty); y1 = Math.max(y1, ty); } if (y1 > y0) bridge = { x: (W.BRX + 1) * T, z0: y0 * T, z1: (y1 + 1) * T, deck: 58 };
-  if (W.ELEV) expressway = { x0: W.ELEV.x0 * T, x1: (W.ELEV.x1 + 1) * T, z: (W.ELEV.y0 + W.ELEV.y1 + 1) / 2 * T, y: 46 };
+  if (W.ELEV) expressway = { x0: W.ELEV.x0 * T, x1: (W.ELEV.x1 + 1) * T, z: (W.ELEV.y0 + W.ELEV.y1 + 1) / 2 * T, y: 80 };
   return { towers, dome, cathedral, wheel, bridge, expressway };
 }
 function buildStatics() { // the bridge, the ferries, the sausage carts
@@ -8034,7 +8034,7 @@ function buildStatics() { // the bridge, the ferries, the sausage carts
     const E = W.ELEV, conc = new THREE.MeshLambertMaterial({ color: 0x9a968c });
     const ex0 = E.x0 * T, ex1 = (E.x1 + 1) * T;
     const ez0 = E.y0 * T, ez1 = (E.y1 + 1) * T;
-    const wd = ez1 - ez0, zc = (ez0 + ez1) / 2, hY = 46;
+    const wd = ez1 - ez0, zc = (ez0 + ez1) / 2, hY = 46, hY2 = hY + 34; // hY2: upper deck centerline — real-world double-deck I-10-style clearance between decks
     const mid = W.WPX / 2, pad = 96 * T, len = W.WPX + 2 * pad;
     const boxes = [];
 
@@ -8044,6 +8044,9 @@ function buildStatics() { // the bridge, the ferries, the sausage carts
 
     i10Box(mid, hY, zc, len, 5, wd + 10);
     for (const zz of [ez0 - 5, ez1 + 5]) i10Box(mid, hY + 6, zz, len, 7, 2.5);
+    // Upper deck — visual-only second level (see cheat sheet note: not wired into the driving/collision system this pass)
+    i10Box(mid, hY2, zc, len, 5, wd + 10);
+    for (const zz of [ez0 - 5, ez1 + 5]) i10Box(mid, hY2 + 6, zz, len, 7, 2.5);
 
     // New bents only, aligned to the existing 160-unit grid.
     const first = ex0 + 48, row = zc / T, bld = W.TT?.BLD ?? 3;
@@ -8063,13 +8066,15 @@ function buildStatics() { // the bridge, the ferries, the sausage carts
       if (bx === undefined) continue;
       i10Box(bx, 19, zc, 10, 42, 12);
       i10Box(bx, 41.75, zc, 12, 3.5, wd - 8);
+      i10Box(bx, 59.875, zc, 10, 35.25, 12); // riser continuing the bent up to the upper deck
+      i10Box(bx, hY2 - 5.5, zc, 12, 3.5, wd - 8); // upper-deck cap
     }
 
     const span = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), conc, boxes.length);
     boxes.forEach((m, i) => span.setMatrixAt(i, m));
     g.add(span);
 
-    for (let x = ex0 + 48; x < ex1; x += 160) { const tx = Math.floor(x / T); if (W.isRoad(tx, E.y0) || W.isRoad(tx - 1, E.y0) || W.isRoad(tx + 1, E.y0)) continue; const cap = new THREE.Mesh(new THREE.BoxGeometry(9, 6, wd + 4), conc); cap.position.set(x, hY - 5.5, zc); g.add(cap); for (const zz of [ez0 + 22, ez1 - 22]) { const col = new THREE.Mesh(new THREE.BoxGeometry(8, hY - 8, 8), conc); col.position.set(x, (hY - 8) / 2, zz); g.add(col); } } }
+    for (let x = ex0 + 48; x < ex1; x += 160) { const tx = Math.floor(x / T); if (W.isRoad(tx, E.y0) || W.isRoad(tx - 1, E.y0) || W.isRoad(tx + 1, E.y0)) continue; const cap = new THREE.Mesh(new THREE.BoxGeometry(9, 6, wd + 4), conc); cap.position.set(x, hY - 5.5, zc); g.add(cap); const capU = new THREE.Mesh(new THREE.BoxGeometry(9, 6, wd + 4), conc); capU.position.set(x, hY2 - 5.5, zc); g.add(capU); for (const zz of [ez0 + 22, ez1 - 22]) { const col = new THREE.Mesh(new THREE.BoxGeometry(8, hY - 8, 8), conc); col.position.set(x, (hY - 8) / 2, zz); g.add(col); const riser = new THREE.Mesh(new THREE.BoxGeometry(8, 34, 8), conc); riser.position.set(x, 60.5, zz); g.add(riser); } } }
   bake(g, b, null); g.traverse(o => o.geometry && o.geometry.dispose());
   if (window.G3M) { try { const L = W.LOC; bake(G3M.ferry(), b, at(L.ferryE.x, -1, L.ferryE.y + 64, PI / 2)); bake(G3M.ferry(), b, at(L.ferryW.x, -1, L.ferryW.y - 64, -PI / 2)); } catch (e) {} }
   for (const m of mats84.values()) m.dispose();
