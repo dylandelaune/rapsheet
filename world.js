@@ -1197,8 +1197,8 @@ function genCell(r, type, rnd) {
       break; }
     case 'swamp': {
       for (y = r.y0; y <= r.y1; y++) for (x = r.x0; x <= r.x1; x++) if (tiles[idx(x, y)] === TT.FREE) { tiles[idx(x, y)] = TT.SWAMP; if (rnd() < .16) tree((x + rnd()) * T, (y + rnd()) * T, 18 + rnd() * 12, 1); }
-      if (!LOC.camp && r.y0 >= 174 && r.x0 <= 21 && r.x1 >= 28) { // the Perque camp, south of the shell road
-        const cx = 24;
+      if (!LOC.camp && r.y0 >= 174 && r.x0 <= 21 + SHIFT && r.x1 >= 28 + SHIFT) { // the Perque camp, south of the shell road
+        const cx = 24 + SHIFT;
         for (y = r.y0; y <= r.y0 + 5; y++) for (x = cx - 3; x <= cx + 3; x++) if (inb(x, y)) tiles[idx(x, y)] = TT.DIRT;
         for (let k = trees.length - 1; k >= 0; k--) { const t = trees[k]; if (t.x > (cx - 4) * T && t.x < (cx + 5) * T && t.y > (r.y0 - 1) * T && t.y < (r.y0 + 7) * T) trees.splice(k, 1); }
         tiles[idx(cx - 3, r.y0 + 4)] = TT.FREE; tiles[idx(cx - 2, r.y0 + 4)] = TT.FREE; addB(cx - 3, r.y0 + 4, 2, 1, 'shack', '#8a6a4a', '#9aa0a0', rnd, { sign: '' });
