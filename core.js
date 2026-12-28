@@ -1282,7 +1282,8 @@ G.unbindProp84 = function (p) {
 
 const breakSpec84 = {
   bin:[3.5,15], sign:[1.4,28], lamp:[2.6,35], hydrant:[3,35],
-  mailbox:[3.5,25], cone:[3,8], crate:[5,22]
+  mailbox:[3.5,25], cone:[3,8], crate:[5,22],
+  bench:[5,28], news:[4.5,22], shelter:[5,40]
 };
 
 function strikeProps84(v,x,y,c0,s0,c,s,speed) {

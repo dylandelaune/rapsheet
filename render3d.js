@@ -2705,7 +2705,8 @@ function addBuilding(get, b, props, near) {
       tri(accent, [8, peak + 8, 2], [16, peak + 12, 0], [8, peak + 15, 2]);
     });
     if (b.expoPlaza) {
-      bake84(props, 150.5 * T, 141 * T, 0, ({ band }) => {
+      const expoWheel84 = G.W.decor.find(d => d.k === 'wheel');
+      if (expoWheel84) bake84(props, expoWheel84.x, expoWheel84.y, 0, ({ band }) => {
         const R = .96 * T;
         band(16, R, .14, .84 * R, .14, 0xe4ad49);
         band(16, .84 * R, .14, 0, .14, [0x1a827f, 0xf5dfac]);
@@ -5770,7 +5771,7 @@ queue(rand(21)*.32,()=>{
              tileAt(floor((xx+a)/T),floor((zz+b)/T))!==1)
             continue;
 
-          if(breakPlace84('curb:'+x+','+z+','+a+','+b,draw===mail?'mailbox':null,
+          if(breakPlace84('curb:'+x+','+z+','+a+','+b,stop?'shelter':type<.47?'news':type<.71?'mailbox':'bench',
                    xx-a*(depth+6),zz-b*(depth+6),
                    a,b,w,depth,draw,0,stop?27:14)) {
             filled.push({row,along,stop});
@@ -7850,6 +7851,9 @@ G.init3D = function (canvas) {
       sign:[[17,1.4,1.4,metal],[15,.7,3,0x185844],[15,.7,3,0x185844],[3,1,1,metal],[2,.7,2,paper],[2,.7,2,paper]],
       bin:[[7,1,6,metal],[7,2,3,0x647c73],[6,2,3,metal],[3,.6,3,paper],[3,.6,2,paper],[2,1,2,brass]],
       mailbox:[[8,3,5,0x235594],[6,2,5,0x3871ac],[5,1,2,metal],[4,.5,3,paper],[3,.5,2,paper],[3,.5,2,paper]],
+      bench:[[13,1.5,6,0xc79a43],[9,1.5,6,0xc79a43],[12,.7,4,0xa74435],[10,.7,4,0xa74435],[10,2,2,0x28635e],[10,2,2,0x28635e]],
+      news:[[6.6,5,5.6,0xb84c39],[6.6,4,5.6,0x386994],[5,.7,4,metal],[3,2.5,2.5,metal],[4.8,.4,3.7,paper],[4,.4,3,paper]],
+      shelter:[[20,2,2,metal],[20,2,2,metal],[14,2,2,metal],[14,.7,9,0x326c67],[14,.7,8,0x508c83],[12,.7,7,0x326c67]],
       hydrant:[[6,4,4,0xac3b2d],[4,2,4,0xcd4738],[2,2,3,metal],[2,2,3,brass],[2,1,1,metal],[2,1,1,metal]]
     };
     mesh.count = 0;
