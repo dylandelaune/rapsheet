@@ -222,7 +222,10 @@
 
     if (r.started) {
       if (r.dialog) duck(0.6);
-      else if (!w.G || w.G.state !== 'dialog') duck(0);
+      // Only clear the duck once the screen itself is unducked ('play'); any overlay
+      // state (dialog, pause, box, menu, card) owns its own duck level and must not have
+      // it stomped by an unrelated bark/voice clip finishing underneath it.
+      else if (!w.G || w.G.state === 'play') duck(0);
     }
 
     if (r.release) safe(r.release)(fade);
