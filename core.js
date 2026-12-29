@@ -158,6 +158,7 @@ function readMove() {
     I.src === 'kb' && (I.keys.ShiftLeft || I.keys.ShiftRight));
 
   document.body.classList.toggle('car', inCar); /* TOUCH: CSS shows the steering zone and HANDBRAKE only in a car */
+  document.body.classList.toggle('sicReady', gumboReady(G.gumbo)); /* TOUCH: CSS shows the SIC button only when Gumbo can be sic'd */
   if (!inCar) { I.gas = false; I.touchHB = false; if (I.src === 'touch') I.brake = false; }
   if (inCar && I.src === 'touch') { I.mx = I.steerV || 0; I.steerDirect = true; } else I.steerDirect = false; /* TOUCH */
 }
@@ -4103,5 +4104,8 @@ function step(dt) {
   // vendors: a po-boy for two dollars
   if (!P.car && !G.streetcarRide84 && P.hp < 100) for (const d of G.vendors) if (Math.hypot(d.x - P.x, d.y - P.y) < 26 && S.money >= 2) { S.money -= 2; P.hp = Math.min(100, P.hp + 40); sfx('pickup'); G.toast('Hot sausage po-boy, $2. Worth every nickel.'); }
 }
+// v2: exposed so ui.js can show/hide a touch "SIC" button without reaching
+// into this IIFE's private scope.
+G.gumboSicReady = function () { return gumboReady(G.gumbo); };
 G.step = step; G.initStreetcar = initStreetcar; G.computeField = computeField; G.pedPick = pedPick;
 })();

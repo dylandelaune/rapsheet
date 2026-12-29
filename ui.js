@@ -1123,6 +1123,7 @@ hold('bGas', () => { if (G.player && G.player.car) { I.src = 'touch'; I.gas = tr
 hold('bAlt', () => { if (G.player && G.player.car) { I.src = 'touch'; I.brake = true; } else { I.swap = true; } }, () => { I.brake = false; });
 hold('bHB', () => { if (G.player && G.player.car) { I.src = 'touch'; I.touchHB = true; } }, () => { I.touchHB = false; }); /* TOUCH: HANDBRAKE (car only) */
 hold('bRadio', () => { I.radio = true; });
+hold('bSic', () => { I.sic = true; }); /* TOUCH: sic Gumbo — same one-shot flag as keyboard "G"; button only shows (body.sicReady, core.js) when Gumbo is actually around and sic-able */
 function releaseTouchPedals() { I.gas = false; I.touchHB = false; if (I.src === 'touch') I.brake = false; $('bGas').classList.remove('dn'); $('bAlt').classList.remove('dn'); $('bHB').classList.remove('dn'); }
 window.addEventListener('blur', releaseTouchPedals);
 document.addEventListener('visibilitychange', () => { if (document.hidden) releaseTouchPedals(); });
