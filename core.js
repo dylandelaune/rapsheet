@@ -839,15 +839,6 @@ function gumboEnemy(p) {
     (p.kind === 'civ' && p.hostile)));
 }
 
-// v2: "sic on anyone" — same basic validity checks as gumboEnemy, but
-// without the goon/cop/hostile requirement, so an ordinary bystander
-// qualifies too. Used only as a fallback when no gumboEnemy is in range.
-function gumboTargetable(p) {
-  return !!(p && p !== P && p !== G.gumbo &&
-    !p.pet && !p.invuln && !p.inCar && !p.gone && p.hp > 0 &&
-    p.st !== 'dead' && p.st !== 'down' && p.st !== 'flee');
-}
-
 function gumboSight(g, p, d) {
   // The shared los() takes no interior samples at distances <= 12.
   if (d <= 12) {
@@ -875,11 +866,7 @@ function stepGumboOrder(dt) {
     return;
   }
   if (!pressed || !gumboReady(g) || g.sicCD > 1e-8) return;
-  // Acquire exactly one visible target, measured from Gumbo. Bad guys/cops/
-  // already-hostile civs (gumboEnemy) always take priority over an ordinary
-  // bystander; only when none of those are in range do we fall back to
-  // "attack nearest person" (gumboTargetable) so the button always does
-  // something when pressed near people at all.
+  // Acquire exactly one visible hostile, measured from Gumbo.
   let best = null, nearest = Infinity;
   for (const p of G.peds) {
     if (!gumboEnemy(p)) continue;
@@ -889,18 +876,6 @@ function stepGumboOrder(dt) {
     }
     best = p;
     nearest = d;
-  }
-  if (!best) {
-    nearest = Infinity;
-    for (const p of G.peds) {
-      if (!gumboTargetable(p)) continue;
-      const d = Math.hypot(p.x - g.x, p.y - g.y);
-      if (d > 220 || d >= nearest || !gumboSight(g, p, d)) {
-        continue;
-      }
-      best = p;
-      nearest = d;
-    }
   }
   // An unsuccessful command costs no cooldown.
   if (!best) return;
@@ -1029,9 +1004,7 @@ function gumboSteer(g, p, dt, attack) {
 function gumboPursue(g, dt) {
   const p = g.sicTarget;
 
-  // v2: gumboTargetable (not gumboEnemy) — an ordinary sic'd bystander must
-  // not get instantly dropped just for not being classified "hostile".
-  if (!gumboReady(g) || !gumboTargetable(p) || !G.peds.includes(p)) {
+  if (!gumboReady(g) || !gumboEnemy(p) || !G.peds.includes(p)) {
     G.cancelGumboSic();
     return false;
   }
@@ -1070,7 +1043,7 @@ function gumboPursue(g, dt) {
   if (g.biteCD <= 1e-8) {
     g.biteCD = 0.75;
     hurtPed(p, 24, p.kind === 'cop', g.x, g.y);
-    if (!gumboTargetable(p)) G.cancelGumboSic();
+    if (!gumboEnemy(p)) G.cancelGumboSic();
   }
 
   return true;
@@ -1471,7 +1444,7 @@ function stepVehicle(v, dt, thr, steer, hb) {
     }
     const mark84 = !pivot && !v.dead && !v.fireT && (mine || v.driver) &&
       v.type !== 'streetcar' && v.type !== 'float' && (hard84 || v.skid);
-    const ink84 = mark84 ? clamp(.45 + speed / 1200 + Math.abs(l) / 380, .5, .88) : 0;
+    const ink84 = mark84 ? clamp(.25 + speed / 1200 + Math.abs(l) / 380, .28, .62) : 0;
     tireStep84(v,tx84,ty84,tc84,ts84,c,s,ink84);
     if (!pivot && !v.dead && (mine || v.driver) &&
       v.type !== 'streetcar' && v.type !== 'float' && v.ai !== 'rail')
@@ -4037,7 +4010,7 @@ function stepPlayer(dt) {
     const di = driveInput(v, dt); stepVehicle(v, dt, di.thr, di.steer, di.hb);
     P.x = v.x; P.y = v.y; P.a = v.a; const spd = Math.hypot(v.vx, v.vy); S.stats.dist += spd * dt;
     try { AudioSys.engine(true, clamp(spd / v.spec.max, 0, 1), true); } catch (e) {}
-    if (v.skid && spd > 60) { v.skT = (v.skT || 0) - dt; if (v.skT <= 0) { v.skT = .28; sfx('skid', { vol: .35 }); } part(v.x - Math.cos(v.a) * 18, v.y - Math.sin(v.a) * 18, 'dust'); }
+    if (v.skid && spd > 60) { v.skT = (v.skT || 0) - dt; if (v.skT <= 0) { v.skT = .28; sfx('skid', { vol: .35 }); } const skx = v.x - Math.cos(v.a) * 18, sky = v.y - Math.sin(v.a) * 18; if (W.tileAt(Math.floor(skx / T), Math.floor(sky / T)) === TT.GRASS) puff(skx, sky, '#7a6a3a', 2); else part(skx, sky, 'dust'); }
     if (I.fire) { if (S.cur !== 'fist' && S.wpn[S.cur] > 0) playerAttack(); else if (P.cd <= 0) { P.cd = .6; sfx('horn'); if (G.onHorn) G.onHorn(); cityHorn(P.x, P.y); } }
   } else {
     const px84 = P.x, py84 = P.y;
