@@ -7081,11 +7081,12 @@ function posePed(g, s) {
     var u = phase * (4 / Math.PI);
     u -= Math.floor(u / 8) * 8;
     var i = Math.floor(u), t = u - i;
+    var te = t * t * (3 - 2 * t);   // smoothstep: eases each keyframe-to-keyframe blend so limbs don't move at a constant rate
 
     function key(col, offset) {
       var j = (i + offset) & 7;
       var v = keys[j][col];
-      return v + (keys[(j + 1) & 7][col] - v) * t;
+      return v + (keys[(j + 1) & 7][col] - v) * te;
     }
 
     lh = key(0, 0); lk = key(1, 0);
@@ -8865,13 +8866,16 @@ window.GPTFAR={car,ped};
   }
 
   function daltonHair(a, hair, hi) {
-    a.loft(hair, 8, [
-      [(x,z) => 121 + 51*x - 10*Math.abs(z) + 4*z, 99, 83, 0],
-      [(x,z) => 149 + 34*x + 3*z, 110, 86, -10, tint(hair,.84)],
-      [(x,z) => 188 + 14*x + 4*z, 105, 84, -11],
-      [(x,z) => 214 + 11*x + 3*z, 86, 72, -12, tint(hair,1.09)],
-      [229, 65, 55, -14, tint(hair,1.12)],
-      [236, 31, 27, -16, tint(hair,1.15)]
+    // Bushy, period-appropriate curly/wavy volume: a bigger silhouette
+    // standing well off the scalp, with more pronounced row-to-row
+    // ripple so it reads as thick, textured hair rather than a cap.
+    a.loft(hair, 10, [
+      [(x,z) => 118 + 58*x - 13*Math.abs(z) + 6*z + 5*Math.sin(z*1.6), 112, 97, 2],
+      [(x,z) => 146 + 40*x + 6*z + 7*Math.sin(z*2.1+1), 130, 105, -12, tint(hair,.82)],
+      [(x,z) => 185 + 20*x + 7*z + 6*Math.sin(z*1.8+2), 128, 104, -16],
+      [(x,z) => 214 + 16*x + 5*z + 4*Math.sin(z*2.4), 110, 94, -19, tint(hair,1.1)],
+      [231, 86, 74, -22, tint(hair,1.13)],
+      [245, 48, 42, -24, tint(hair,1.16)]
     ], false, 3);
 
     if (!hi) return;
@@ -8879,16 +8883,16 @@ window.GPTFAR={car,ped};
     const profile = (z, lift) => {
       const k = z*z / 4096;
       return [
-        [89-48*k, 176-23*k, z],
-        [109-48*k*k+.4*lift, 201-23*k, .99*z-9*(1-k)],
-        [87-45*k, 229-27*k+lift, .97*z+5*(1-k)],
-        [34-20*k, 241-32*k+lift, .80*z+17*(1-k)],
-        [-26, 219-24*k, .72*z+14*(1-k)]
+        [102-52*k, 176-23*k, z],
+        [128-50*k*k+.55*lift, 204-23*k, .99*z-12*(1-k)],
+        [104-48*k, 236-28*k+lift, .97*z+7*(1-k)],
+        [42-22*k, 251-34*k+lift, .80*z+22*(1-k)],
+        [-34, 225-25*k, .72*z+18*(1-k)]
       ];
     };
 
     const crest = [
-      [-64,0],[-49,4],[-37,0],[-24,7],[-10,2],[5,10],[16,4],[29,6],[40,-1],[51,3],[64,0]
+      [-64,0],[-49,8],[-37,0],[-24,12],[-10,3],[5,16],[16,6],[29,10],[40,-2],[51,5],[64,0]
     ];
 
     let left = profile(-64,0);
@@ -8903,12 +8907,15 @@ window.GPTFAR={car,ped};
   }
 
   function daltonStubble(a) {
-    const brown = rgb('62402e');
+    // Full beard and moustache rather than a thin stubble ring: darker
+    // and with more coverage up the jaw and across the upper lip, so
+    // it reads as a beard at a glance instead of five-o'clock shadow.
+    const brown = rgb('4a2f1f');
     const rows = [
-      [[88,0,0],[88,0,23],[54,0,56],[28,0,56]],
-      [[93,10,0],[93,10,27],[52,10,65],[18,10,65]],
-      [[97,24,0],[97,24,29.5],[50,24,71],[12,24,71]],
-      [[97.5,29,0],[98,35,30],[48,54,74],[9,54,74]]
+      [[88,-2,0],[88,-2,25],[52,-2,58],[26,-2,58]],
+      [[94,12,0],[94,12,30],[50,12,68],[15,12,68]],
+      [[98,27,0],[98,27,32],[48,27,74],[9,27,74]],
+      [[99,33,0],[99.5,40,33],[46,58,77],[6,58,77]]
     ];
 
     for (const side of [-1,1]) {
@@ -8921,13 +8928,19 @@ window.GPTFAR={car,ped};
         const lo = rows[i];
         const top = rows[i+1];
         for (let j = 0; j < 3; j++) {
-          patch(.88 + .085*i - .025*j, lo[j], top[j], top[j+1], lo[j+1]);
+          patch(.92 + .08*i - .02*j, lo[j], top[j], top[j+1], lo[j+1]);
         }
       }
 
-      patch(.91, [48,54,74], [35,90,79], [5,90,81], [9,54,74]);
-      patch(1.03, [99.2,51,1], [100,58,2], [99.6,57,16], [99.2,52,17]);
-      patch(1.12, [99.2,52,17], [99.6,57,16], [99.4,55,25], [99.2,54,26]);
+      patch(.95, [46,58,77], [33,94,82], [4,94,84], [6,58,77]);
+      patch(1.05, [99.2,51,1], [100,58,2], [99.6,57,16], [99.2,52,17]);
+      patch(1.15, [99.2,52,17], [99.6,57,16], [99.4,55,25], [99.2,54,26]);
+
+      // Moustache sitting just above the lip line, bridging to the
+      // beard at the corner of the mouth so it reads as one beard.
+      patch(1.08, [104,44,0],[103.6,47,3],[101,45,13],[101.5,42,11]);
+      patch(1.0, [101,45,13],[101.5,42,11],[98,38,24],[97.5,40,26]);
+      patch(.96, [98,38,24],[97.5,40,26],[94,33,32],[93.5,35,34]);
     }
   }
 
@@ -8993,7 +9006,7 @@ window.GPTFAR={car,ped};
       )[hash%(female?4:5)];
 
     const specs=o.glasses&&o.glasses!=='none';
-    const hat=hero?'none':cop?'police':o.hat||'none';
+    const hat=hero?(o.hat||'none'):cop?'police':o.hat||'none';   // COOLER-DALTON: hero can wear a hat (direction B)
 
     const N=low?4:hi?8:6;
     const M=low?4:6;
@@ -9529,7 +9542,36 @@ window.GPTFAR={car,ped};
 
       if(!specs) {
         a.panel(shadow,101,111,18,101,125,21,z);
-        a.panel(ink,102,106,11,102,113,12,z);
+
+        if(hero) {
+          // Eye: white sclera, a distinct iris/pupil, and a browline
+          // separate from the under-brow socket shadow above, so the
+          // eye reads as an organ instead of a flat ink slit. Kept
+          // narrower than a first pass so the face doesn't read as
+          // wide-eyed/startled.
+          const sclera=rgb('ded2bf');
+          const iris=rgb('3c2a18');
+          const pupil=rgb('0c0906');
+
+          a.panel(sclera,102,107.5,9,102,112.5,10,z);
+          a.panel(iris,103,108.3,5.5,103,111.7,6,z);
+          a.tri(pupil,
+            [104,109.2,z+s*1.6],
+            [104,110.8,z+s*1.6],
+            [104,110,z+s*3.2]
+          );
+
+          // Upper eyelid line sits right above the sclera, separating
+          // it crisply from the socket shadow instead of blending in.
+          a.panel(tint(skin,.6),102,112.5,10,101.6,114.5,11.5,z);
+
+          // Eyebrow: a slim arched strip with real clearance above the
+          // eye (instead of sitting right on top of it) and tapering
+          // to a point at the outer corner like a real brow.
+          a.panel(hair,103.2,123,13,102.4,127.5,7,z-s*1);
+        } else {
+          a.panel(ink,102,106,11,102,113,12,z);
+        }
       }
 
       const e=[6,100,s*89];
@@ -9562,39 +9604,63 @@ window.GPTFAR={car,ped};
       [99,118,0],[98,66,-14],[119,69,0]
     );
 
+    if(hero) {
+      // Nostril shading at the base of the nose, either side of the
+      // septum, so the nose reads as a 3D form instead of a flat wedge.
+      for(const s of sides) {
+        a.tri(shadow,
+          [111,72,s*5],
+          [103,69,s*13],
+          [109,66,s*9]
+        );
+      }
+    }
+
     if(!hero) {
       a.panel(tint(skin,.49),98,36,19,99,41,18);
     } else {
-      const lip=rgb('592f25');
-      const enamel=rgb('f6ead6');
-      const smile=[
-        [-28,46,47,48,49],
-        [-20,39,42,45,46],
-        [-11,35,38.5,42.5,45],
-        [0,33,37.5,41.5,44],
-        [11,36,39.5,43.5,46],
-        [20,40,43,46,47],
-        [28,48,49,50,51]
+      // Closed, neutral mouth for the idle pose: a soft lip-line crease
+      // with a subtle upper/lower lip, not an open grin with teeth,
+      // since this is the look seen through almost all of gameplay. A
+      // visible smile can be a separate expression state later, but
+      // the default must read as relaxed rather than performing.
+      const lip=tint(bodySkin,.74);
+      const seam=rgb('3c1f16');
+
+      const row=[
+        [-26,40.2,38.3,36.6],
+        [-16,41.6,39.3,37.6],
+        [-7,42.6,40.1,38.3],
+        [0,43,40.5,38.7],
+        [7,42.6,40.1,38.3],
+        [16,41.6,39.3,37.6],
+        [26,40.2,38.3,36.6]
       ];
       const point=(r,i)=>[
-        97.2+(r[i]-24)/15,
+        109+(r[i]-24)/15,
         r[i],
         r[0]
       ];
-      for(let i=1;i<smile.length;i++) {
-        const l=smile[i-1];
-        const r=smile[i];
-        const inner=i>1&&i<smile.length-1;
-        for(let j=1;j<=3;j++) {
-          const c=inner&&j===2?enamel:lip;
-          a.quad(
-            c,
-            point(l,j),
-            point(l,j+1),
-            point(r,j+1),
-            point(r,j)
-          );
-        }
+      const seamPt=(r)=>[
+        109+(r[2]-24)/15,
+        r[2]+.3,
+        r[0]
+      ];
+
+      for(let i=1;i<row.length;i++) {
+        const l=row[i-1], r=row[i];
+
+        a.quad(lip,
+          point(l,1),seamPt(l),seamPt(r),point(r,1)
+        );
+
+        a.quad(seam,
+          point(l,2),seamPt(l),seamPt(r),point(r,2)
+        );
+
+        a.quad(tint(lip,.86),
+          point(l,2),point(l,3),point(r,3),point(r,2)
+        );
       }
     }
 
@@ -9669,16 +9735,44 @@ window.GPTFAR={car,ped};
       const C=round?rgb('8c887a'):
         o.glasses==='tint'?rgb('79533c'):ink;
 
-      a.panel(ink,110,110,69,110,118,69);
+      const rim=C;
+
+      const lensTint=round?rgb('aee3ef'):
+        o.glasses==='tint'?rgb('2b1f17'):rgb('3a3a3a');
+
+      // Bridge in the frame's own colour, not a fixed ink slab,
+      // so sunglasses and round specs don't share one silhouette.
+
+      a.panel(C,109,113,7,109,117,7);
 
       for(const s of sides) {
-        a.panel(C,
-          111,round?96:90,round?17:26,
-          111,124,round?21:31,
-          s*34
+        const z=s*34;
+
+        // Outer rim sits proud of the lens to read as a frame
+        // edge instead of one undifferentiated flat plane.
+
+        a.panel(rim,
+          112,round?94:88,round?19:28,
+          112,126,round?23:33,
+          z
         );
 
-        a.quad(ink,
+        a.panel(lensTint,
+          111,round?97:91,round?16:25,
+          111,122,round?20:30,
+          z
+        );
+
+        // A bright sliver along the upper-outer edge reads as a
+        // specular highlight, separating lens from frame at a glance.
+
+        a.tri(tint(lensTint,1.8),
+          [111,round?100:93,z+s*(round?9:15)],
+          [111,round?108:101,z+s*(round?5:10)],
+          [111,round?104:97,z+s*(round?13:19)]
+        );
+
+        a.quad(C,
           [110,110,s*65],
           [110,119,s*65],
           [-6,122,s*84],
@@ -11162,7 +11256,7 @@ window.GPTFAR={car,ped};
     var GP = window.GPTPEOPLE; look = look || {};
     if (!GP || inBusk || !M._outfitOf) return OLD.ped(look, q);
     var o = M._outfitOf(look), h = hashOf(look), hero = q === 2, g = new T.Group(), body;
-    o.hero = hero; if (hero) o.shirt = look.shirt; o.lod = q === 0 ? 1 : q === 3 ? 2 : 0; o.female = o.outfit === 'dress' || (!hero && !look.hat && !look.jacket && (h >>> 9) % 5 === 0 && o.outfit === 'shirt');
+    o.hero = hero; if (hero) { o.shirt = look.shirt; o.glasses = look.glasses || 'none'; if (look.hat) { o.hat = look.hat; o.hatColor = look.hatColor; } } o.lod = q === 0 ? 1 : q === 3 ? 2 : 0; o.female = o.outfit === 'dress' || (!hero && !look.hat && !look.jacket && (h >>> 9) % 5 === 0 && o.outfit === 'shirt');   // COOLER-DALTON: pass sunglasses (direction A) / hat (direction B) through to the hero look
     o.height = hero ? 1.8 : o.female ? 1.57 + ((h >>> 4) % 17) / 100 : 1.68 + ((h >>> 4) % 23) / 100; o.build = hero ? 1 : [.9, 1, 1, 1.08, 1.2][(h >>> 13) % 5];
     if (look.pomp || hero) o.hairStyle = 'short';
     var c = hero ? null : castOf(look);

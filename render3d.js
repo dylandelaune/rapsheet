@@ -11,7 +11,7 @@ const vehMesh = new Map(), pedMesh = new Map(), pickMesh = new Map(), carGeo = n
 let playerMesh = null, statics = null, ferris = [], seaTex = null;
 const cam3 = G.cam3 = { yaw: 0, dist: 120, h: 52, px: 0, py: 0, pz: 0, init: false };
 G.camYaw = 0;
-const STOREY = 30;
+const STOREY = 60; // Dylan 2026-12-29: buildings read as ~half scale vs peds/cars; doubled (was 30)
 const M4 = new THREE.Matrix4(), V3 = new THREE.Vector3(), V3b = new THREE.Vector3(), V3c = new THREE.Vector3(), COL = new THREE.Color();
 const hexInt = h => parseInt(String(h).replace('#', ''), 16);
 
@@ -283,7 +283,7 @@ function wallMat(kind, part) {
   wallMats.set(k, toonify(m)); return m;
 }
 function roofMat(kind) { let m = roofMats.get(kind); if (m) return m; let t = null; try { t = window.G3T && G3T.roof(kind); } catch (e) {} m = toonify(new THREE.MeshLambertMaterial({ vertexColors: true, map: t })); roofMats.set(kind, m); return m; }
-const KIND = { townhouse: { st: [2, 3], roof: 'slate' }, shotgun: { st: [1, 1], roof: 'shingle', pitch: 13 }, mansion: { st: [2, 2], roof: 'slate', pitch: 12, hip: 1 }, ranch: { st: [1, 1], roof: 'shingle', pitch: 8, hip: 1, h: 24 }, tower: { st: [5, 13], roof: 'tar' }, civic: { st: [3, 3], roof: 'tar' }, shed: { st: [1, 2], roof: 'tin', pitch: 9 }, shack: { st: [1, 1], roof: 'tin', pitch: 8, h: 22 }, store: { st: [1, 2], roof: 'tar' }, roadhouse: { st: [1, 1], roof: 'tar', h: 34 }, cathedral: { st: [3, 3], roof: 'slate', pitch: 16 }, pavilion: { st: [1, 1], roof: 'tile' } };
+const KIND = { townhouse: { st: [2, 3], roof: 'slate' }, shotgun: { st: [1, 1], roof: 'shingle', pitch: 13 }, mansion: { st: [2, 2], roof: 'slate', pitch: 12, hip: 1 }, ranch: { st: [1, 1], roof: 'shingle', pitch: 8, hip: 1, h: 48 }, tower: { st: [5, 13], roof: 'tar' }, civic: { st: [3, 3], roof: 'tar' }, shed: { st: [1, 2], roof: 'tin', pitch: 9 }, shack: { st: [1, 1], roof: 'tin', pitch: 8, h: 44 }, store: { st: [1, 2], roof: 'tar' }, roadhouse: { st: [1, 1], roof: 'tar', h: 68 }, cathedral: { st: [3, 3], roof: 'slate', pitch: 16 }, pavilion: { st: [1, 1], roof: 'tile' } };
 function bHeight(b) { const K = KIND[b.kind] || KIND.store, r = ((b.seed >>> 3) % 1000) / 1000; let st = K.st[0] + Math.floor(r * (K.st[1] - K.st[0] + 1)); if (b.kind === 'tower') { st = Math.min(K.st[1], Math.max(4, Math.round(st * Math.min(1.3, (b.w * b.h) / 9)))); try { if (typeof towerStoreys === 'function') st = towerStoreys(b.seed >>> 0, b.w * b.h); } catch (e) {} } if (b.lm === 'bank') st = 3; return { st, h: K.h || st * STOREY, K }; }
 G.bHeight = bHeight;
 
@@ -598,7 +598,7 @@ function towerExtras(get,b,x0,z0,x1,z1,h,st,cA,cB) {
 }
 const cA = new THREE.Color(), cB = new THREE.Color(), cC = new THREE.Color();
 /* Astra's houses: the front wall lands on the lot line, porch and gallery reach over the banquette */
-const HK = { townhouse: { ky: STOREY / 3.39, out: 9 / 1.7 }, shotgun: { ky: 8.6, out: 2.4 }, mansion: { ky: 8, out: 2.6 }, corner: { ky: 9, out: 5 } };
+const HK = { townhouse: { ky: STOREY / 3.39, out: 9 / 1.7 }, shotgun: { ky: 17.2, out: 2.4 }, mansion: { ky: 16, out: 2.6 }, corner: { ky: 18, out: 5 } };
 const bldAt = (x, y) => W.tileAt(x, y) === TT.BLD;
 function cornerSide(b) { // a shop with a banquette on one flank gets the cut-corner door; returns the flank (-1, 1) or 0
   if (b.kind !== 'store' || b.lm || (b.side !== 'N' && b.side !== 'S') || b.w > 3 || b.h > 3 || b.w > b.h * 1.6) return 0;
@@ -4907,7 +4907,7 @@ function sdStreet(i,j,di,dj) {
 
 function corner(nameX,nameZ) {
   const y=G+17.8;
-  const w=22.5,h=w/4.8;
+  const w=22.5*0.67,h=w/4.8;
 
   // Terminate the shaft under the lower blade so neither face
   // is obscured by a post running through its lettering.
@@ -7665,6 +7665,20 @@ function pedFrame(p, isPlayer) {
 /* people are drawn to the cars' scale: an adult is about 1.2 sedan roofs tall */
 const PSC = G.PSC = { ped: .72, dog: .56, blob: 5.4 };
 let pedBudget = 0; const LODK = G.LODK = { hi: 150, far: 320, park: 235, ped: 160 };
+let doorFlashEl = null;
+function doorFlash84(v) { // screen-space cue for a car door opening/closing: brief vignette pulse, no 3D mesh needed
+  if (!doorFlashEl) {
+    doorFlashEl = document.createElement('div');
+    doorFlashEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9000;opacity:0;'
+      + 'background:radial-gradient(ellipse at center,rgba(255,255,255,0) 55%,rgba(255,255,255,.22) 100%);'
+      + 'transition:opacity .12s linear;';
+    document.body.appendChild(doorFlashEl);
+  }
+  const el = performance.now() - v.doorAnimStart, T1 = 380, T2 = 950, T3 = 1450;
+  if (el >= T3) { doorFlashEl.style.opacity = 0; return; }
+  const frac = el < T1 ? el / T1 : el < T2 ? 1 : 1 - (el - T2) / (T3 - T2);
+  doorFlashEl.style.opacity = (frac * .85).toFixed(3);
+}
 function syncEntities(t, night) {
   // vehicles
   const seen = new Set();
@@ -7714,6 +7728,7 @@ function syncEntities(t, night) {
           : natural84;
       if (m.geometry !== want) m.geometry = want; if (m.userData.decal) m.userData.decal.visible = want === m.userData.hi; } const lean = U.clamp((v.skid ? 1 : 0) * .04, -.1, .1); m.rotation.x = lean; if (v.tell > 0) { const w = (t * 14 | 0) % 2; m.rotation.z = -.05; if (m.userData.sr) { m.userData.sr.material.color.setHex(w ? 0xffffff : 0xff3030); m.userData.sb.material.color.setHex(w ? 0x3060ff : 0xffffff); } } else if (m.rotation.z) m.rotation.z = 0;   // police car about to ram: nose dips, lights strobe white
     if (m.userData.sr && !(v.tell > 0)) { const on = v.siren && !v.dead, f = (t * 6 | 0) % 2; m.userData.sr.material.color.setHex(on && f ? 0xff3030 : 0x551111); m.userData.sb.material.color.setHex(on && !f ? 0x3060ff : 0x111155); }
+    if (v.doorAnimStart && v === (P.car || G.lastCar)) doorFlash84(v);
     m.userData.beam.visible = night > .25 && v.driver && !v.dead && v.type !== 'float' && d < 700;
     if (m.userData.brk) { const ud = m.userData, f = v.vx * Math.cos(v.a) + v.vy * Math.sin(v.a), now = t, ddt = now - (ud.bt || now); if (ddt > .05) { const dec = (Math.abs(ud.bf || 0) - Math.abs(f)) / ddt; ud.bon = (dec > 55 && Math.abs(f) > 6) || (v === P.car && G.input && G.input.brake) ? .25 : Math.max(0, (ud.bon || 0) - ddt); ud.bf = f; ud.bt = now; } else if (!ud.bt) { ud.bt = now; ud.bf = f; } ud.brk.visible = ud.bon > 0 && d < 520 && !v.dead; } }
   for (const [id, m] of vehMesh) if (!seen.has(id)) { scene.remove(m); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); vehMesh.delete(id); }
@@ -8070,9 +8085,7 @@ function buildStatics() { // the bridge, the ferries, the sausage carts
       if (x >= ex0 && x < ex1) continue;
       const bx = [x, x - T, x + T].find(i10Clear);
       if (bx === undefined) continue;
-      i10Box(bx, 19, zc, 10, 42, 12);
-      i10Box(bx, 41.75, zc, 12, 3.5, wd - 8);
-      i10Box(bx, 59.875, zc, 10, 35.25, 12); // riser continuing the bent up to the upper deck
+      i10Box(bx, 37.75, zc, 10, 79.5, 12); // single continuous column, ground to the upper-deck cap
       i10Box(bx, hY2 - 5.5, zc, 12, 3.5, wd - 8); // upper-deck cap
     }
 

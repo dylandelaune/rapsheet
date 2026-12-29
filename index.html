@@ -72,6 +72,9 @@ body:not(.touch) #keys.on{display:block}
 #bars::before,#bars::after{content:"";position:absolute;left:0;right:0;height:7%;background:#000}
 #bars::before{top:0}#bars::after{bottom:0}
 #dialog{align-items:flex-end;justify-content:center;padding:0 10px 12px}
+/* Driving dialogue is a subtitle only: let taps/clicks reach the drive controls underneath. */
+#dialog.drv{pointer-events:none}
+#dialog.drv .dbox{pointer-events:none}
 .dbox{width:min(640px,100%);background:linear-gradient(180deg,rgba(34,21,48,.96),rgba(20,12,28,.97));border:1.5px solid #fff;border-radius:3px;outline:1px solid var(--gold);outline-offset:-5px;padding:12px 14px 12px 12px;display:grid;grid-template-columns:100px 1fr;gap:4px 12px;box-shadow:0 0 28px rgba(164,95,224,.35);position:relative}
 .dbox canvas{width:100px;height:100px;border-radius:10px;border:1.5px solid rgba(255,255,255,.25);grid-row:1/3;background:#2a1b3a}
 .dwho{font-weight:700;font-size:20px;letter-spacing:.1em;color:var(--gold);text-transform:uppercase;align-self:end}

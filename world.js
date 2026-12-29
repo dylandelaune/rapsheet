@@ -196,7 +196,7 @@ const NAMES = {
   expressway: 'Beauvent Expressway', bridge: 'Harbor Gate Bridge', circle: 'Commodore Circle', howard: 'Whitcomb Avenue', julia: 'Ad\u00e8le Street', girod: 'Giraud Street', poydras: 'Factors Street', tulane: 'Parish Avenue', perdido: 'Perdu Street', gravier: 'Gravois Street', canal: 'Crown Street',
   iberville: 'Belcour Street', bienville: 'Montbrun Street', conti: 'Cond\u00e9 Street', stlouis: 'St. R\u00e9mi Street', stpeter: 'St. Pascal Street', orleans: 'Cathedral Avenue', stann: 'St. Odile Street', dumaine: 'Delorme Street', stphilip: 'St. Blaise Street', ursulines: 'Cloister Street', barracks: 'Garrison Street',
   esplanade: 'Promenade Avenue', frenchmen: 'Sidemen Street', touro: 'Marigold Street', elysian: 'All Saints Avenue', mandeville: 'Mandolin Street', franklin: 'Foundry Avenue', press: 'Gin Street', piety: 'Penance Street', desire: 'Longing Street', poland: 'Warsaw Avenue',
-  opelousas: 'Troullier Avenue', patterson: 'Perque Street', wbexpressway: 'Crossbank Expressway', shell: 'Shell Road', degaulle: 'Matherne Drive', ferryE: 'Ferry Landing', ferryW: "Pilot's Point Landing", bayourd: 'Bayou Road', marrero: 'Laforge Street', westwego: 'West Landing Street', foundry: 'Smelter Street',
+  opelousas: 'Troullier Avenue', patterson: 'Perque Street', wbexpressway: 'Crossbank Expressway', shell: 'Shell Road', degaulle: 'Matherne Drive', ferryE: 'Ferry Landing', ferryW: "Pilot's Point Landing", ferryGretna: 'Gretna Landing', bayourd: 'Bayou Road', marrero: 'Laforge Street', westwego: 'West Landing Street', foundry: 'Smelter Street',
   // landmarks and labels
   lake: 'Lake Beauvent', river: 'Mississippi River', citypark: 'Grand Lagoon Park', audubon: 'Heron Grove Park', armstrong: 'Cornet Park', auditorium: 'Municipal Auditorium', dome: 'Louisiana Pelican Dome', track: 'Shell Road Race Course', beach: 'Beauvent Beach', marina: 'West Jetty Marina', market: 'The Daybreak Market', market2: 'Farmers Market', brewery: 'Three Mules Brewery', cabildo: 'The Old Council House', presbytere: 'The Priests\u2019 House', fair: 'New Crescent \u201984 World\u2019s Fair', wonderwall: 'The Marvel Wall', ferry: 'Crown Street Ferry', ferryToW: 'TO PILOT\u2019S POINT', ferryToE: 'TO THE FOOT OF CROWN STREET', police: 'N.C.P.D.'
 };
@@ -259,6 +259,7 @@ const V = (k, x, a, b, o) => ST.push(Object.assign({ k, ax: 'V', p: x, a, b: b +
   // --- West Bank ---
   H('opelousas', 156, 169, 290); H('patterson', 164, 152, 322); H('wbexpressway', 172, 60, 322); H('shell', 172, 6, 60, { dirt: 1 }); H('degaulle', 180, 60, 322);
   V('ferryE', 181, 127, 130); V('ferryW', 181, 151, 180);
+  V('ferryGretna', 100, 165, 180);
   V('bayourd', 60, 172, 180); V('marrero', 87, 167, 180); V('westwego', 129, 170, 180); V('foundry', 152, 164, 180);
   for (const [x, n, a] of [[169, 'Gravois Street West', 156], [191, 'Seguin Row', 156], [198, 'Bermuda Row', 156], [205, 'Delaronde Row', 156], [212, 'Vallette Row', 156], [226, 'Belleville Row', 156], [240, 'Elmira Row', 156], [254, 'Pacific Row', 156], [268, 'Atlantic Row', 156], [290, 'Socrates Row', 156], [304, 'Newton Row', 164], [322, 'Behrman Row', 164]]) V('', x, a, 180, { n });
 })();
@@ -878,7 +879,7 @@ function generate() {
         const wb = westBank(x, y), u = x - SHIFT; let t = TT.LEVEE;
         if (!wb && ((u >= 36 && u <= 119) || (u >= 300 && x < CANAL_X - 3))) t = TT.WHARF;
         if (!wb && u >= 120 && u <= 268) t = TT.PLAZA;
-        if (wb && u >= 172 && u <= 196) t = TT.WHARF;
+        if (wb && (u >= 172 && u <= 196 || u >= 92 && u <= 108)) t = TT.WHARF;
         tiles[idx(x, y)] = t;
       } else if (nearWater(x, y, 1, inLake)) tiles[idx(x, y)] = TT.SAND;
     }
@@ -972,7 +973,7 @@ function generate() {
   for (const L of LM) if (!LOC[L.id]) console.warn('landmark not placed', L.id);
   for (let k = trees.length - 1; k >= 0; k--) { const t = tileAt(Math.floor(trees[k].x / T), Math.floor(trees[k].y / T)); if (t === TT.WATER || t === TT.ROAD || t === TT.BRIDGE || t === TT.WHARF || t === TT.BLD || t === TT.TRACK) trees.splice(k, 1); }
   // ferry landing ticket booths: small set dressing on the plaza/grass beside each crossing point (decor only, clear of the ferry lane itself)
-  for (const [bx, by] of [[187 + SHIFT, 126], [187 + SHIFT, 152]]) {
+  for (const [bx, by] of [[187 + SHIFT, 126], [187 + SHIFT, 152], [96 + SHIFT, 167]]) {
     let clearSpot = true;
     for (let b = 0; b < 2 && clearSpot; b++) for (let a = 0; a < 3 && clearSpot; a++) { const t = tiles[idx(bx + a, by + b)]; if (t !== TT.PLAZA && t !== TT.GRASS) clearSpot = false; }
     if (!clearSpot) continue;
@@ -986,6 +987,7 @@ function generate() {
   // ferry landings + extra named points
   LOC.ferryE = { x: (182 + SHIFT) * T, y: 130.4 * T, cx: (182 + SHIFT) * T, cy: 130.4 * T };
   LOC.ferryW = { x: (182 + SHIFT) * T, y: (bsA[181 + SHIFT] + .6) * T, cx: (182 + SHIFT) * T, cy: (bsA[181 + SHIFT] + .6) * T };
+  LOC.ferryGretna = { x: (101 + SHIFT) * T, y: (bsA[100 + SHIFT] + .6) * T, cx: (101 + SHIFT) * T, cy: (bsA[100 + SHIFT] + .6) * T };
   LOC.marina = { x: (145 + SHIFT) * T, y: 9.3 * T, cx: (145.5 + SHIFT) * T, cy: 10.5 * T };
   LOC.wharf = { x: (70.5 + SHIFT) * T, y: 138.4 * T, cx: (70.5 + SHIFT) * T, cy: 138.4 * T };
   LOC.fair = { x: (134.5 + SHIFT) * T, y: 129.5 * T, cx: (134.5 + SHIFT) * T, cy: 128.5 * T };

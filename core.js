@@ -3873,12 +3873,14 @@ if (G.streetcarRide84) return;
   if (P.car) { const v = P.car, c = Math.cos(v.a), s = Math.sin(v.a); if (Math.hypot(v.vx, v.vy) > (v.fireT ? 220 : 130)) { G.toast('Slow down first.'); return; }
     const o = v.spec.Wd / 2 + 11, A = [v.x + s * o, v.y - c * o], B = [v.x - s * o, v.y + c * o], tg = G.R && G.R.target, sc = q => W.solidPx(q[0], q[1]) ? 1e9 : (tg ? Math.hypot(q[0] - tg.x, q[1] - tg.y) : (W.roadLike(W.tileAt(Math.floor(q[0] / T), Math.floor(q[1] / T))) ? 1 : 0)); const best = sc(A) <= sc(B) ? A : B; let ex = best[0], ey = best[1];
     if (W.solidPx(ex, ey)) { ex = v.x - c * (v.spec.L / 2 + 10); ey = v.y - s * (v.spec.L / 2 + 10); }
+    v.doorAnimStart = performance.now(); v.doorSide = (-(ex - v.x) * s + (ey - v.y) * c) >= 0 ? 1 : -1;
     P.x = ex; P.y = ey; P.car = null; v.driver = false; v.ai = 'parked'; v.used = true; G.lastCar = v; sfx('door'); try { AudioSys.engine(false); AudioSys.radio(false); } catch (e) {}
     for (const p of G.peds) if (p.inCar) { p.inCar = false; p.x = v.x + s * (v.spec.Wd / 2 + 10); p.y = v.y - c * (v.spec.Wd / 2 + 10); pushOut(p, 6); }
     if (G.onExitCar) G.onExitCar(v); return; }
   const v = nearestVehicle(P.x, P.y, 46); if (!v) return; if (v.locked) { G.toast(v.locked); return; }
   if (v.driver) { const c = Math.cos(v.a), s = Math.sin(v.a); if (v.type === 'cop' || v.type === 'fed') { if (v.ai === 'cop') { G.toast('Not that one.'); return; } addHeat(2, 'Stealing a police unit'); }
-    const d = makePed(v.type === 'cop' ? 'cop' : 'civ', v.x - s * 20, v.y + c * 20); d.st = 'flee'; d.t = 8; d.fx = v.x; d.fy = v.y; bark(d, 'scared', true); if (v.type !== 'cop' && copNear(v.x, v.y, 330)) addHeat(1, 'Grand theft auto'); scare(v.x, v.y, 160); S.stats.cars++; }
+    const d = makePed(v.type === 'cop' ? 'cop' : 'civ', v.x - s * 20, v.y + c * 20); d.prev = 'flee'; d.st = 'down'; d.t = .4; d.vx = -s * 70; d.vy = c * 70; bark(d, 'scared', true); if (v.type !== 'cop' && copNear(v.x, v.y, 330)) addHeat(1, 'Grand theft auto'); scare(v.x, v.y, 160); S.stats.cars++; }
+  { const sa = Math.sin(v.a), ca = Math.cos(v.a); v.doorAnimStart = performance.now(); v.doorSide = (-(P.x - v.x) * sa + (P.y - v.y) * ca) >= 0 ? 1 : -1; }
   v.driver = true; v.ai = 'player'; v.siren = false; v.used = true; P.car = v; G.lastCar = v; v.vx *= .3; v.vy *= .3; sfx('door'); sfx('engineStart'); G.carFx = { name: v.tag && v.mission ? '' : (CARNAME[v.type] || ''), t: 3.2 };
   for (const p of G.peds) if (p.st === 'follow' && Math.hypot(p.x - v.x, p.y - v.y) < 150) {
     if (p === G.gumbo) G.cancelGumboSic();
@@ -4067,7 +4069,7 @@ function railAI(v, dt) {
   v.stopT = (v.stopT || 9) - dt; if (v.stopT <= 0) { v.stopT = rand(10, 16); v.wait = 4; v.vx = v.vy = 0; sfxAt('streetcar', v.x, v.y, .7); }
   if ((v.rdir > 0 && v.x > x1) || (v.rdir < 0 && v.x < x0)) { v.rdir *= -1; v.wait = 5; v.vx = v.vy = 0; }
 }
-G.ferry = null; let ferryArmed = true;
+G.ferry = null; let ferryArmed = true; let gretnaArmed = true;
 function stepFerry(dt) {
   const L = W.LOC; if (G.ferry) { const f = G.ferry; f.t += dt; if (f.t > 1.1 && !f.moved) { f.moved = true; const to = f.to === 'W' ? { x: L.ferryW.x, y: L.ferryW.y + 64, a: PI / 2 } : { x: L.ferryE.x, y: L.ferryE.y - 70, a: -PI / 2 };
       if (P.car) { P.car.x = to.x; P.car.y = to.y; P.car.a = to.a; P.car.vx = P.car.vy = 0; } P.x = to.x; P.y = to.y; P.a = to.a; G.cam.x = P.x; G.cam.y = P.y; S.time = (S.time + .4) % 24; for (const p of G.peds) if (p.st === 'follow' && !p.inCar) { if (p === G.gumbo) G.cancelGumboSic(); p.x = P.x + 14; p.y = P.y; } if (G.onFerry) G.onFerry(f.to); }
@@ -4075,6 +4077,9 @@ function stepFerry(dt) {
   const dE = Math.hypot(P.x - L.ferryE.x, P.y - L.ferryE.y), dW = Math.hypot(P.x - L.ferryW.x, P.y - L.ferryW.y), near = Math.min(dE, dW);
   if (near > 80) ferryArmed = true;
   if (ferryArmed && near < 34 && !S.noFerry) { if (heatLevel() >= 3) { G.toast('The ferry won\'t board anybody this hot.'); return; } const spd = P.car ? Math.hypot(P.car.vx, P.car.vy) : 0; if (spd > 160) return; G.ferry = { t: 0, to: dE < dW ? 'W' : 'E' }; sfx('shiphorn'); }
+  const dG = Math.hypot(P.x - L.ferryGretna.x, P.y - L.ferryGretna.y);
+  if (dG > 80) gretnaArmed = true;
+  if (gretnaArmed && dG < 34) { gretnaArmed = false; G.toast('Gretna Landing \u2014 ferry service coming soon.'); }
 }
 
 /* ---------------- world step ---------------- */

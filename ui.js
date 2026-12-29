@@ -85,13 +85,25 @@ UI.portrait = portrait;
 let dlg = null;
 UI.dialog = function (lines, cb) {
   if (!lines || !lines.length) { cb && cb(); return; }
-  dlg = { lines, i: 0, n: 0, cb, t: 0 }; G.state = 'dialog'; show('dialog', true); show('bars', true); show('touch', false); show('bPause', false); show('keys', false);
+  // Driving dialogue (e.g. a handler calling in) must never take over the drive screen:
+  // the player keeps full steering/gas/brake control and the touch pad stays up.
+  const driving = !!(G.player && G.player.car);
+  dlg = { lines, i: 0, n: 0, cb, t: 0, driving, wait: 0 };
+  if (driving) { $('dialog').classList.add('drv'); show('dialog', true); }
+  else { G.state = 'dialog'; show('dialog', true); show('bars', true); show('touch', false); show('bPause', false); show('keys', false); }
   try { AudioSys.duck(.6); } catch (e) {} if (window.VoiceSys) VoiceSys.scene(lines); /* VOICE */ setLine();
 };
-function setLine() { const L = dlg.lines[dlg.i], key = L[0], d = CAST[key] || { name: key }; dlg.n = 0; dlg.text = L[1]; $('dwho').textContent = d.name; $('dtxt').textContent = ''; $('dbox').classList.toggle('vo', !!d.vo); portrait($('dport'), key); if (window.VoiceSys) VoiceSys.line(key, L[1], dlg.lines[dlg.i + 1]); /* VOICE */ }
-function advance() { if (!dlg) return; if (dlg.n < dlg.text.length) { dlg.n = dlg.text.length; $('dtxt').textContent = dlg.text; return; } U.sfx('blip'); dlg.i++; if (dlg.i >= dlg.lines.length) endDialog(); else setLine(); }
-function endDialog() { if (window.VoiceSys) VoiceSys.stop(); /* VOICE */ const cb = dlg && dlg.cb; dlg = null; show('dialog', false); show('bars', false); G.state = 'play'; UI.playChrome(true); try { AudioSys.duck(0); } catch (e) {} cb && cb(); }
-UI.tick = function (dt) { if (dlg && dlg.n < dlg.text.length) { dlg.n = Math.min(dlg.text.length, dlg.n + dt * 62); $('dtxt').textContent = dlg.text.slice(0, dlg.n | 0); } if (dlg) { dlg.t += dt; const b = dlg.t % 4.3, k = b < 4 ? -1 : b < 4.07 ? 0 : b < 4.14 ? 1 : b < 4.21 ? 2 : 3; if (k >= 0 && k !== dlg.bk) inked($('dport'), dlg.lines[dlg.i][0], [.04, .078, .12, 1][k]); dlg.bk = k; } if (ring) stepRing(dt); };
+function setLine() { const L = dlg.lines[dlg.i], key = L[0], d = CAST[key] || { name: key }; dlg.n = 0; dlg.text = L[1]; dlg.wait = 0; $('dwho').textContent = d.name; $('dtxt').textContent = ''; $('dbox').classList.toggle('vo', !!d.vo); portrait($('dport'), key); if (window.VoiceSys) VoiceSys.line(key, L[1], dlg.lines[dlg.i + 1]); /* VOICE */ }
+function advance() { if (!dlg || dlg.driving) return; if (dlg.n < dlg.text.length) { dlg.n = dlg.text.length; $('dtxt').textContent = dlg.text; return; } U.sfx('blip'); dlg.i++; if (dlg.i >= dlg.lines.length) endDialog(); else setLine(); }
+function endDialog() { if (window.VoiceSys) VoiceSys.stop(); /* VOICE */ const cb = dlg && dlg.cb; const wasDriving = dlg && dlg.driving; dlg = null; show('dialog', false); $('dialog').classList.remove('drv'); if (!wasDriving) { show('bars', false); G.state = 'play'; UI.playChrome(true); } try { AudioSys.duck(0); } catch (e) {} cb && cb(); }
+UI.tick = function (dt) { if (dlg && dlg.n < dlg.text.length) { dlg.n = Math.min(dlg.text.length, dlg.n + dt * 62); $('dtxt').textContent = dlg.text.slice(0, dlg.n | 0); } if (dlg) { dlg.t += dt; const b = dlg.t % 4.3, k = b < 4 ? -1 : b < 4.07 ? 0 : b < 4.14 ? 1 : b < 4.21 ? 2 : 3; if (k >= 0 && k !== dlg.bk) inked($('dport'), dlg.lines[dlg.i][0], [.04, .078, .12, 1][k]); dlg.bk = k;
+    // Driving dialogue auto-advances on a timer instead of waiting for a tap, since the
+    // player's hands stay on the wheel.
+    if (dlg.driving && dlg.n >= dlg.text.length) {
+      dlg.wait += dt;
+      if (dlg.wait > 1.4 + dlg.text.length * .035) { dlg.i++; if (dlg.i >= dlg.lines.length) endDialog(); else setLine(); }
+    }
+  } if (ring) stepRing(dt); };
 $('dialog').addEventListener('pointerdown', e => { if (e.target.id === 'dskip') return; e.preventDefault(); advance(); });
 $('dskip').addEventListener('click', e => { e.stopPropagation(); if (dlg) endDialog(); });
 UI.playChrome = function (on) { show('touch', on); show('bPause', on); show('keys', on && !G.keysSeen); };
