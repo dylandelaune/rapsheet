@@ -7929,8 +7929,11 @@ G.init3D = function (canvas) {
         'varying vec2 tread;',
         'void main() {',
         'vec4 eye = modelViewMatrix * vec4(position,1.0);',
+        // v3: dropped the extra camera-distance fade (550-900) — it was killing
+        // marks within a couple seconds at normal driving speed, long before the
+        // age fade below ever got a chance to run. Age (and the scene's own fog,
+        // 520-1300 world units) already handle visibility at range.
         'float fade = 1.0 - smoothstep(70.0,90.0,simTime-rubber.x);',
-        'fade = fade * (1.0 - smoothstep(550.0,900.0,-eye.z));',
         'tread = vec2(rubber.y * fade,rubber.z);',
         'gl_Position = projectionMatrix * eye;',
         '}'
