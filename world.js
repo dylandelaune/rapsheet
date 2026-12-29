@@ -11,6 +11,9 @@ const G = window.G = window.G || {};
 const T = 32, MW = 416, MH = 190;
 const SHIFT = MW - 368;
 const WEST_MEDIANS = SHIFT === 48 ? [['V', 22, 25, 22, 77, 'grove']] : [];
+// West bank, west to east: Bayou Lanterne (swamp) x0..LL_X0-1 | Last Light x LL_X0..LL_X1 | Chicory Bend | Couronne Point.
+// LLX = how far Last Light's grid sits east of where it was first drawn (x4-43); its block keys below add LLX.
+const LLX = 66, LL_X0 = 4 + LLX, LL_X1 = 43 + LLX, CAMP_X = 30;
 const CITY = 'New Crescent';
 const TT = {WATER:0,ROAD:1,WALK:2,BLD:3,GRASS:4,PLAZA:5,TOMB:6,BRIDGE:7,WHARF:8,SWAMP:9,DIRT:10,TRACK:11,LOT:12,LEVEE:13,SAND:14,POND:15,FREE:255};
 const tiles = new Uint8Array(MW * MH).fill(TT.FREE);
@@ -145,7 +148,10 @@ function lerpPts(P, x) { for (let k = 1; k < P.length; k++) if (x <= P[k][0]) { 
 if (SHIFT === 48) {
   for (const points of [BN, BS]) for (const p of points) p[0] += SHIFT;
   BN.unshift([0,113], [8,114], [16,119], [32,135], [40,141]);
-  BS.unshift([0,134], [8,139], [16,147], [32,161], [40,163]);
+  // The swamp is the last land upriver; the bank then swells north into the point Last Light sits on (x70-97)
+  // and falls back to the old line by x114. From x89 on this is the old bend profile moved east by LLX.
+  BS.shift();
+  BS.unshift([0,134], [8,139], [16,147], [32,161], [40,163], [50,163], [60,160], [70,153], [89,153], [98,161], [106,163], [114,164]);
 } else if (SHIFT !== 0) {
   throw new RangeError('No bank profile for this width');
 }
@@ -260,7 +266,7 @@ const V = (k, x, a, b, o) => ST.push(Object.assign({ k, ax: 'V', p: x, a, b: b +
   H('opelousas', 156, 169, 290); H('patterson', 164, 152, 322); H('wbexpressway', 172, 60, 322); H('shell', 172, 6, 60, { dirt: 1 }); H('degaulle', 180, 60, 322);
   V('ferryE', 181, 127, 130); V('ferryW', 181, 151, 180);
   V('ferryGretna', 100, 165, 180);
-  V('bayourd', 60, 172, 180); V('marrero', 87, 167, 180); V('westwego', 129, 170, 180); V('foundry', 152, 164, 180);
+  V('bayourd', 60, 172, 184); V('marrero', 87, 167, 180); V('westwego', 129, 170, 180); V('foundry', 152, 164, 180);
   for (const [x, n, a] of [[169, 'Gravois Street West', 156], [191, 'Seguin Row', 156], [198, 'Bermuda Row', 156], [205, 'Delaronde Row', 156], [212, 'Vallette Row', 156], [226, 'Belleville Row', 156], [240, 'Elmira Row', 156], [254, 'Pacific Row', 156], [268, 'Atlantic Row', 156], [290, 'Socrates Row', 156], [304, 'Newton Row', 164], [322, 'Behrman Row', 164]]) V('', x, a, 180, { n });
 })();
 for (const s of ST) if (!s.n) s.n = NAMES[s.k] || s.k;
@@ -271,11 +277,17 @@ for (const s of ST) {
 }
 // Append western roads here in physical tile coordinates before building the lattice.
 if (SHIFT === 48) {
-  for (const [key, y, start] of [['broad',40,4], ['robertson',62,4], ['shell',172,SHIFT]]) {
+  for (const [key, y, start] of [['broad',40,4], ['robertson',62,4]]) {
     const s = ST.find(s => s.ax === 'H' && s.k === key && s.p === y && s.a === SHIFT + 6);
     if (!s) throw new Error('Missing western approach ' + key);
     s.cityStart84 = s.a;
     s.a = start;
+  }
+  { // Shell Road: the dirt track that leaves Last Light's west edge and ends at the Comeaux camp in the bayou.
+    // It is carved after block fill (cityStart84) and is a dead end, so it is named but never a lattice edge (track).
+    const s = ST.find(s => s.ax === 'H' && s.k === 'shell' && s.p === 172);
+    if (!s) throw new Error('Missing western approach shell');
+    s.a = CAMP_X - 3; s.b = LL_X0 - 1; s.cityStart84 = LL_X0; s.track = 1;
   }
   V('', 4, 20, 78, { n: 'Briar Drive' });
   V('', 20, 20, 78, { n: 'North Oaks Blvd', ow: 1 });
@@ -283,14 +295,14 @@ if (SHIFT === 48) {
   V('', 42, 20, 78, { n: 'Garden Lane' });
   H('', 20, 4, 42, { n: 'Country Club Rd' });
   H('', 78, 4, 42, { n: 'Ridge Road' });
-  V('', 4, 156, 184, { n: 'Cypress Row' });
-  V('', 16, 156, 184, { n: 'Salette Ave' });
-  V('', 30, 164, 184, { n: 'Barataria St' });
-  V('', 42, 172, 184, { n: 'Reed Street' });
-  H('', 156, 4, 16, { n: 'Packing Row' });
-  H('', 164, 4, 30, { n: 'Icehouse St' });
-  H('', 172, 4, 46, { n: 'Landing Rd' });
-  H('', 184, 4, 42, { n: 'Marsh Road' });
+  // Last Light, between the swamp and Chicory Bend. Its east street is Bayou Road (x108), shared with Chicory Bend.
+  V('', 4 + LLX, 156, 184, { n: 'Cypress Row' });
+  V('', 16 + LLX, 156, 184, { n: 'Salette Ave' });
+  V('', 30 + LLX, 164, 184, { n: 'Barataria St' });
+  H('', 156, 4 + LLX, 16 + LLX, { n: 'Packing Row' });
+  H('', 164, 4 + LLX, 30 + LLX, { n: 'Icehouse St' });
+  H('', 172, 4 + LLX, 40 + LLX, { n: 'Landing Rd' });
+  H('', 184, 4 + LLX, 42 + LLX, { n: 'Marsh Road' });
 }
 (function lattice() { const xs = new Set(), ys = new Set(); for (const s of ST) (s.ax === 'V' ? xs : ys).add(s.p);
   [...xs].sort((a, b) => a - b).forEach((c, k) => { VX.push(c); vIdx[c] = k; vIdx[c + 1] = k; });
@@ -368,13 +380,13 @@ const BIW = 64;
 function dist(x, y) {
   if (inRiver(x, y)) return 'river';
   if (SHIFT === 48 && x >= 0 && x < SHIFT) {
-    if (westBank(x, y)) { if (x >= 4 && x <= 43 && y >= 156 && y <= 185) return 'westwego'; return y >= 164 ? 'swamp' : 'gretna'; }
+    if (westBank(x, y)) return 'swamp';             // the whole upriver end of the west bank is Bayou Lanterne
     return y < 20 ? 'lake' : y < 80 ? 'oldmetairie' : 'carrollton';
   }
   const wb = westBank(x, y);
   // Add western district rules here before enabling the wider map.
   x -= SHIFT;
-  if (wb) return x < 100 ? 'swamp' : x < 198 ? 'gretna' : 'algiers';
+  if (wb) { const X = x + SHIFT; return SHIFT === 48 && X < LL_X0 ? 'swamp' : SHIFT === 48 && X <= LL_X1 ? 'westwego' : x < 198 ? 'gretna' : 'algiers'; }
   if (y < 22) return 'lake';
   if (y < 48) return x < 60 ? 'metairie' : x < 214 ? 'midcity' : 'gentilly';
   if (y < 80) return x < 107 ? 'central' : x < 176 ? 'cbd' : x < 270 ? 'treme' : x < 300 ? 'marigny' : 'bywater';
@@ -960,13 +972,13 @@ function generate() {
         else if (t === TT.FREE || t === TT.WALK || t === TT.GRASS || t === TT.SWAMP)
           tiles[i] = s.dirt ? TT.DIRT : TT.ROAD;
         else throw new Error('Blocked western approach ' + s.k + ' at ' + tx + ',' + ty);
-        sH[i] = n + 1;
+        if (!s.track || ty === s.p + 1) sH[i] = n + 1;   // a track keeps its name on one row only: edgeOK() never passes, so traffic never turns down the dead end
       }
     });
     edgeMemo.clear();
     for (let k = trees.length - 1; k >= 0; k--) {
       const tx = Math.floor(trees[k].x / T), ty = Math.floor(trees[k].y / T);
-      if (tx >= SHIFT && tx < SHIFT + 6 && (ty === 172 || ty === 173)) trees.splice(k, 1);
+      if (tx >= CAMP_X - 3 && tx < LL_X0 && (ty === 172 || ty === 173)) trees.splice(k, 1);
     }
     const westRnd = mulberry(1985);
     prepareBand(0, SHIFT, WEST_MEDIANS, westRnd);
@@ -999,7 +1011,7 @@ function generate() {
   LOC.marina = { x: (145 + SHIFT) * T, y: 9.3 * T, cx: (145.5 + SHIFT) * T, cy: 10.5 * T };
   LOC.wharf = { x: (70.5 + SHIFT) * T, y: 138.4 * T, cx: (70.5 + SHIFT) * T, cy: 138.4 * T };
   LOC.fair = { x: (134.5 + SHIFT) * T, y: 129.5 * T, cx: (134.5 + SHIFT) * T, cy: 128.5 * T };
-  if (!LOC.camp) LOC.camp = { x: (24.5 + SHIFT) * T, y: 178 * T, cx: (24.5 + SHIFT) * T, cy: 173.5 * T };
+  if (!LOC.camp) LOC.camp = { x: (CAMP_X + .5) * T, y: 178 * T, cx: (CAMP_X + .5) * T, cy: 173.5 * T };
   bridge84 = planBridge84();
 }
 
@@ -1053,16 +1065,16 @@ function westCell84(r, R, type, rnd) {
   } else if (type === 'oldmetairie' && r.x0 === 44 && r.y0 === 42) {
     put(R.x0, R.y0, 2, 2, 'store', PAL.store, 'N', 'BEAU PRÉ FLORIST');
     put(R.x0, R.y1 - 1, 2, 2, 'store', PAL.store, 'S', 'RIDGE BAKERY');
-  } else if (type === 'westwego' && r.x0 === 6 && r.y0 === 158) {
+  } else if (type === 'westwego' && r.x0 === 6 + LLX && r.y0 === 158) {
     put(R.x0, R.y0, 4, 3, 'shed', PAL.shed, 'N', 'SALETTE PACKING');
     put(R.x1 - 1, R.y0, 2, 3, 'shed', PAL.shed, 'N', 'ICE & FUEL');
     fillFree(R, TT.LOT);
-  } else if (type === 'westwego' && r.x0 === 18 && r.y0 === 166) {
+  } else if (type === 'westwego' && r.x0 === 18 + LLX && r.y0 === 166) {
     const signs = ['FRESH SHRIMP', 'CRABS & OYSTERS', 'BAIT & TACKLE'];
     signs.forEach((sign, i) => put(R.x0 + 1 + 3 * i, R.y0, 2, 2, 'store', PAL.store, 'S', sign));
     fillFree(R, TT.LOT);
   } else if (type === 'westwego' && r.y1 === 171 && W >= 4 && H >= 4) {
-    put(R.x0, R.y1 - 1, 2, 2, 'store', PAL.store, 'S', r.x0 === 6 ? 'NET & TWINE' : 'LANDING GROCERY');
+    put(R.x0, R.y1 - 1, 2, 2, 'store', PAL.store, 'S', r.x0 === 6 + LLX ? 'NET & TWINE' : 'LANDING GROCERY');
     if (W >= 7) put(R.x1 - 2, R.y1 - 1, 3, 2, 'shed', PAL.shed, 'S', 'MARINE REPAIR');
     fillFree(R, TT.LOT);
   } else if (type === 'westwego' && r.y0 === 174 && W >= 8 && H >= 6) {
@@ -1144,7 +1156,7 @@ function genCell(r, type, rnd) {
   if (!noWalk) kerb();
   const R = { x0: r.x0 + 1, y0: r.y0 + 1, x1: r.x1 - 1, y1: r.y1 - 1 }, W = R.x1 - R.x0 + 1, H = R.y1 - R.y0 + 1;
   for (const L of LM) if (!LOC[L.id] && inR(L.xy || L.at, r)) placeLM(L, r, R, rnd);
-  if (SHIFT === 48 && r.x1 < SHIFT && ['oldmetairie','westwego','lake','carrollton'].includes(type))
+  if (SHIFT === 48 && (type === 'westwego' || (r.x1 < SHIFT && ['oldmetairie','lake','carrollton'].includes(type))))
     return westCell84(r, R, type, rnd);
   const dn = dens(R);
   const rowLots = (minW, maxW, dN, dS, fn) => { // two rows of lots facing the N and S streets
@@ -1381,8 +1393,8 @@ function genCell(r, type, rnd) {
       break; }
     case 'swamp': {
       for (y = r.y0; y <= r.y1; y++) for (x = r.x0; x <= r.x1; x++) if (tiles[idx(x, y)] === TT.FREE) { tiles[idx(x, y)] = TT.SWAMP; if (rnd() < .16) tree((x + rnd()) * T, (y + rnd()) * T, 18 + rnd() * 12, 1); }
-      if (!LOC.camp && r.y0 >= 174 && r.x0 <= 21 + SHIFT && r.x1 >= 28 + SHIFT) { // the Comeaux camp, south of the shell road
-        const cx = 24 + SHIFT;
+      if (!LOC.camp && r.y0 >= 174 && r.x0 <= CAMP_X - 3 && r.x1 >= CAMP_X + 4) { // the Comeaux camp, south of the shell road
+        const cx = CAMP_X;
         for (y = r.y0; y <= r.y0 + 5; y++) for (x = cx - 3; x <= cx + 3; x++) if (inb(x, y)) tiles[idx(x, y)] = TT.DIRT;
         for (let k = trees.length - 1; k >= 0; k--) { const t = trees[k]; if (t.x > (cx - 4) * T && t.x < (cx + 5) * T && t.y > (r.y0 - 1) * T && t.y < (r.y0 + 7) * T) trees.splice(k, 1); }
         tiles[idx(cx - 3, r.y0 + 4)] = TT.FREE; tiles[idx(cx - 2, r.y0 + 4)] = TT.FREE; addB(cx - 3, r.y0 + 4, 2, 1, 'shack', '#8a6a4a', '#9aa0a0', rnd, { sign: '' });
@@ -1448,7 +1460,7 @@ const SPOTS = {
   buskers: [[224.2, 115.5, 'horn'], [225.4, 115.6, 'box'], [223.0, 115.4, 'gtr'], [208.5, 100.6, 'horn'], [245.5, 93.6, 'gtr'], [194.5, 100.6, 'box']]
 };
 /* labels for the pause-menu map: [tile x, tile y, text, colour] */
-const MAPLABELS = [[184, 4, NAMES.lake.toUpperCase(), '#9fd8ea'], [226, 139, NAMES.river.toUpperCase(), '#e0cfa0'], [228, 97, DN[1]], [150, 92, DN[2]], [70, 111, DN[3]], [70, 126, DN[4]], [240, 56, DN[5]], [286, 90, DN[6]], [334, 96, DN[7]], [70, 36, DN[8]], [236, 26, DN[19], '#b8f0a8'], [60, 16, DN[9]], [232, 166, DN[14]], [108, 177, DN[15]], [-46, 150, DN[16], '#b8f0a8'], [140, 139, DN[18], '#ff9ad0'], [330, 34, DN[12]], [20, 100, DN[20], '#b8f0a8'], [66, 88, DN[13]], [139, 63, 'Pelican Dome', '#ffe9a8'], [287, 36, DN[24], '#ffe9a8'], [146, 126, DN[17]]];
+const MAPLABELS = [[184, 4, NAMES.lake.toUpperCase(), '#9fd8ea'], [226, 139, NAMES.river.toUpperCase(), '#e0cfa0'], [228, 97, DN[1]], [150, 92, DN[2]], [70, 111, DN[3]], [70, 126, DN[4]], [240, 56, DN[5]], [286, 90, DN[6]], [334, 96, DN[7]], [70, 36, DN[8]], [236, 26, DN[19], '#b8f0a8'], [60, 16, DN[9]], [232, 166, DN[14]], [108, 177, DN[15]], [-14, 177, DN[16], '#b8f0a8'], [140, 139, DN[18], '#ff9ad0'], [330, 34, DN[12]], [20, 100, DN[20], '#b8f0a8'], [66, 88, DN[13]], [139, 63, 'Pelican Dome', '#ffe9a8'], [287, 36, DN[24], '#ffe9a8'], [146, 126, DN[17]]];
 if (SHIFT) {
   SPOTS.attract.x += SHIFT * T;
   for (const p of SPOTS.vendors) p[0] += SHIFT;
@@ -1460,7 +1472,7 @@ const CREDIT = 'Street layout derived from OpenStreetMap data \u00a9 OpenStreetM
 /* ---------- chunk rendering ---------- */
 if (SHIFT === 48) {
   if (MAPLABELS[0][0] === 184) for (const p of MAPLABELS) p[0] += SHIFT;
-  MAPLABELS.push([24, 51, DN[28]], [24, 169, DN[29]], [82, 174, 'Tin Shed Crossing', '#cfe0c8'], [52, 172, 'Sugar Kettle', '#cfe0c8']);
+  MAPLABELS.push([24, 51, DN[28]], [(LL_X0 + LL_X1 + 1) / 2, 169, DN[29]], [138, 186, 'Tin Shed Crossing', '#cfe0c8'], [124, 168, 'Sugar Kettle', '#cfe0c8']);
 }
 const CS = 384, CSC = 2;               // world px per chunk, render scale
 const chunkCache = new Map(); let chunkTick = 0;
