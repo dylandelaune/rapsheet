@@ -838,6 +838,15 @@ function gumboEnemy(p) {
     (p.kind === 'civ' && p.hostile)));
 }
 
+// v2: "sic on anyone" — same basic validity checks as gumboEnemy, but
+// without the goon/cop/hostile requirement, so an ordinary bystander
+// qualifies too. Used only as a fallback when no gumboEnemy is in range.
+function gumboTargetable(p) {
+  return !!(p && p !== P && p !== G.gumbo &&
+    !p.pet && !p.invuln && !p.inCar && !p.gone && p.hp > 0 &&
+    p.st !== 'dead' && p.st !== 'down' && p.st !== 'flee');
+}
+
 function gumboSight(g, p, d) {
   // The shared los() takes no interior samples at distances <= 12.
   if (d <= 12) {
@@ -865,7 +874,11 @@ function stepGumboOrder(dt) {
     return;
   }
   if (!pressed || !gumboReady(g) || g.sicCD > 1e-8) return;
-  // Acquire exactly one visible hostile, measured from Gumbo.
+  // Acquire exactly one visible target, measured from Gumbo. Bad guys/cops/
+  // already-hostile civs (gumboEnemy) always take priority over an ordinary
+  // bystander; only when none of those are in range do we fall back to
+  // "attack nearest person" (gumboTargetable) so the button always does
+  // something when pressed near people at all.
   let best = null, nearest = Infinity;
   for (const p of G.peds) {
     if (!gumboEnemy(p)) continue;
@@ -875,6 +888,18 @@ function stepGumboOrder(dt) {
     }
     best = p;
     nearest = d;
+  }
+  if (!best) {
+    nearest = Infinity;
+    for (const p of G.peds) {
+      if (!gumboTargetable(p)) continue;
+      const d = Math.hypot(p.x - g.x, p.y - g.y);
+      if (d > 220 || d >= nearest || !gumboSight(g, p, d)) {
+        continue;
+      }
+      best = p;
+      nearest = d;
+    }
   }
   // An unsuccessful command costs no cooldown.
   if (!best) return;
@@ -1003,7 +1028,9 @@ function gumboSteer(g, p, dt, attack) {
 function gumboPursue(g, dt) {
   const p = g.sicTarget;
 
-  if (!gumboReady(g) || !gumboEnemy(p) || !G.peds.includes(p)) {
+  // v2: gumboTargetable (not gumboEnemy) — an ordinary sic'd bystander must
+  // not get instantly dropped just for not being classified "hostile".
+  if (!gumboReady(g) || !gumboTargetable(p) || !G.peds.includes(p)) {
     G.cancelGumboSic();
     return false;
   }
@@ -1042,7 +1069,7 @@ function gumboPursue(g, dt) {
   if (g.biteCD <= 1e-8) {
     g.biteCD = 0.75;
     hurtPed(p, 24, p.kind === 'cop', g.x, g.y);
-    if (!gumboEnemy(p)) G.cancelGumboSic();
+    if (!gumboTargetable(p)) G.cancelGumboSic();
   }
 
   return true;
