@@ -12,7 +12,7 @@ window.vehMeshDebug84 = vehMesh;   // test rigs only: read-only lookup of live v
 let playerMesh = null, statics = null, ferris = [], seaTex = null;
 const cam3 = G.cam3 = { yaw: 0, dist: 120, h: 52, px: 0, py: 0, pz: 0, init: false };
 G.camYaw = 0;
-const STOREY = 60; // Dylan 2026-12-29: buildings read as ~half scale vs peds/cars; doubled (was 30)
+const STOREY = 30; // Dylan 2026-12-29: height-doubling was wrong fix for scale complaint; reverted to 30, footprint widened instead (see world.js)
 const M4 = new THREE.Matrix4(), V3 = new THREE.Vector3(), V3b = new THREE.Vector3(), V3c = new THREE.Vector3(), COL = new THREE.Color();
 const hexInt = h => parseInt(String(h).replace('#', ''), 16);
 
@@ -609,7 +609,7 @@ function addHouse(b, props, near) {
   if (!window.G3M || !G3M.house) return false; let kind = b.kind, cs = 0;
   if (kind === 'store') { cs = cornerSide(b); if (!cs) return false; kind = 'corner'; } else if (kind !== 'townhouse' && kind !== 'shotgun' && kind !== 'mansion') return false;
   if (b.w * b.h > 9) return false;
-  const along = b.side === 'N' || b.side === 'S', nT = along ? b.w : b.h, pad = kind === 'shotgun' ? 3.5 : kind === 'mansion' ? 5 : 2, H = HK[kind], v = (b.seed >>> 4) % (kind === 'mansion' ? 5 : 9);
+  const along = b.side === 'N' || b.side === 'S', nT = along ? b.w : b.h, pad = kind === 'shotgun' ? 3 : kind === 'mansion' ? 4.5 : 1.5, H = HK[kind], v = (b.seed >>> 4) % (kind === 'mansion' ? 5 : 9); // Dylan 2026-12-29: widened footprints (was 3.5/5/2)
   const x0 = b.x * T + pad, z0 = b.y * T + pad, x1 = (b.x + b.w) * T - pad, z1 = (b.y + b.h) * T - pad, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, D = along ? z1 - z0 : x1 - x0, L = along ? x1 - x0 : z1 - z0;
   const m = G3M.house(kind, v, bHeight(b).st, nT * 5.6), eave = kind === 'shotgun' ? .33 : kind === 'mansion' ? .52 : 0, kz = L / 2 / (m.hw + eave), xf = kind === 'shotgun' ? m.xf + 1.9 : m.xf, kx = D / (xf - m.xb);
   // world axes: forward f and lateral s for each side; the corner shop mirrors so its cut faces the cross street
@@ -2636,7 +2636,7 @@ function addBuilding(get, b, props, near) {
   if (b.kind === 'civic' && b.museum84 === true) return;
   if (b.kind === 'church') { church84(b, props); return; }
   try { if (b.kind !== 'dome' && b.kind !== 'pavilion' && addHouse(b, props, near)) return; } catch (e) { console.error('house ' + e.message); }
-  const { st, h, K } = bHeight(b); const pad = b.kind === 'shotgun' || b.kind === 'ranch' ? 4 : b.kind === 'mansion' ? 5 : 2;
+  const { st, h, K } = bHeight(b); const pad = b.kind === 'shotgun' || b.kind === 'ranch' ? 3 : b.kind === 'mansion' ? 4 : 1; // Dylan 2026-12-29: widened footprints (was 4/5/2) — bulkier read vs peds/cars, height unchanged
   const x0 = b.x * T + pad, z0 = b.y * T + pad, x1 = (b.x + b.w) * T - pad, z1 = (b.y + b.h) * T - pad;
   // Astra: Pelican Dome — sweeping white roof, lit concourse/apron/perimeter, entrance piers, PELICAN DOME marquees. Collision/footprint (b.r, b.cx, b.cy) untouched.
   if (b.kind === 'dome') {
