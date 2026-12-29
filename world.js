@@ -43,7 +43,9 @@ function planBridge84() {
     const k = Math.max(0, 1 - 5 * Math.abs(u - .25));
     nodes.push({
       z: z0 + (z1 - z0) * i / n,
-      h: 66 + 84 * k * k,
+      h: 66 + 168 * k * k * k, // v2: cubed (not squared) falloff reads as a defined tower peak
+                               // rather than a smooth gentle hump; taller peak (236 vs prior 150)
+                               // gives the cantilever towers real visual dominance over the deck.
       tower: 4 * i === n || 4 * i === 3 * n
     });
   }
@@ -95,13 +97,17 @@ function planBridge84() {
     bar(x, 3.5, z0, x, 3.5, z1, 7, dark, true);
     for (let i = 0; i <= n; i++) {
       const p = nodes[i], q = nodes[i + 1];
-      bar(x, 0, p.z, x, p.h, p.z, p.tower ? 10 : 5, steel, true);
-      if (p.tower) bar(x, 0, p.z, x, 13, p.z, 11, dark, true);
+      bar(x, 0, p.z, x, p.h, p.z, p.tower ? 16 : 5, steel, true); // v2: tower post thickened 10->16
+      if (p.tower) bar(x, 0, p.z, x, 13, p.z, 18, dark, true); // v2: anchor cable 11->18
       if (!q) continue;
       bar(x, p.h, p.z, x, q.h, q.z, 6, light);
       const a = i % 2 ? q : p, b = i % 2 ? p : q;
-      bar(x, 4, a.z, x, b.h, b.z, 4, steel, true);
-      if (p.tower || q.tower) bar(x, 4, b.z, x, a.h, a.z, 4, dark, true);
+      // v2: X-bracing scales with how close this panel is to a tower (taller member = thicker brace),
+      // instead of a flat d=4 everywhere, so the truss reads heavier near the towers and lighter
+      // out toward midspan/anchor ends — a real varied member silhouette, not uniform boxy beams.
+      const braceD = 4 + 6 * Math.max(0, (Math.max(p.h, q.h) - 66) / 170);
+      bar(x, 4, a.z, x, b.h, b.z, braceD, steel, true);
+      if (p.tower || q.tower) bar(x, 4, b.z, x, a.h, a.z, braceD, dark, true);
     }
   }
   for (let i = 0; i <= n; i++) {
