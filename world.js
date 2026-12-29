@@ -1295,6 +1295,7 @@ function genCell(r, type, rnd) {
     case 'market': { // the Quarter riverfront: brewery, cafe, the long market sheds, the river walk
       for (const [bx, bw, kind, sign, c] of [[190 + SHIFT, 5, 'civic', NAMES.brewery, '#b0a79a'], [199 + SHIFT, 4, 'store', '', '#c96f5a'], [208 + SHIFT, 4, 'store', '', '#7fa88c'], [241 + SHIFT, 6, 'shed', NAMES.market, '#d9c9a0'], [248 + SHIFT, 6, 'shed', NAMES.market, '#d9c9a0'], [255 + SHIFT, 6, 'shed', NAMES.market2, '#d9c9a0']]) if (bx >= r.x0 && bx + bw - 1 <= r.x1 && freeRect(bx, r.y0 + 1, bw, 2)) addB(bx, r.y0 + 1, bw, 2, kind, c, pick(rnd, PAL.roof), rnd, { side: 'N', sign: (sign || signFor('quarter', rnd)).toUpperCase() });
       for (x = r.x0; x <= r.x1; x += 5) if (tileAt(x, r.y1) === TT.FREE) tree((x + .5) * T, (r.y1 + .5) * T, 16, 2);
+      if (221 + SHIFT >= r.x0 && 221 + SHIFT <= r.x1) decor.push({ k: 'steamboat', x: (221 + SHIFT + .5) * T, y: 130.5 * T, a: 0 }); // moored riverboat landmark, clear of the market sheds and the brewery
       fillFree(r, TT.PLAZA); break; }
     case 'citypark': case 'audubon': case 'tambourpark': {
       const cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2;

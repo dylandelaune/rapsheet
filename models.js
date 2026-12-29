@@ -7512,6 +7512,34 @@ function posePed(g, s) {
     });
     return g;
   }
+  function steamboat() {
+    var g = new T.Group();
+    one(g, 'steamboat', function () {
+      var b = new B(), WH = 0xf2efe6, WH2 = 0xe2ddcf, DK = 0x2a2d33, RD = 0xb3241f, GLD = 0xd4af5a, i;
+      b.hz(DK, -58, 58, -58, 58, 0, 4.4, 13, 15.5, 'u');                    // hull, flaring out from keel to deck
+      b.bz(RD, -58, 58, 4.4, 6, 15.5);                                      // red sheer strake
+      b.bz(WH, -54, 54, 6, 13.6, 13.6, 'd');                                // main deck cabins
+      b.bz(0x3a3d44, -54, 54, 13.6, 14.2, 13.7, 'ud');                      // deck trim band
+      b.bz(WH2, -46, 44, 14.2, 20.6, 10.6, 'd');                            // boiler/texas deck
+      for (i = -1; i <= 1; i += 2) b.bz(0x1f2226, i * 20 - 2.4, i * 20 + 2.4, 20.6, 33, 2.4, 'd'); // twin stacks
+      for (i = -1; i <= 1; i += 2) b.add(GLD, cyl(2.8, 2.8, 1.2, 8, true), i * 20, 33.6, 0, HP, 0, 0); // stack crowns
+      b.bz(WH2, -9, 9, 20.6, 26.4, 7.2, 'd');                               // pilot house
+      b.bz(GLASS, -8.6, 8.6, 23, 25.8, 7.3, 'udfb');
+      b.bz(RD, -10, 10, 26.4, 27.3, 8, 'd');                                // pilot house roof
+      b.box(GLD, -.4, .4, 27.3, 36, -.4, .4, 'd');                          // jackstaff
+      for (i = -1; i <= 1; i += 2) b.beam(DK, -52, 2, -42, 2, i * 14.2, 1.1); // paddlebox stay
+      return b.build();
+    });
+    one(g, 'steamboatPaddle', function () {
+      var b = new B(), DK = 0x3a2a1f, RD = 0xb3241f, N = 12, R = 10.6, a, ca, sa, i;
+      for (i = -1; i <= 1; i += 2) {
+        b.add(RD, cyl(10.8, 10.8, 1.6, 10, true), -46, 9.4, i * 16.2, HP, 0, 0); // paddlebox housing face
+        for (a = 0; a < N; a++) { ca = Math.cos(a * 6.2832 / N); sa = Math.sin(a * 6.2832 / N); b.beam(DK, -46 + ca * (R - 3), 9.4 + sa * (R - 3), -46 + ca * (R + 2), 9.4 + sa * (R + 2), i * 16.2, 1.8); } // paddle blades around the rim
+      }
+      return b.build();
+    });
+    return g;
+  }
   function boat(colorHex) {
     var g = new T.Group();
     one(g, 'boatH', function () {
@@ -7714,7 +7742,7 @@ function posePed(g, s) {
   window.G3M = {
     matLit: matLit, matCar: matCar, uEmi: UEMI, uNight: UNIGHT,
     car: car, ped: ped, posePed: posePed, busker: busker, dog: dog,
-    oak: oak, cypress: cypress, palm: palm, lamp: lamp, tomb: tomb, cart: cart, ferry: ferry, boat: boat, ferris: ferris,
+    oak: oak, cypress: cypress, palm: palm, lamp: lamp, tomb: tomb, cart: cart, ferry: ferry, boat: boat, steamboat: steamboat, ferris: ferris,
     statue: statue, chair: chair, pickup: pickup, marker: marker,
     CAR_TYPES: Object.keys(CARS),
     _stats: function () { return { geometries: Object.keys(GEO).length + Object.keys(BP).length * 4, materials: Object.keys(MAT).length }; }
