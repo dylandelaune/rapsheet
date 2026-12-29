@@ -8,6 +8,7 @@ let renderer, scene, camera, hemi, sun, skyDome, cw = 1, ch = 1;
 const chunks = new Map(), wallMats = new Map(), roofMats = new Map();
 let brakeMat = null, propMat, propFadeMat, carMat, ironMat, groundDetail, shadowOn = false, glowMat, beamMat, shadowMesh, partBig, partSmall, tracerLines, glowTex;
 const vehMesh = new Map(), pedMesh = new Map(), pickMesh = new Map(), carGeo = new Map(), markerPool = [];
+window.vehMeshDebug84 = vehMesh;   // test rigs only: read-only lookup of live vehicle meshes by id
 let playerMesh = null, statics = null, ferris = [], seaTex = null;
 const cam3 = G.cam3 = { yaw: 0, dist: 120, h: 52, px: 0, py: 0, pz: 0, init: false };
 G.camYaw = 0;
@@ -7398,8 +7399,18 @@ function carMesh(v) {
     }
     if (!src) { src = new THREE.Mesh(new THREE.BoxGeometry(v.spec.L, 14, v.spec.Wd), new THREE.MeshLambertMaterial({ color: hexInt(v.color) })); src.position.y = 9; const gp = new THREE.Group(); gp.add(src); src = gp; }
     bake(src, b, null); g = batchGeo(b); g.computeBoundingBox(); g.userData.siren = (src.userData && src.userData.siren) || null; carGeo.set(key, g);
+    if (src.userData && src.userData.doorNeg && src.userData.doorPos) { carGeo.set(key + '|doorNeg', src.userData.doorNeg); carGeo.set(key + '|doorPos', src.userData.doorPos); }
     auditCar84(v, key, src, g, box84, errors84); }
   const m = shad(new THREE.Mesh(g, carMat || propMat)); m.userData.key = key; m.userData.hi = g; m.userData.lo = carGeo.get(key + '|lo') || g; m.userData.far = carGeo.get(key + '|far') || m.userData.lo;
+  { const doorNegGeo = carGeo.get(key + '|doorNeg'), doorPosGeo = carGeo.get(key + '|doorPos');
+    if (doorNegGeo && doorPosGeo && !v.dead) {
+      const doorMat = new THREE.MeshLambertMaterial({ color: v.color, vertexColors: true, side: THREE.DoubleSide });
+      const mkDoor84 = geo => { const dm = new THREE.Mesh(geo, doorMat); dm.castShadow = true; dm.receiveShadow = true; const piv = new THREE.Group(); piv.position.set(geo.userData.hingeX, 0, geo.userData.hingeZ); piv.add(dm); return piv; };
+      const doorNeg = mkDoor84(doorNegGeo), doorPos = mkDoor84(doorPosGeo);
+      m.add(doorNeg); m.add(doorPos);
+      m.userData.doorNeg = doorNeg; m.userData.doorPos = doorPos; m.userData.doorMat = doorMat;
+    }
+  }
   if ((v.type === 'cop' || v.type === 'fed') && !v.dead) { const h = g.boundingBox.max.y, sp = g.userData.siren || [[-1, h + .5, -4.5, 4, 3, 7], [-1, h + .5, 4.5, 4, 3, 7]]; const r = new THREE.Mesh(new THREE.BoxGeometry(sp[0][3], sp[0][4], sp[0][5]), new THREE.MeshBasicMaterial({ color: 0x551111 })), bl = new THREE.Mesh(new THREE.BoxGeometry(sp[1][3], sp[1][4], sp[1][5]), new THREE.MeshBasicMaterial({ color: 0x111155 })); r.position.set(sp[0][0], sp[0][1], sp[0][2]); bl.position.set(sp[1][0], sp[1][1], sp[1][2]); m.add(r); m.add(bl); m.userData.sr = r; m.userData.sb = bl; }
   if (!v.dead && v.type !== 'float' && v.type !== 'streetcar') { if (!brakeMat) { const c = document.createElement('canvas'); c.width = 128; c.height = 32; const x = c.getContext('2d'); for (const u of [22, 106]) { const gr = x.createRadialGradient(u, 16, 1, u, 16, 21); gr.addColorStop(0, 'rgba(255,170,120,1)'); gr.addColorStop(.3, 'rgba(255,60,30,.85)'); gr.addColorStop(1, 'rgba(255,20,10,0)'); x.fillStyle = gr; x.fillRect(u - 22, 0, 44, 32); } brakeMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }); }
     const bk = new THREE.Mesh(new THREE.PlaneGeometry(v.spec.Wd * 1.12, 8.5), brakeMat); bk.rotation.y = -PI / 2; bk.rotation.z = 0; bk.position.set(-v.spec.L / 2 - .9, 7, 0); bk.rotation.order = 'YXZ'; bk.rotation.x = -.5; bk.visible = false; bk.renderOrder = 3; m.add(bk); m.userData.brk = bk; }   // brake lamps: a red bloom on the tail while the car slows
@@ -7679,11 +7690,26 @@ function doorFlash84(v) { // screen-space cue for a car door opening/closing: br
   const frac = el < T1 ? el / T1 : el < T2 ? 1 : 1 - (el - T2) / (T3 - T2);
   doorFlashEl.style.opacity = (frac * .85).toFixed(3);
 }
+const DOOR_OPEN_MAX84 = 1.15;   // ~66 degrees; matches doorFlash84's T1/T2/T3 envelope
+function doorAngle84(v) {
+  const el = performance.now() - v.doorAnimStart, T1 = 380, T2 = 950, T3 = 1450;
+  if (el >= T3) return 0;
+  if (el < T1) { const f = el / T1, g = 1 - f; return DOOR_OPEN_MAX84 * (1 - g * g * g); }   // ease-out swing open
+  if (el < T2) return DOOR_OPEN_MAX84;
+  const f = (el - T2) / (T3 - T2); return DOOR_OPEN_MAX84 * (1 - f * f * f);   // ease-in swing shut
+}
+function doorRotate84(v, m) {
+  const ud = m.userData;
+  if (!ud.doorNeg || !ud.doorPos) return;
+  const angle = v.doorAnimStart ? doorAngle84(v) : 0;
+  ud.doorNeg.rotation.y = v.doorSide === -1 ? -angle : 0;
+  ud.doorPos.rotation.y = v.doorSide === 1 ? angle : 0;
+}
 function syncEntities(t, night) {
   // vehicles
   const seen = new Set();
   for (const v of G.vehicles) { const d = Math.hypot(v.x - cam3.px, v.y - cam3.pz); if (d > 1300) continue; seen.add(v.id); let m = vehMesh.get(v.id);
-    const key = v.type + '|' + v.color + (v.dead ? '|x' : ''); if (m && m.userData.key !== key) { scene.remove(m); m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } m = null; }
+    const key = v.type + '|' + v.color + (v.dead ? '|x' : ''); if (m && m.userData.key !== key) { scene.remove(m); m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } if (m.userData.doorMat) m.userData.doorMat.dispose(); m = null; }
     if (!m) { m = carMesh(v); vehMesh.set(v.id, m); }
     m.position.set(v.x, v.z || 0, v.y); m.rotation.y = -v.a; m.castShadow = d < 700; { const still = !v.driver && v.ai === 'parked';
       const level84 =
@@ -7728,10 +7754,11 @@ function syncEntities(t, night) {
           : natural84;
       if (m.geometry !== want) m.geometry = want; if (m.userData.decal) m.userData.decal.visible = want === m.userData.hi; } const lean = U.clamp((v.skid ? 1 : 0) * .04, -.1, .1); m.rotation.x = lean; if (v.tell > 0) { const w = (t * 14 | 0) % 2; m.rotation.z = -.05; if (m.userData.sr) { m.userData.sr.material.color.setHex(w ? 0xffffff : 0xff3030); m.userData.sb.material.color.setHex(w ? 0x3060ff : 0xffffff); } } else if (m.rotation.z) m.rotation.z = 0;   // police car about to ram: nose dips, lights strobe white
     if (m.userData.sr && !(v.tell > 0)) { const on = v.siren && !v.dead, f = (t * 6 | 0) % 2; m.userData.sr.material.color.setHex(on && f ? 0xff3030 : 0x551111); m.userData.sb.material.color.setHex(on && !f ? 0x3060ff : 0x111155); }
+    doorRotate84(v, m);
     if (v.doorAnimStart && v === (P.car || G.lastCar)) doorFlash84(v);
     m.userData.beam.visible = night > .25 && v.driver && !v.dead && v.type !== 'float' && d < 700;
     if (m.userData.brk) { const ud = m.userData, f = v.vx * Math.cos(v.a) + v.vy * Math.sin(v.a), now = t, ddt = now - (ud.bt || now); if (ddt > .05) { const dec = (Math.abs(ud.bf || 0) - Math.abs(f)) / ddt; ud.bon = (dec > 55 && Math.abs(f) > 6) || (v === P.car && G.input && G.input.brake) ? .25 : Math.max(0, (ud.bon || 0) - ddt); ud.bf = f; ud.bt = now; } else if (!ud.bt) { ud.bt = now; ud.bf = f; } ud.brk.visible = ud.bon > 0 && d < 520 && !v.dead; } }
-  for (const [id, m] of vehMesh) if (!seen.has(id)) { scene.remove(m); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); vehMesh.delete(id); }
+  for (const [id, m] of vehMesh) if (!seen.has(id)) { scene.remove(m); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.doorMat) m.userData.doorMat.dispose(); vehMesh.delete(id); }
   // pedestrians
   seen.clear(); pedBudget = 5; let si = 0; const sm = shadowMesh, dummy = M4;
   for (const p of G.peds) { if (p.inCar) continue; const d = Math.hypot(p.x - cam3.px, p.y - cam3.pz); if (d > 620) continue; let e = pedMesh.get(p.id);

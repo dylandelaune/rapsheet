@@ -4001,6 +4001,7 @@ sirenR: makeBatch(),
 sirenB: makeBatch()
 };
 let wheelTarget = null;
+let doorTarget = null;
 let smoothSerial = 0;
 const smooth = () => ++smoothSerial;
 const colorCache = new Map();
@@ -4034,6 +4035,7 @@ clamp(dz,-W,W)
 ];
 }
 function route(c) {
+if (doorTarget) return doorTarget;
 if (wheelTarget) return wheelTarget;
 if (c === PAINT) return batches.paint;
 if (c === RED) return batches.sirenR;
@@ -4303,6 +4305,39 @@ function lowerColor() {
  if (is('wagon') || luxury || pickup) return C.steel;
  return PAINT;
 }
+/* swinging driver's door (sedan only, for now): front-door shutline bounds, matching
+ * the decal lines bodyExtras() draws for this body shape. The panel sits between the
+ * two wheel arches where the cross-section is x-invariant, so a flat sub-span of the
+ * main side skin can be lifted out whole and hinged without any seam at the cut. */
+const hasSwingDoor = is('sedan') && !low && !wreck;   // wrecks and the low-LOD body stay one solid panel: no live door mesh ever fills those, so never cut them
+const DOOR_LO = -0.45, DOOR_HI = 8.2;
+function doorSection(x,s) {
+ const w=bodyW, h=beltY(x), d=deckY(x);
+ return [
+  [x,sill,s*(w-0.74)],
+  [x,R,s*w],
+  [x,h,s*w],
+  [x,h+bevel*0.52,s*(w-0.16)],
+  [x,d,s*(w-0.73)]
+ ];
+}
+function buildDoor(s) {
+ doorTarget = makeBatch();
+ const l=doorSection(DOOR_LO,s), r=doorSection(DOOR_HI,s);
+ const out=[0,0,s], up=[0,1,s];
+ quad(lowerColor(),l[0],r[0],r[1],l[1],out);
+ quad(PAINT,l[1],r[1],r[2],l[2],out);
+ if (!low) quad(PAINT,l[2],r[2],r[3],l[3],up);
+ const j=low ? 2 : 3;
+ quad(PAINT,l[j],r[j],r[4],l[4],Y);
+ if (!low) quad(C.black,l[0],r[0],[DOOR_HI,r[0][1],s*insideW],[DOOR_LO,l[0][1],s*insideW],NY);
+ const hingeX=DOOR_HI, hingeZ=s*bodyW, batch=doorTarget, pos=batch.positions;
+ for (let i=0;i<pos.length;i+=3) { pos[i]-=hingeX; pos[i+2]-=hingeZ; }
+ const geometry=finishBatch(batch);
+ geometry.userData.hingeX=hingeX; geometry.userData.hingeZ=hingeZ;
+ doorTarget=null;
+ return geometry;
+}
 function body() {
  const n=low ? 4 : 8;
  const radius=low ? archRadius : (R+0.13)/Math.cos(PI/16);
@@ -4343,7 +4378,12 @@ function body() {
   }
   straight(x0,a0);
   straight(a0,cut);
-  straight(rear+archRadius,front-archRadius);
+  if (hasSwingDoor) {
+   straight(rear+archRadius,DOOR_LO);
+   straight(DOOR_HI,front-archRadius);
+  } else {
+   straight(rear+archRadius,front-archRadius);
+  }
   straight(front+archRadius,a1);
   straight(a1,x1);
   for (const c of [rear,front]) {
@@ -6041,6 +6081,10 @@ if (is('cop')) {
 result.sirenR=finishBatch(batches.sirenR);
 result.sirenB=finishBatch(batches.sirenB);
 }
+if (hasSwingDoor) {
+result.doorNeg=buildDoor(-1);
+result.doorPos=buildDoor(1);
+}
 return result;
 }
 function material(color) {
@@ -6126,6 +6170,10 @@ group.userData.frontAxle=model.front;
 group.userData.rearAxle=model.rear;
 group.userData.triangles=triangles;
 group.userData.sharedGeometry=true;
+if (model.doorNeg && model.doorPos) {
+group.userData.doorNeg=model.doorNeg;
+group.userData.doorPos=model.doorPos;
+}
 paint.castShadow=true;
 trim.castShadow=true;
 paint.receiveShadow=true;
