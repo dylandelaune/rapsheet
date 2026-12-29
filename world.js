@@ -368,7 +368,7 @@ const BIW = 64;
 function dist(x, y) {
   if (inRiver(x, y)) return 'river';
   if (SHIFT === 48 && x >= 0 && x < SHIFT) {
-    if (westBank(x, y)) return x >= 4 && x <= 43 && y >= 156 && y <= 185 ? 'westwego' : 'gretna';
+    if (westBank(x, y)) { if (x >= 4 && x <= 43 && y >= 156 && y <= 185) return 'westwego'; return y >= 164 ? 'swamp' : 'gretna'; }
     return y < 20 ? 'lake' : y < 80 ? 'oldmetairie' : 'carrollton';
   }
   const wb = westBank(x, y);
