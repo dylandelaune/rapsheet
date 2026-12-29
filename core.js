@@ -389,6 +389,9 @@ G.buildColliders = function () {
       add(t.x, t.y, t.k === 2 ? 2.5 : 4);
   W.wonderwallColliders = makeWonderwallColliders(W);
   for (const q of W.wonderwallColliders) add(q.x, q.y, q.r);
+  if (W.parkSites84) {
+    for (const q of W.parkSites84.posts) add(q.x, q.y, q.r);
+  }
 
   const mono84 = W.FAIR84 && W.FAIR84.ok && W.FAIR84.monorail;
   const points84 = W.monorailColliders = [];

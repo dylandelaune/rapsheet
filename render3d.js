@@ -2632,6 +2632,7 @@ function church84(b, props) {
 }
 
 function addBuilding(get, b, props, near) {
+  if (b.kind === 'civic' && b.museum84 === true) return;
   if (b.kind === 'church') { church84(b, props); return; }
   try { if (b.kind !== 'dome' && b.kind !== 'pavilion' && addHouse(b, props, near)) return; } catch (e) { console.error('house ' + e.message); }
   const { st, h, K } = bHeight(b); const pad = b.kind === 'shotgun' || b.kind === 'ranch' ? 4 : b.kind === 'mansion' ? 5 : 2;
@@ -7728,6 +7729,8 @@ e.m.geometry = wg;
   for (const [id, e] of pedMesh) if (!seen.has(id)) { scene.remove(e.m); const done = new Set(); for (const g of e.fr.concat(e.far || [])) if (!done.has(g)) { done.add(g); g.dispose(); } pedMesh.delete(id); }
   // the player
   if (!playerMesh) { const fr = bakePed(G.PLOOK, null, true); playerMesh = { m: shad(new THREE.Mesh(fr[0], propMat)), fr }; scene.add(playerMesh.m); }
+  if (!G.syncParks84) G.syncParks84 = makeParkRenderer84(G, THREE, 32);
+  G.syncParks84(scene, P);
   const pv = !P.car && !P.dead && !G.hidePlayer; playerMesh.m.visible = pv || (P.dead && !P.car && !G.hidePlayer);
   if (!playerMesh.m.visible) heroLast = null;
   if (playerMesh.m.visible) {
@@ -8131,3 +8134,316 @@ G._sd = (D, env) => streetDressing(D, env); G._sdSrc = () => streetDressing.toSt
 G._dbg3 = () => ({ scene, camera, renderer, chunks, vehMesh, pedMesh });
 G.info3D = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, chunks: chunks.size, fx: FX.mode, fxFail: FX.fail, toon: FX.toon });
 })();
+
+function makeParkRenderer84(G,THREE,T) {
+
+function parkKit84() {
+  const root = new THREE.Group(), mats = new Map(), geo = new Map();
+  function part(k, make, color, x, h, z, w, y, d) {
+    if (!geo.has(k)) geo.set(k, make());
+    if (!mats.has(color)) mats.set(color, new THREE.MeshBasicMaterial({color}));
+    const m = new THREE.Mesh(geo.get(k), mats.get(color));
+    m.position.set(x,h,z); m.scale.set(w,y,d); root.add(m); return m;
+  }
+  const box = (x,h,z,w,y,d,c) => part('b',()=>new THREE.BoxGeometry(),c,x,h,z,w,y,d);
+  const oval = (x,h,z,w,y,d,c) => part('o',()=>new THREE.SphereGeometry(1,8,5),c,x,h,z,w,y,d);
+  function rod(x,h,z,X,H,Z,r,c) {
+    const v = new THREE.Vector3(X-x,H-h,Z-z);
+    const m = part('r',()=>new THREE.CylinderGeometry(1,1,1,8),c,(x+X)/2,(h+H)/2,(z+Z)/2,r,v.length(),r);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());
+    return m;
+  }
+  function release() { mats.forEach(m=>m.dispose()); }
+  return {root,box,oval,rod,release};
+}
+
+function parkBatch84(k, group, x, z) {
+  const byGeo=new Map();
+  for (const m of k.root.children) {
+    if (!byGeo.has(m.geometry)) byGeo.set(m.geometry,[]);
+    byGeo.get(m.geometry).push(m);
+  }
+  const mat=new THREE.MeshLambertMaterial();
+  for (const [geo,ms] of byGeo) {
+    const out=new THREE.InstancedMesh(geo,mat,ms.length);
+    out.position.set(x,0,z); out.frustumCulled=false;
+    ms.forEach((m,j)=>{m.updateMatrix();out.setMatrixAt(j,m.matrix);out.setColorAt(j,m.material.color);});
+    group.add(out);
+  }
+  k.release();
+}
+
+function parkPlate84(g,text,x,h,z,w,d,bg,turn=0) {
+  const el=document.createElement('canvas'); el.width=1024; el.height=128;
+  const c=el.getContext('2d');
+  c.fillStyle=bg;c.fillRect(0,0,1024,128);
+  c.fillStyle='#ffe3a0';c.textAlign='center';c.textBaseline='middle';
+  c.font='bold 88px Georgia, serif';c.fillText(text,512,68,978);
+  const tex=new THREE.CanvasTexture(el);
+  if ('colorSpace' in tex) tex.colorSpace=THREE.SRGBColorSpace;
+  else if (THREE.sRGBEncoding) tex.encoding=THREE.sRGBEncoding;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));
+  m.position.set(x,h,z);m.rotation.y=turn;g.add(m);
+}
+
+function museum84(b, props) {
+  const k=parkKit84(), {box,rod,oval}=k;
+  const stone=b.c1, trim='#fff0cf', base='#ad9776', bronze='#ae8245';
+  const glass='#213e49', slate='#344450', gold='#ffd584';
+  const cut=(5-b.h)*T;
+  box(0,4,-92+cut/2,316,8,132-cut,base);
+  box(0,45,-96+cut/2,316,74,124-cut,stone);
+  box(0,83,-96+cut/2,318,4,126-cut,trim);
+  box(0,86,-96+cut/2,308,3,117-cut,slate);
+  for (const s of [-1,1]) {
+    const x=116*s;
+    box(x,39,-18,84,78,32,stone);
+    for(const [y,h,w,c] of [[5,10,85,base],[13,2,86,trim],[40,2,85,trim],[71,2,85,base],[78,6,87,trim],[82,2,84,slate]]) box(x,y,-18,w,h,34,c);
+    for(const j of [-1,0,1]) for(const y of [26,55]) {
+      const u=x+j*25;
+      box(u,y,-1,15,22,1,base);
+      box(u,y,-.3,12,19,.6,glass);
+      box(u,y,.2,1,19,.5,bronze);
+      box(u,y+4,.2,12,1,.5,bronze);
+    }
+    box(x,44,.7,19,48,1,s<0?'#155858':'#883847');
+    oval(x,49,1.5,6,6,.5,gold);
+    box(x,32,1.5,12,1,.5,trim);
+    for(let j=0;j<6;j++) {
+      const z=-47-j*(19-cut/5);
+      box(158*s,41,z,2,45,11,glass);
+      box(159*s,42,z,1,2,12,bronze);
+    }
+  }
+  for(let i=0;i<6;i++) box(0,.8+i*1.5,-2-i*4,145,1.6,4.2,i%2?stone:trim);
+  box(0,6,-29,147,12,10,stone);
+  for(const x of [-26,0,26]) {
+    box(x,28,-33,22,36,2,bronze);
+    box(x,28,-31.5,19,33,1,glass);
+    box(x,28,-30.8,1,33,1,bronze);
+    box(x,37,-30.8,20,1,1,bronze);
+  }
+  for(const x of [-60,-36,-12,12,36,60]) {
+    box(x,8,-16,13,14,13,base);
+    rod(x,15,-16,x,18,-16,5.8,trim);
+    rod(x,18,-16,x,66,-16,4.1,trim);
+    rod(x,65,-16,x,68,-16,5.5,base);
+    box(x,69,-16,13,3,13,trim);
+  }
+  box(0,76,-18,148,12,32,slate);
+  box(0,83,-18,154,3,35,trim);
+  const face=new THREE.Shape();
+  face.moveTo(-76,0); face.lineTo(76,0); face.lineTo(0,23); face.closePath();
+  const ped=new THREE.Mesh(new THREE.ExtrudeGeometry(face,{depth:31,bevelEnabled:false}),new THREE.MeshBasicMaterial({color:stone}));
+  ped.position.set(0,84,-33); k.root.add(ped);
+  for(const s of [-1,1]) rod(0,107,-1,77*s,84,-1,2.1,trim);
+  oval(0,94,-1,5,5,1.3,bronze);
+
+  const site=G.W.parkSites84.museum;
+  site.pads.forEach(([u,v],i)=>{
+    const x=(site.X+u+.5-site.b.x-site.b.w/2)*T, z=(site.Y+v+.5-site.b.y-site.b.h)*T;
+    const color=['#367a71','#ae4b32','#d39b35','#264958','#47705a'][i];
+    box(x,3,z,23,6,23,base);
+    box(x,7,z,20,2,20,trim);
+    if(i===0) {
+      for(let j=0;j<10;j++) {
+        const a=j*Math.PI/5, d=a+Math.PI/5;
+        rod(x+11*Math.cos(a),19+11*Math.sin(a),z,x+11*Math.cos(d),19+11*Math.sin(d),z,2.4,color);
+      }
+    } else if(i===1) {
+      for(const s of [-1,1]) rod(x+s*6,8,z,x-s*6,31,z+s*3,3,color);
+    } else if(i===2) {
+      for(let j=0;j<3;j++) oval(x,12+j*8,z,9-j*2,4.5,8-j,color);
+    } else if(i===3) {
+      for(let j=0;j<8;j++) box(x,10+j*3,z,20,3,5,color).rotation.y=.34*j;
+    } else {
+      rod(x,8,z,x,32,z,2,bronze);
+      for(const s of [-1,1]) oval(x+s*5,22,z,4,11,3,color).rotation.z=-s*.45;
+    }
+  });
+  const X=(b.x+b.w/2)*T,Z=(b.y+b.h)*T;
+  parkBatch84(k,props,X,Z);ped.material.dispose();
+  parkPlate84(props,b.sign,X,76,Z-1.6,141,10,'#273842');
+}
+
+function zooShell84(site,props) {
+  const k=parkKit84(), {box,rod,oval}=k;
+  const pine='#164b40', oak='#86522f', cap='#ecc878', wall='#e8d2ac', wire='#304941';
+  const z=16.5*T, cx=11.5*T;
+  for (const [u,v] of site.pads) {
+    const x=(u+.5)*T;
+    box(x,19,z,17,38,17,wall);
+    box(x,3,z,20,6,20,oak);
+    box(x,37,z,21,4,21,cap);
+    oval(x,42,z,5,5,5,pine);
+  }
+  box(cx,39,z,4*T,13,8,pine);
+  for(const y of [32,46]) box(cx,y,z,4*T,1.5,9,cap);
+  for(let i=-6;i<6;i++) {
+    const h=j=>46+15*(1-j*j/36);
+    rod(cx+i*T/3,h(i),z,cx+(i+1)*T/3,h(i+1),z,1.4,pine);
+    if(i>-6) rod(cx+i*T/3,46,z,cx+i*T/3,h(i),z,.5,cap);
+  }
+  site.pens.forEach(([u,v,w,h],i)=>{
+    const x=u*T,a=v*T,Wd=w*T,D=h*T,X=x+Wd,Z=a+D;
+    const mx=x+Wd/2,mz=a+D/2;
+    const avi=i===2, wood=avi?wire:oak, top=avi?43:i?14:25;
+    box(mx,.35,mz,Wd,.7,D,['#b99354','#65814f','#8b9751'][i]);
+    if(i===1) oval(mx,.8,mz,83,.35,32,'#396e69');
+    for(const zz of [a,Z]) for(let j=0;j<=w*2;j++) box(x+j*T/2,top/2,zz,2.5,top,2.5,wood);
+    for(const xx of [x,X]) for(let j=1;j<h*2;j++) box(xx,top/2,a+j*T/2,2.5,top,2.5,wood);
+    for(const y of [4,top*.56,top-1]) {
+      for(const zz of [a,Z]) box(mx,y,zz,Wd,1.25,1.3,wood);
+      for(const xx of [x,X]) box(xx,y,mz,1.3,1.25,D,wood);
+    }
+    if(avi) {
+      for(let j=0;j<16;j++) {
+        const ang=j*Math.PI/8, c=Math.cos(ang), s=Math.sin(ang);
+        const r=Wd/2/Math.max(Math.abs(c),Math.abs(s));
+        const p=mx+41*c,q=mz+41*s;
+        rod(mx+r*c,top,mz+r*s,p,64,q,.9,wire);
+        rod(p,64,q,mx,72,mz,.9,wire);
+        rod(p,64,q,mx+41*Math.cos(ang+Math.PI/8),64,mz+41*Math.sin(ang+Math.PI/8),.8,wire);
+      }
+      rod(mx,0,mz,mx,39,mz,2.5,oak);
+      for(const yy of [18,32]) rod(mx-45,yy,mz,mx+45,yy,mz,1.5,oak);
+    } else {
+      for(const s of [-1,1]) {
+        const tx=mx+86*s;
+        rod(tx,0,mz-26,tx,33,mz-26,3,oak);
+        oval(tx,34,mz-26,18,16,16,pine);
+        oval(tx-9,4,mz+17,13,6,10,'#857965');
+      }
+    }
+  });
+  const X=site.X*T,Z=site.Y*T;
+  parkBatch84(k,props,X,Z);
+  for(const s of [-1,1]) parkPlate84(props,'CYPRESS BEND ZOO',X+cx,39,Z+z+s*4.2,121,12,pine,s<0?Math.PI:0);
+  for(const [u,v,txt] of [[4.5,13,'JAGUAR'],[16.5,13,'ALLIGATORS']])
+    parkPlate84(props,txt,X+u*T,8,Z+v*T-1.6,47,8,pine,Math.PI);
+  parkPlate84(props,'AVIARY',X+20*T,13,Z+7*T+1.6,44,8,pine);
+}
+
+function parkAnimals84(site) {
+  const m=new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,5),new THREE.MeshLambertMaterial(),256);
+  m.position.set(site.X*T,0,site.Y*T);
+  m.frustumCulled=false;
+  const obj=new THREE.Object3D(), color=new THREE.Color();
+  const black='#282323', pink='#fc8779', ivory='#ffe5c3', russet='#bd7640', olive='#46593b', amber='#eaa535';
+  let init=true;
+  function tick(t) {
+    let n=0;
+    function e(x,y,z,a,b,c,tint,roll=0,yaw=0) {
+      obj.position.set(x,y,z);obj.scale.set(a,b,c);
+      obj.rotation.set(0,yaw,roll,'YXZ');
+      obj.updateMatrix();
+      m.setMatrixAt(n,obj.matrix);
+      if(init) m.setColorAt(n,color.set(tint));
+      n++;
+    }
+
+    for(let i=0;i<8;i++) {
+      const x=(9.4+i%4*1.21+Math.floor(i/4)*.3)*T;
+      const z=(10.38+Math.floor(i/4)*.96+.19*Math.sin(i*5))*T;
+      const s=i%3===0?-1:1, a=.32+.68*Math.pow(.5+.5*Math.cos(t*.94+i*2),4);
+      e(x,3,z,.33,6,.33,russet);
+      e(x,9,z,4.8,2.8,2.7,pink);
+      e(x-s,10,z,3.5,2.2,2.85,'#e55665');
+      const nx=x+s*3, ex=nx+s*10*Math.sin(a), ey=10+10*Math.cos(a);
+      e((nx+ex)/2,(10+ey)/2,z,.9,5.9,.85,pink,-s*a);
+      e(ex,ey,z,1.95,1.7,1.6,pink);
+      e(ex+s*2.2,ey-.7,z,1.7,.85,.8,black,-s*.5);
+    }
+
+    for(let i=0;i<3;i++) {
+      const x=18.5*T+(i-1)*48,z=14.5*T+(i-1)*14,s=i===1?-1:1;
+      const y=3+.38*Math.sin(t*.97+i*2);
+      e(x,y,z,15,3.6,5.5,olive);
+      e(x-s*17,y,z,13,2,3,olive,0,.15*Math.sin(t+i));
+      e(x+s*16,y,z,8.5,2.2,4,olive);
+      for(const d of [-1,1]) {
+        e(x+s*12,y+2,z+d*2.6,1.2,1,1,amber);
+        for(const j of [-1,1]) e(x+j*7,y-1,z+d*5,3,1.4,3,olive);
+      }
+      for(let j=-2;j<=2;j++) e(x+j*4,y+3,z,1.5,1.5,1.5,'#34442d');
+    }
+
+    for(let i=0;i<6;i++) {
+      const x=20*T+(i%3-1)*28,y=(i<3?18:32)+4,z=5*T;
+      const c=['#b82e30','#18836a','#2566ab'][i%3],d=.65*Math.sin(t*3+i);
+      e(x,y,z,3,4,2.9,c);
+      e(x+1,y+4+d,z,2.6,2.4,2.5,c);
+      e(x+3.5,y+3.5+d,z,1.8,1.2,1,amber);
+      e(x-2,y-3,z,1.3,5,1.4,c,-.55);
+      for(const s of [-1,1]) e(x-.7,y,z+s*2.3,2,3.2,1.2,'#173e49',-.32);
+    }
+
+    const u=t*.39, x=4.5*T+60*Math.sin(u), z=14.5*T+13*Math.cos(u);
+    const yaw=Math.atan2(13*Math.sin(u),60*Math.cos(u)), cs=Math.cos(yaw), sn=Math.sin(yaw);
+    function cat(a,h,b,l,r,d,c,roll=0) {
+      e(x+cs*a+sn*b,h,z-sn*a+cs*b,l,r,d,c,roll,yaw);
+    }
+    cat(0,12,0,13,5.5,5,amber);
+    cat(12,15,0,5.6,5.2,5.3,amber);
+    cat(16,13,0,3,2.5,3.5,ivory);
+    cat(19,14,0,1,1,1.6,black);
+    for(const s of [-1,1]) {
+      cat(10,19,s*3,1.6,2,1.4,black);
+      cat(15.8,16,s*3.1,.7,.65,.7,black);
+      for(const j of [-1,1]) {
+        const q=s*j*Math.sin(6*t);
+        cat(j*8+q*1.7,6.6+Math.max(0,q),s*3,2.4,6.3,1.9,amber,q*.32);
+      }
+      for(let j=-3;j<=3;j++) cat(j*3,13+j%2,s*4.5,.93,1.1,.85,black);
+    }
+    for(let j=0;j<7;j++) cat(-11-2*j,13-j*.6,2.5*Math.sin(t+j*.45),1.85,1.1,1.1,j%2?amber:black);
+    m.count=n; m.instanceMatrix.needsUpdate=true; init=false;
+  }
+  tick(0);
+  m.userData.parkTick84=tick; return m;
+}
+
+function syncParks84(scene,P) {
+  const s=G.W.parkSites84, ud=scene.userData;
+  if (!s && !ud.parks84) return;
+  const state=ud.parks84 || (ud.parks84={});
+  for (const id of ['museum','zoo']) {
+    const p=s && s[id], zoo=id==='zoo';
+    let live=state[id];
+    const dist=p ? Math.hypot(P.x-(p.X+(zoo?11.5:7))*T,P.y-(p.Y+(zoo?8.5:8))*T) : Infinity;
+    if (live && (p!==live.site || dist>1750)) {
+      scene.remove(live.group);
+      const mats=new Set();
+      live.group.traverse(m=>{
+        if (!m.isMesh) return;
+        if(m.isInstancedMesh && m.dispose) m.dispose();
+        m.geometry.dispose(); mats.add(m.material);
+      });
+      for(const m of mats) { if(m.map)m.map.dispose();m.dispose(); }
+      live=state[id]=null;
+    }
+    if (!p || (!live && dist>1450)) continue;
+    if (!live) {
+      const g=new THREE.Group();
+      g.name=zoo?'Cypress Bend Zoo':'New Crescent Museum';
+      live=state[id]={site:p,group:g,t:0,last:0};
+      if (zoo) {
+        zooShell84(p,g);
+        const animals=parkAnimals84(p);
+        g.add(animals);live.animals=animals;
+      } else museum84(p.b,g);
+      scene.add(g);
+    }
+    if(zoo) {
+      live.animals.visible=dist<900;
+      const now=performance.now()/1000;
+      if (live.animals.visible && G.state==='play' && now-live.last>=1/30) {
+        live.t+=Math.min(.1,now-live.last);
+        live.last=now;live.animals.userData.parkTick84(live.t);
+      }
+    }
+  }
+}
+
+return syncParks84;
+}

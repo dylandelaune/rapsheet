@@ -968,6 +968,7 @@ function generate() {
     fillBand(0, SHIFT, westRnd);
   }
   for (let k = 0; k < tiles.length; k++) if (tiles[k] === TT.FREE) tiles[k] = TT.GRASS;
+  parkSites84();
   for (const L of LM) if (!LOC[L.id]) console.warn('landmark not placed', L.id);
   for (let k = trees.length - 1; k >= 0; k--) { const t = tileAt(Math.floor(trees[k].x / T), Math.floor(trees[k].y / T)); if (t === TT.WATER || t === TT.ROAD || t === TT.BRIDGE || t === TT.WHARF || t === TT.BLD || t === TT.TRACK) trees.splice(k, 1); }
   // lamps at real intersections
@@ -1064,6 +1065,53 @@ function westCell84(r, R, type, rnd) {
   }
   fillFree(r, TT.GRASS);
 }
+function parkSites84() {
+  const sites = G.W.parkSites84 = {posts:[]};
+  for (const s of SPECIAL) {
+    if (s.type !== 'audubon' && s.type !== 'citypark') continue;
+    const zoo = s.type === 'audubon', X = s.r[0]+1, Y = s.r[1]+1;
+    const paths = zoo ? [[5,4,13,1],[1,12,17,1],[5,5,1,7],[17,5,1,7]]
+      : [[11,8,4,1],[4,9,6,1],[4,10,1,2],[8,10,1,2],[0,12,12,1],[6,13,2,3]];
+    const pens = zoo ? [[1,13,7,3],[15,13,7,3],[18,3,4,4]] : [];
+    const pads = zoo ? [[9,16,1,1],[13,16,1,1]] : [[2,9,1,1],[11,9,1,1],[13,7,1,1],[2,13,1,1],[11,13,1,1]];
+    function each(rects,fn) {
+      for (const [u,v,w,h] of rects) for (let j=0;j<h;j++) for (let i=0;i<w;i++)
+        if (fn(X+u+i,Y+v+j) === false) {
+        const x=X+u+i, y=Y+v+j;
+        console.warn('Park tile rejected',s.type,{x,y,tile:tileAt(x,y),rect:[u,v,w,h]});
+        return false;
+      }
+      return true;
+    }
+    const footprint = [2,4,10,4];
+    const fixed = [...pads,...pens,...(zoo ? [] : [footprint])];
+    if (!each(fixed,(x,y)=>tileAt(x,y)===TT.GRASS) ||
+        !each(paths,(x,y)=>[TT.GRASS,TT.PLAZA].includes(tileAt(x,y))) ||
+        (zoo && !each([[9,10,5,2]],(x,y)=>tileAt(x,y)===TT.POND))) {
+      continue;
+    }
+    const site = {X,Y,pens,pads};
+    if (zoo) sites.zoo = site;
+    else {
+      sites.museum = site;
+      const [u,v,w,h] = footprint;
+      site.b = addB(X+u,Y+v,w,h,'civic','#e8dfc9','#646872',()=>.84,{side:'S',museum84:true,sign:'NEW CRESCENT MUSEUM OF ART'});
+    }
+    each(paths,(x,y)=>{ tiles[idx(x,y)] = TT.PLAZA; });
+    for (const [u,v] of pads) sites.posts.push({x:(X+u+.5)*T,y:(Y+v+.5)*T,r:zoo?10:12});
+    for (const [u,v,w,h] of pens) {
+      for (let i=0;i<=w*4;i++) for (const j of [0,h]) sites.posts.push({x:(X+u+i/4)*T,y:(Y+v+j)*T,r:4});
+      for (let i=1;i<h*4;i++) for (const j of [0,w]) sites.posts.push({x:(X+u+j)*T,y:(Y+v+i/4)*T,r:4});
+    }
+    const trims = [...fixed,...paths,...(zoo ? [[9,15,5,2],[11,13,1,3]] : [[0,8,11,1]])];
+    for (let i=trees.length-1;i>=0;i--) {
+      const t=trees[i], a=t.x/T-X, b=t.y/T-Y;
+      if (trims.some(([x,y,w,h])=>a>=x-.24 && b>=y-.24 && a<=x+w+.24 && b<=y+h+.24)) trees.splice(i,1);
+    }
+    decor.push({k:'label',x:(X+(zoo?11.5:7))*T,y:(Y+(zoo?14.8:7))*T,t:zoo?'CYPRESS BEND ZOO':'NEW CRESCENT MUSEUM OF ART'});
+  }
+}
+
 function genCell(r, type, rnd) {
   const z = DZ[type]; if (z && r.x0 >= SHIFT) setZone(r, z);
   let x, y;
