@@ -2326,9 +2326,11 @@ const b=message;
 
 begin(b,fade(toast));
 
+const hi84=Math.max(20,Math.min(34,Math.floor(b.h*.42)));
+const lo84=Math.max(18,Math.min(hi84-2,Math.floor(b.h*.3)));
 const p=wrap(
 "toast",toast.text,b.w-16,
-20,20,b.h>=60?3:2,"600"
+hi84,lo84,b.h>=60?3:2,"600"
 );
 
 paragraph(b,p,"#fff",b.h/2,23);
