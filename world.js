@@ -971,6 +971,14 @@ function generate() {
   parkSites84();
   for (const L of LM) if (!LOC[L.id]) console.warn('landmark not placed', L.id);
   for (let k = trees.length - 1; k >= 0; k--) { const t = tileAt(Math.floor(trees[k].x / T), Math.floor(trees[k].y / T)); if (t === TT.WATER || t === TT.ROAD || t === TT.BRIDGE || t === TT.WHARF || t === TT.BLD || t === TT.TRACK) trees.splice(k, 1); }
+  // ferry landing ticket booths: small set dressing on the plaza/grass beside each crossing point (decor only, clear of the ferry lane itself)
+  for (const [bx, by] of [[187 + SHIFT, 126], [187 + SHIFT, 152]]) {
+    let clearSpot = true;
+    for (let b = 0; b < 2 && clearSpot; b++) for (let a = 0; a < 3 && clearSpot; a++) { const t = tiles[idx(bx + a, by + b)]; if (t !== TT.PLAZA && t !== TT.GRASS) clearSpot = false; }
+    if (!clearSpot) continue;
+    for (let b = 0; b < 2; b++) for (let a = 0; a < 3; a++) tiles[idx(bx + a, by + b)] = TT.BLD;
+    buildings.push({ x: bx, y: by, w: 3, h: 2, kind: 'shed', c1: '#d9c9a0', c2: '#6b6f78', seed: (bx * 31 + by) | 0, sign: 'FERRY TICKETS', side: 'W' });
+  }
   // lamps at real intersections
   for (const c of VX) for (const r of HY) { if (!(isRoad(c, r) && isRoad(c + 1, r + 1))) continue; if (!(sH[idx(c, r)] && sV[idx(c, r)])) continue; if (tileAt(c, r) === TT.DIRT) continue;
     if (!solidAt(c - 1, r - 1) && !isRoad(c - 1, r - 1)) lamps.push({ x: (c - .3) * T, y: (r - .3) * T }); if (!solidAt(c + 2, r + 2) && !isRoad(c + 2, r + 2)) lamps.push({ x: (c + 2.3) * T, y: (r + 2.3) * T }); }
@@ -1295,7 +1303,7 @@ function genCell(r, type, rnd) {
     case 'market': { // the Quarter riverfront: brewery, cafe, the long market sheds, the river walk
       for (const [bx, bw, kind, sign, c] of [[190 + SHIFT, 5, 'civic', NAMES.brewery, '#b0a79a'], [199 + SHIFT, 4, 'store', '', '#c96f5a'], [208 + SHIFT, 4, 'store', '', '#7fa88c'], [241 + SHIFT, 6, 'shed', NAMES.market, '#d9c9a0'], [248 + SHIFT, 6, 'shed', NAMES.market, '#d9c9a0'], [255 + SHIFT, 6, 'shed', NAMES.market2, '#d9c9a0']]) if (bx >= r.x0 && bx + bw - 1 <= r.x1 && freeRect(bx, r.y0 + 1, bw, 2)) addB(bx, r.y0 + 1, bw, 2, kind, c, pick(rnd, PAL.roof), rnd, { side: 'N', sign: (sign || signFor('quarter', rnd)).toUpperCase() });
       for (x = r.x0; x <= r.x1; x += 5) if (tileAt(x, r.y1) === TT.FREE) tree((x + .5) * T, (r.y1 + .5) * T, 16, 2);
-      if (221 + SHIFT >= r.x0 && 221 + SHIFT <= r.x1) decor.push({ k: 'steamboat', x: (221 + SHIFT + .5) * T, y: 130.5 * T, a: 0 }); // moored riverboat landmark, clear of the market sheds and the brewery
+      if (221 + SHIFT >= r.x0 && 221 + SHIFT <= r.x1) decor.push({ k: 'steamboat', x: (221 + SHIFT + .5) * T, y: 130.5 * T, a: Math.PI / 2 }); // moored riverboat landmark, hull running east-west per Dylan, clear of the market sheds and the brewery
       fillFree(r, TT.PLAZA); break; }
     case 'citypark': case 'audubon': case 'tambourpark': {
       const cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2;
