@@ -2007,23 +2007,10 @@ if(car && car!==lastCar && car.name && car.t>0) {
 offer("car",car.name,1.8,car);
 }
 
-if(radio && radio!==lastRadio && radio.t>0) {
-const s=radio.st;
-const meta=s
-? [s.freq,s.dj].filter(Boolean).join("  •  ")
-: "";
-
-const nick=s && s.name && s.name.match(/["“]([^"”]+)["”]/);
-
-offer(
-"radio",
-s?(nick?nick[1].trim():s.name):"Radio Off",
-3.5,
-radio,
-meta,
-radio.line||""
-);
-}
+// v2: radio station/DJ-line banner no longer shown — it was rendering too
+// large, dead center of the driving screen. Audio (AudioSys.nextStation()
+// in core.js) plays independently of this and is untouched; only the
+// on-screen announcement banner is suppressed here.
 
 lastCar=car;
 lastRadio=radio;
