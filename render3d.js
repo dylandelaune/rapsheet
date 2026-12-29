@@ -599,7 +599,7 @@ function towerExtras(get,b,x0,z0,x1,z1,h,st,cA,cB) {
 }
 const cA = new THREE.Color(), cB = new THREE.Color(), cC = new THREE.Color();
 /* Astra's houses: the front wall lands on the lot line, porch and gallery reach over the banquette */
-const HK = { townhouse: { ky: STOREY / 3.39, out: 9 / 1.7 }, shotgun: { ky: 17.2, out: 2.4 }, mansion: { ky: 16, out: 2.6 }, corner: { ky: 18, out: 5 } };
+const HK = { townhouse: { ky: STOREY / 3.39, out: 9 / 1.7 }, shotgun: { ky: 8.6, out: 2.4 }, mansion: { ky: 8, out: 2.6 }, corner: { ky: 9, out: 5 } };
 const bldAt = (x, y) => W.tileAt(x, y) === TT.BLD;
 function cornerSide(b) { // a shop with a banquette on one flank gets the cut-corner door; returns the flank (-1, 1) or 0
   if (b.kind !== 'store' || b.lm || (b.side !== 'N' && b.side !== 'S') || b.w > 3 || b.h > 3 || b.w > b.h * 1.6) return 0;
