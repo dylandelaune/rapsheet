@@ -8076,9 +8076,13 @@ function buildStatics() { // the bridge, the ferries, the sausage carts
       i10Box(bx, hY2 - 5.5, zc, 12, 3.5, wd - 8); // upper-deck cap
     }
 
-    const span = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), conc, boxes.length);
-    boxes.forEach((m, i) => span.setMatrixAt(i, m));
-    g.add(span);
+    const spanGeo = new THREE.BoxGeometry(1, 1, 1);
+    for (const m of boxes) {
+      const bx84 = new THREE.Mesh(spanGeo, conc);
+      bx84.matrix.copy(m);
+      bx84.matrixAutoUpdate = false;
+      g.add(bx84);
+    }
 
     for (let x = ex0 + 48; x < ex1; x += 160) { const tx = Math.floor(x / T); if (W.isRoad(tx, E.y0) || W.isRoad(tx - 1, E.y0) || W.isRoad(tx + 1, E.y0)) continue; const cap = new THREE.Mesh(new THREE.BoxGeometry(9, 6, wd + 4), conc); cap.position.set(x, hY - 5.5, zc); g.add(cap); const capU = new THREE.Mesh(new THREE.BoxGeometry(9, 6, wd + 4), conc); capU.position.set(x, hY2 - 5.5, zc); g.add(capU); for (const zz of [ez0 + 22, ez1 - 22]) { const col = new THREE.Mesh(new THREE.BoxGeometry(8, hY - 8, 8), conc); col.position.set(x, (hY - 8) / 2, zz); g.add(col); const riser = new THREE.Mesh(new THREE.BoxGeometry(8, 34, 8), conc); riser.position.set(x, 60.5, zz); g.add(riser); } } }
   bake(g, b, null); g.traverse(o => o.geometry && o.geometry.dispose());
