@@ -1440,7 +1440,7 @@ const SPOTS = {
   buskers: [[224.2, 115.5, 'horn'], [225.4, 115.6, 'box'], [223.0, 115.4, 'gtr'], [208.5, 100.6, 'horn'], [245.5, 93.6, 'gtr'], [194.5, 100.6, 'box']]
 };
 /* labels for the pause-menu map: [tile x, tile y, text, colour] */
-const MAPLABELS = [[184, 4, NAMES.lake.toUpperCase(), '#9fd8ea'], [226, 139, NAMES.river.toUpperCase(), '#e0cfa0'], [228, 97, DN[1]], [150, 92, DN[2]], [70, 111, DN[3]], [70, 126, DN[4]], [240, 56, DN[5]], [286, 90, DN[6]], [334, 96, DN[7]], [70, 36, DN[8]], [236, 26, DN[19], '#b8f0a8'], [60, 16, DN[9]], [232, 166, DN[14]], [108, 177, DN[15]], [30, 186, DN[16], '#b8f0a8'], [140, 139, DN[18], '#ff9ad0'], [330, 34, DN[12]], [20, 100, DN[20], '#b8f0a8'], [66, 88, DN[13]], [139, 63, 'Pelican Dome', '#ffe9a8'], [287, 36, DN[24], '#ffe9a8'], [146, 126, DN[17]]];
+const MAPLABELS = [[184, 4, NAMES.lake.toUpperCase(), '#9fd8ea'], [226, 139, NAMES.river.toUpperCase(), '#e0cfa0'], [228, 97, DN[1]], [150, 92, DN[2]], [70, 111, DN[3]], [70, 126, DN[4]], [240, 56, DN[5]], [286, 90, DN[6]], [334, 96, DN[7]], [70, 36, DN[8]], [236, 26, DN[19], '#b8f0a8'], [60, 16, DN[9]], [232, 166, DN[14]], [108, 177, DN[15]], [-38, 150, DN[16], '#b8f0a8'], [140, 139, DN[18], '#ff9ad0'], [330, 34, DN[12]], [20, 100, DN[20], '#b8f0a8'], [66, 88, DN[13]], [139, 63, 'Pelican Dome', '#ffe9a8'], [287, 36, DN[24], '#ffe9a8'], [146, 126, DN[17]]];
 if (SHIFT) {
   SPOTS.attract.x += SHIFT * T;
   for (const p of SPOTS.vendors) p[0] += SHIFT;

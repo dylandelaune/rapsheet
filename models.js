@@ -8869,13 +8869,13 @@ window.GPTFAR={car,ped};
     // Bushy, period-appropriate curly/wavy volume: a bigger silhouette
     // standing well off the scalp, with more pronounced row-to-row
     // ripple so it reads as thick, textured hair rather than a cap.
-    a.loft(hair, 10, [
-      [(x,z) => 118 + 58*x - 13*Math.abs(z) + 6*z + 5*Math.sin(z*1.6), 112, 97, 2],
-      [(x,z) => 146 + 40*x + 6*z + 7*Math.sin(z*2.1+1), 130, 105, -12, tint(hair,.82)],
-      [(x,z) => 185 + 20*x + 7*z + 6*Math.sin(z*1.8+2), 128, 104, -16],
-      [(x,z) => 214 + 16*x + 5*z + 4*Math.sin(z*2.4), 110, 94, -19, tint(hair,1.1)],
-      [231, 86, 74, -22, tint(hair,1.13)],
-      [245, 48, 42, -24, tint(hair,1.16)]
+    a.loft(hair, 12, [
+      [(x,z) => 118 + 62*x - 16*Math.abs(z) + 8*z + 7*Math.sin(z*1.6), 124, 118, 2],
+      [(x,z) => 144 + 44*x + 9*z + 10*Math.sin(z*2.1+1), 158, 140, -14, tint(hair,.82)],
+      [(x,z) => 184 + 24*x + 10*z + 9*Math.sin(z*1.8+2), 157, 139, -19],
+      [(x,z) => 217 + 19*x + 7*z + 6*Math.sin(z*2.4), 138, 125, -23, tint(hair,1.1)],
+      [240, 110, 101, -26, tint(hair,1.13)],
+      [260, 64, 58, -28, tint(hair,1.16)]
     ], false, 3);
 
     if (!hi) return;
@@ -8883,16 +8883,16 @@ window.GPTFAR={car,ped};
     const profile = (z, lift) => {
       const k = z*z / 4096;
       return [
-        [102-52*k, 176-23*k, z],
-        [128-50*k*k+.55*lift, 204-23*k, .99*z-12*(1-k)],
-        [104-48*k, 236-28*k+lift, .97*z+7*(1-k)],
-        [42-22*k, 251-34*k+lift, .80*z+22*(1-k)],
-        [-34, 225-25*k, .72*z+18*(1-k)]
+        [122-58*k, 176-23*k, z],
+        [156-54*k*k+.7*lift, 208-23*k, .99*z-16*(1-k)],
+        [130-52*k, 246-30*k+lift, .97*z+9*(1-k)],
+        [56-26*k, 263-36*k+lift, .80*z+28*(1-k)],
+        [-42, 232-26*k, .72*z+23*(1-k)]
       ];
     };
 
     const crest = [
-      [-64,0],[-49,8],[-37,0],[-24,12],[-10,3],[5,16],[16,6],[29,10],[40,-2],[51,5],[64,0]
+      [-64,0],[-49,12],[-37,0],[-24,17],[-10,4],[5,22],[16,8],[29,14],[40,-3],[51,7],[64,0]
     ];
 
     let left = profile(-64,0);
