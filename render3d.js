@@ -7118,7 +7118,7 @@ function buildChunk(cx, cy) {
     }
     const tx0 = Math.floor(x0 / T), ty0 = Math.floor(z0 / T);
     for (let ty = ty0; ty < ty0 + CS / T; ty++) for (let tx = tx0; tx < tx0 + CS / T; tx++) if (W.tileAt(tx, ty) === TT.TOMB) { try { bake(W.zone[W.idx(tx, ty)] === W.DZ.square ? M.statue() : M.tomb(), props, at((tx + .5) * T, 0, (ty + .5) * T, W.zone[W.idx(tx, ty)] === W.DZ.square ? 0 : ((tx + ty) % 2) * PI / 2)); } catch (e) {} }
-    for (const d of W.decor) if (d.x >= x0 && d.x < x1 && d.y >= z0 && d.y < z1) { try { if (d.k === 'boat') bake(M.boat(d.c), props, at(d.x, -1, d.y, PI / 2)); else if (d.k === 'chair') bake(M.chair(), props, at(d.x, 0, d.y, .6)); else if (d.k === 'wheel') { const f = M.ferris(); f.position.set(d.x, 0, d.y); f.rotation.y = .5; toonTree(f); grp.add(f); ferris.push(f); grp.userData.ferris = f; } } catch (e) {} }
+    for (const d of W.decor) if (d.x >= x0 && d.x < x1 && d.y >= z0 && d.y < z1) { try { if (d.k === 'boat') bake(M.boat(d.c), props, at(d.x, -1, d.y, PI / 2)); else if (d.k === 'steamboat') bake(M.steamboat(), props, at(d.x, -1, d.y, d.a || 0)); else if (d.k === 'chair') bake(M.chair(), props, at(d.x, 0, d.y, .6)); else if (d.k === 'wheel') { const f = M.ferris(); f.position.set(d.x, 0, d.y); f.rotation.y = .5; toonTree(f); grp.add(f); ferris.push(f); grp.userData.ferris = f; } } catch (e) {} }
   }
   try { if (typeof streetDressing === 'function') { const sdEnv = { label: LB ? (text, style, bl, br, tr, tl, seed) => labelQuad(LB, text, style, bl, br, tr, tl, seed) : null, streetAt: (x, z) => W.streetAt(x, z), signs: (window.FLAVOR && FLAVOR.signs) || {}, short: (t, n) => (window.GPTLABEL ? GPTLABEL.short(t, n) : String(t).toUpperCase().slice(0, n || 7)), x0, z0, x1, z1, T, low: !!G.lowSpec, tileAt: (a, b) => W.tileAt(a, b), districtAt: (a, b) => W.districtAt(a, b), RAIL: W.RAIL, lamps: W.lamps.filter(l => l.x >= x0 - 40 && l.x < x1 + 40 && l.y >= z0 - 40 && l.y < z1 + 40), buildings: W.buildings.filter(b => { if (b.kind === 'dome') return false; const bx = (b.x + b.w / 2) * T, bz = (b.y + b.h / 2) * T; return bx >= x0 && bx < x1 && bz >= z0 && bz < z1; }).map(b => { const bh = bHeight(b); return Object.assign({}, b, { H: bh.h, roofY: bh.h + (b.kind === 'tower' && (b.seed >>> 0) % 5 === 0 ? 8 : 0), flat: !bh.K.pitch && b.kind !== 'pavilion' && b.kind !== 'cathedral' }); }) };
 sdEnv.tryProp84 = (id,kind,x,y,run) => {
@@ -8048,9 +8048,9 @@ function buildStatics() { // the bridge, the ferries, the sausage carts
       boxes.push(new THREE.Matrix4().makeScale(w, h, d).setPosition(x, y, z));
     }
 
-    i10Box(mid, hY, zc, len, 5, wd + 10);
-    for (const zz of [ez0 - 5, ez1 + 5]) i10Box(mid, hY + 6, zz, len, 7, 2.5);
-    // Upper deck — visual-only second level (see cheat sheet note: not wired into the driving/collision system this pass)
+    // Single deck at the upper (hY2) level only — the lower-level full deck slab
+    // and parapets were removed per Dylan: two full decks read as two separate
+    // overpasses stacked on top of each other; keep just the higher one.
     i10Box(mid, hY2, zc, len, 5, wd + 10);
     for (const zz of [ez0 - 5, ez1 + 5]) i10Box(mid, hY2 + 6, zz, len, 7, 2.5);
 
@@ -8084,7 +8084,7 @@ function buildStatics() { // the bridge, the ferries, the sausage carts
       g.add(bx84);
     }
 
-    for (let x = ex0 + 48; x < ex1; x += 160) { const tx = Math.floor(x / T); if (W.isRoad(tx, E.y0) || W.isRoad(tx - 1, E.y0) || W.isRoad(tx + 1, E.y0)) continue; const cap = new THREE.Mesh(new THREE.BoxGeometry(9, 6, wd + 4), conc); cap.position.set(x, hY - 5.5, zc); g.add(cap); const capU = new THREE.Mesh(new THREE.BoxGeometry(9, 6, wd + 4), conc); capU.position.set(x, hY2 - 5.5, zc); g.add(capU); for (const zz of [ez0 + 22, ez1 - 22]) { const col = new THREE.Mesh(new THREE.BoxGeometry(8, hY - 8, 8), conc); col.position.set(x, (hY - 8) / 2, zz); g.add(col); const riser = new THREE.Mesh(new THREE.BoxGeometry(8, 34, 8), conc); riser.position.set(x, 60.5, zz); g.add(riser); } } }
+    for (let x = ex0 + 48; x < ex1; x += 160) { const tx = Math.floor(x / T); if (W.isRoad(tx, E.y0) || W.isRoad(tx - 1, E.y0) || W.isRoad(tx + 1, E.y0)) continue; const capU = new THREE.Mesh(new THREE.BoxGeometry(9, 6, wd + 4), conc); capU.position.set(x, hY2 - 5.5, zc); g.add(capU); for (const zz of [ez0 + 22, ez1 - 22]) { const col = new THREE.Mesh(new THREE.BoxGeometry(8, hY - 8, 8), conc); col.position.set(x, (hY - 8) / 2, zz); g.add(col); const riser = new THREE.Mesh(new THREE.BoxGeometry(8, 34, 8), conc); riser.position.set(x, 60.5, zz); g.add(riser); } } }
   bake(g, b, null); g.traverse(o => o.geometry && o.geometry.dispose());
   if (window.G3M) { try { const L = W.LOC; bake(G3M.ferry(), b, at(L.ferryE.x, -1, L.ferryE.y + 64, PI / 2)); bake(G3M.ferry(), b, at(L.ferryW.x, -1, L.ferryW.y - 64, -PI / 2)); } catch (e) {} }
   for (const m of mats84.values()) m.dispose();
