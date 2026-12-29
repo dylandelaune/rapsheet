@@ -374,7 +374,7 @@ function dist(x, y) {
   const wb = westBank(x, y);
   // Add western district rules here before enabling the wider map.
   x -= SHIFT;
-  if (wb) return x < 150 ? 'gretna' : x < 325 ? 'algiers' : 'swamp';
+  if (wb) return x < 48 ? 'swamp' : x < 198 ? 'gretna' : 'algiers';
   if (y < 22) return 'lake';
   if (y < 48) return x < 60 ? 'metairie' : x < 214 ? 'midcity' : 'gentilly';
   if (y < 80) return x < 107 ? 'central' : x < 176 ? 'cbd' : x < 270 ? 'treme' : x < 300 ? 'marigny' : 'bywater';
