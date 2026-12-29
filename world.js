@@ -186,7 +186,7 @@ function isRoad(tx, ty) { return inb(tx, ty) && roadLike(tiles[ty * MW + tx]); }
    table can be swapped in one place. realmap/names.md documents real -> fictional. */
 const NAMES = {
   // districts (by DZ id)
-  d1: "The King's Ward", d2: 'The Exchange', d3: 'Oleander Place', d4: 'The Irish Cut', d5: 'Faubourg Tambour', d6: 'Faubourg Rosier', d7: 'Press End', d8: 'Shell Ridge', d9: 'Lakeshore', d10: 'Beau Pr\u00e9 Line', d11: 'Upper Bend', d12: 'Bellefleur', d13: 'Mercy Ward', d14: "Algiers Point", d15: 'Gretna', d16: 'Bayou Lanterne', d17: 'Cotton Row', d18: "World's Fair", d19: 'Grand Lagoon Park', d20: 'Heron Grove Park', d21: 'Louisiana Pelican Dome', d22: 'Three Bells Square', d23: 'St. R\u00e9mi Cemetery', d24: 'Shell Road Race Course', d25: 'Beauvent Beach', d26: 'Mississippi River', d27: 'Lake Beauvent',
+  d1: "The King's Ward", d2: 'The Exchange', d3: 'Oleander Place', d4: 'The Irish Cut', d5: 'Faubourg Tambour', d6: 'Faubourg Rosier', d7: 'Press End', d8: 'Shell Ridge', d9: 'Lakeshore', d10: 'Beau Pr\u00e9 Line', d11: 'Upper Bend', d12: 'Bellefleur', d13: 'Mercy Ward', d14: "Couronne Point", d15: 'Chicory Bend', d16: 'Bayou Lanterne', d17: 'Cotton Row', d18: "World's Fair", d19: 'Grand Lagoon Park', d20: 'Heron Grove Park', d21: 'Louisiana Pelican Dome', d22: 'Three Bells Square', d23: 'St. R\u00e9mi Cemetery', d24: 'Shell Road Race Course', d25: 'Beauvent Beach', d26: 'Mississippi River', d27: 'Lake Beauvent',
   // streets
   shoreline: 'Shoreline Drive', seawall: 'Seawall Boulevard', pierce: 'Pierce Avenue', broad: 'Breaux Street', claiborne: 'Cypress Avenue', robertson: 'Tambour Street', loyola: 'Seminary Avenue', basin: 'Lock Street',
   bolivar: 'Liberator Avenue', srampart: 'South Bastion Street', rampart: 'North Bastion Street', stclaude: 'St. Elmo Avenue', okeefe: 'Okra Street', burgundy: 'Claret Street', baronne: 'Countess Street', dauphine: 'Infanta Street',
@@ -196,9 +196,9 @@ const NAMES = {
   expressway: 'Beauvent Expressway', bridge: 'Harbor Gate Bridge', circle: 'Commodore Circle', howard: 'Whitcomb Avenue', julia: 'Ad\u00e8le Street', girod: 'Giraud Street', poydras: 'Factors Street', tulane: 'Parish Avenue', perdido: 'Perdu Street', gravier: 'Gravois Street', canal: 'Crown Street',
   iberville: 'Belcour Street', bienville: 'Montbrun Street', conti: 'Cond\u00e9 Street', stlouis: 'St. R\u00e9mi Street', stpeter: 'St. Pascal Street', orleans: 'Cathedral Avenue', stann: 'St. Odile Street', dumaine: 'Delorme Street', stphilip: 'St. Blaise Street', ursulines: 'Cloister Street', barracks: 'Garrison Street',
   esplanade: 'Promenade Avenue', frenchmen: 'Sidemen Street', touro: 'Marigold Street', elysian: 'All Saints Avenue', mandeville: 'Mandolin Street', franklin: 'Foundry Avenue', press: 'Gin Street', piety: 'Penance Street', desire: 'Longing Street', poland: 'Warsaw Avenue',
-  opelousas: 'Troullier Avenue', patterson: 'Perque Street', wbexpressway: 'Crossbank Expressway', shell: 'Shell Road', degaulle: 'Matherne Drive', ferryE: 'Ferry Landing', ferryW: "Algiers Point Landing", ferryGretna: 'Gretna Landing', bayourd: 'Bayou Road', marrero: 'Marrero Street', westwego: 'Westwego Street', foundry: 'Smelter Street',
+  opelousas: 'Troullier Avenue', patterson: 'Perque Street', wbexpressway: 'Crossbank Expressway', shell: 'Shell Road', degaulle: 'Matherne Drive', ferryE: 'Ferry Landing', ferryW: "Couronne Point Landing", ferryGretna: 'Chicory Bend Landing', bayourd: 'Bayou Road', marrero: 'Sugar Kettle Street', westwego: 'Last Light Street', foundry: 'Smelter Street',
   // landmarks and labels
-  lake: 'Lake Beauvent', river: 'Mississippi River', citypark: 'Grand Lagoon Park', audubon: 'Heron Grove Park', armstrong: 'Cornet Park', auditorium: 'Municipal Auditorium', dome: 'Louisiana Pelican Dome', track: 'Shell Road Race Course', beach: 'Beauvent Beach', marina: 'West Jetty Marina', market: 'The Daybreak Market', market2: 'Farmers Market', brewery: 'Three Mules Brewery', cabildo: 'The Old Council House', presbytere: 'The Priests\u2019 House', fair: 'New Crescent \u201984 World\u2019s Fair', wonderwall: 'The Marvel Wall', ferry: 'Crown Street Ferry', ferryToW: 'TO ALGIERS POINT', ferryToE: 'TO THE FOOT OF CROWN STREET', police: 'N.C.P.D.'
+  lake: 'Lake Beauvent', river: 'Mississippi River', citypark: 'Grand Lagoon Park', audubon: 'Heron Grove Park', armstrong: 'Cornet Park', auditorium: 'Municipal Auditorium', dome: 'Louisiana Pelican Dome', track: 'Shell Road Race Course', beach: 'Beauvent Beach', marina: 'West Jetty Marina', market: 'The Daybreak Market', market2: 'Farmers Market', brewery: 'Three Mules Brewery', cabildo: 'The Old Council House', presbytere: 'The Priests\u2019 House', fair: 'New Crescent \u201984 World\u2019s Fair', wonderwall: 'The Marvel Wall', ferry: 'Crown Street Ferry', ferryToW: 'TO COURONNE POINT', ferryToE: 'TO THE FOOT OF CROWN STREET', police: 'N.C.P.D.'
 };
 const DN = ['']; for (let k = 1; k <= 27; k++) DN.push(NAMES['d' + k]);
 /* district ids are stable (the engine keys on 16 = bayou, 22 = the square, 26/27 = water) */
@@ -207,7 +207,7 @@ if (SHIFT === 48) {
   DZ.oldmetairie = 28;
   DZ.westwego = 29;
   DN[28] = 'Old Beau Pré';
-  DN[29] = 'Westwego';
+  DN[29] = 'Last Light';
 }
 
 /* ---------------- streets ----------------
@@ -1460,7 +1460,7 @@ const CREDIT = 'Street layout derived from OpenStreetMap data \u00a9 OpenStreetM
 /* ---------- chunk rendering ---------- */
 if (SHIFT === 48) {
   if (MAPLABELS[0][0] === 184) for (const p of MAPLABELS) p[0] += SHIFT;
-  MAPLABELS.push([24, 51, DN[28]], [24, 169, DN[29]], [82, 174, 'Harvey', '#cfe0c8'], [52, 172, 'Marrero', '#cfe0c8']);
+  MAPLABELS.push([24, 51, DN[28]], [24, 169, DN[29]], [82, 174, 'Tin Shed Crossing', '#cfe0c8'], [52, 172, 'Sugar Kettle', '#cfe0c8']);
 }
 const CS = 384, CSC = 2;               // world px per chunk, render scale
 const chunkCache = new Map(); let chunkTick = 0;
@@ -1596,7 +1596,7 @@ function drawBuilding(c, b) {
       disc(.897, g);
       c.fillStyle = '#12254a'; c.fillRect(-.42, .52, .84, .16);
       c.fillStyle = '#ffedbd'; c.font = 'bold 20px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.scale(.005, .005); c.fillText('SUPERDOME', 0, 120, 156);
+      c.scale(.005, .005); c.fillText('PELICAN DOME', 0, 120, 200);
       c.restore();
       break; }
   }

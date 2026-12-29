@@ -4089,7 +4089,7 @@ function stepFerry(dt) {
   if (ferryArmed && near < 34 && !S.noFerry) { if (heatLevel() >= 3) { G.toast('The ferry won\'t board anybody this hot.'); return; } const spd = P.car ? Math.hypot(P.car.vx, P.car.vy) : 0; if (spd > 160) return; G.ferry = { t: 0, to: dE < dW ? 'W' : 'E' }; sfx('shiphorn'); }
   const dG = Math.hypot(P.x - L.ferryGretna.x, P.y - L.ferryGretna.y);
   if (dG > 80) gretnaArmed = true;
-  if (gretnaArmed && dG < 34) { gretnaArmed = false; G.toast('Gretna Landing \u2014 ferry service coming soon.'); }
+  if (gretnaArmed && dG < 34) { gretnaArmed = false; G.toast('Chicory Bend Landing \u2014 ferry service coming soon.'); }
 }
 
 /* ---------------- world step ---------------- */

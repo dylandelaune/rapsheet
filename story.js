@@ -825,7 +825,7 @@ say(['TIBOY', "That bridge, cher. Twenty years on a boat and never sick once. Pu
             ['BOUCH', "Smart boy. Smart driver. That squares the fight. It don't square my stone."],
             ['TIBOY', 'I owe you one anyway, Dalton. For standing next to me while I did it. Whatever you need, you say so.'],
             ['REMY', 'Tomorrow morning, on Factors Street. A detective in a brown Ford is going to ask you which way a car went. Be wrong.'],
-            ['VO', "I drove him to the ferry myself. His cousin was meeting him on the Pilot's Point side with a truck. When I got back, one of Boucherie's men was waiting at my car to discuss the stone. That's the blood on the collar. It wasn't mine."]),
+            ['VO', "I drove him to the ferry myself. His cousin was meeting him on the Couronne Point side with a truck. When I got back, one of Boucherie's men was waiting at my car to discuss the stone. That's the blood on the collar. It wasn't mine."]),
         { t: 'do', f: () => { S.flags.threw = true; } }
       ], no: [
         say(['DIZZY', 'He didn\'t go down. Dalton. He DID NOT GO DOWN. We need to not be here.'],
@@ -837,7 +837,7 @@ say(['TIBOY', "That bridge, cher. Twenty years on a boat and never sick once. Pu
             ['TIBOY', 'I owe you, Dalton. You need a truck moved, a door held, anything, you say so.'],
             ['REMY', 'Tomorrow morning, on Factors Street. A detective in a brown Ford is going to ask you which way a car went. Be wrong.'],
             ['TIBOY', "That's all? Cher, I been giving bad directions my whole life."],
-            ['VO', "I put him on the last boat. His cousin had a truck waiting on the Pilot's Point side. I walked back to my car and one of Boucherie's men was leaning on it. That's the blood on the collar. It wasn't mine."])
+            ['VO', "I put him on the last boat. His cousin had a truck waiting on the Couronne Point side. I walked back to my car and one of Boucherie's men was leaning on it. That's the blood on the collar. It wasn't mine."])
       ] }
   ] },
 /* ================= EPILOGUE ================= */
