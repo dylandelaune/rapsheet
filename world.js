@@ -196,7 +196,7 @@ const NAMES = {
   expressway: 'Beauvent Expressway', bridge: 'Harbor Gate Bridge', circle: 'Commodore Circle', howard: 'Whitcomb Avenue', julia: 'Ad\u00e8le Street', girod: 'Giraud Street', poydras: 'Factors Street', tulane: 'Parish Avenue', perdido: 'Perdu Street', gravier: 'Gravois Street', canal: 'Crown Street',
   iberville: 'Belcour Street', bienville: 'Montbrun Street', conti: 'Cond\u00e9 Street', stlouis: 'St. R\u00e9mi Street', stpeter: 'St. Pascal Street', orleans: 'Cathedral Avenue', stann: 'St. Odile Street', dumaine: 'Delorme Street', stphilip: 'St. Blaise Street', ursulines: 'Cloister Street', barracks: 'Garrison Street',
   esplanade: 'Promenade Avenue', frenchmen: 'Sidemen Street', touro: 'Marigold Street', elysian: 'All Saints Avenue', mandeville: 'Mandolin Street', franklin: 'Foundry Avenue', press: 'Gin Street', piety: 'Penance Street', desire: 'Longing Street', poland: 'Warsaw Avenue',
-  opelousas: 'Coushatta Avenue', patterson: 'Heron Street', wbexpressway: 'Crossbank Expressway', shell: 'Shell Road', degaulle: 'General Dufort Drive', ferryE: 'Ferry Landing', ferryW: "Pilot's Point Landing", bayourd: 'Bayou Road', marrero: 'Laforge Street', westwego: 'West Landing Street', foundry: 'Smelter Street',
+  opelousas: 'Troullier Avenue', patterson: 'Perque Street', wbexpressway: 'Crossbank Expressway', shell: 'Shell Road', degaulle: 'Matherne Drive', ferryE: 'Ferry Landing', ferryW: "Pilot's Point Landing", bayourd: 'Bayou Road', marrero: 'Laforge Street', westwego: 'West Landing Street', foundry: 'Smelter Street',
   // landmarks and labels
   lake: 'Lake Beauvent', river: 'Mississippi River', citypark: 'Grand Lagoon Park', audubon: 'Heron Grove Park', armstrong: 'Cornet Park', auditorium: 'Municipal Auditorium', dome: 'Louisiana Pelican Dome', track: 'Shell Road Race Course', beach: 'Beauvent Beach', marina: 'West Jetty Marina', market: 'The Daybreak Market', market2: 'Farmers Market', brewery: 'Three Mules Brewery', cabildo: 'The Old Council House', presbytere: 'The Priests\u2019 House', fair: 'New Crescent \u201984 World\u2019s Fair', wonderwall: 'The Marvel Wall', ferry: 'Crown Street Ferry', ferryToW: 'TO PILOT\u2019S POINT', ferryToE: 'TO THE FOOT OF CROWN STREET', police: 'N.C.P.D.'
 };
@@ -1363,7 +1363,7 @@ function genCell(r, type, rnd) {
       break; }
     case 'swamp': {
       for (y = r.y0; y <= r.y1; y++) for (x = r.x0; x <= r.x1; x++) if (tiles[idx(x, y)] === TT.FREE) { tiles[idx(x, y)] = TT.SWAMP; if (rnd() < .16) tree((x + rnd()) * T, (y + rnd()) * T, 18 + rnd() * 12, 1); }
-      if (!LOC.camp && r.y0 >= 174 && r.x0 <= 21 + SHIFT && r.x1 >= 28 + SHIFT) { // the Perque camp, south of the shell road
+      if (!LOC.camp && r.y0 >= 174 && r.x0 <= 21 + SHIFT && r.x1 >= 28 + SHIFT) { // the Comeaux camp, south of the shell road
         const cx = 24 + SHIFT;
         for (y = r.y0; y <= r.y0 + 5; y++) for (x = cx - 3; x <= cx + 3; x++) if (inb(x, y)) tiles[idx(x, y)] = TT.DIRT;
         for (let k = trees.length - 1; k >= 0; k--) { const t = trees[k]; if (t.x > (cx - 4) * T && t.x < (cx + 5) * T && t.y > (r.y0 - 1) * T && t.y < (r.y0 + 7) * T) trees.splice(k, 1); }

@@ -446,14 +446,14 @@ steps: [
 say(['VO', 'The Fair closed on November eleventh, a hundred million in the hole. On closing night somebody walked out of the Treasures pavilion with the Evangeline: seventy-one carats, on loan from a family that still has not forgiven the city.'],
 ['VO', "I didn't know anything about that yet. I had a fighter problem."],
 ['DIZZY', "I'm promoting now. A smoker tonight at the icehouse on Lock Street. My fighter broke his hand on a parking meter. Don't ask."],
-['DIZZY', "There's a fella over in West Landing, on Bayou Lanterne, shrimper's grandson, hits like a boat trailer. Chad Perque. Everybody calls him Ti-Boy. Go get him. And Dalton, he gets carsick, so drive like you got a wedding cake in the back."]),
+['DIZZY', "There's a fella over in West Landing, on Bayou Lanterne, shrimper's grandson, hits like a boat trailer. Chad Comeaux. Everybody calls him Ti-Boy. Go get him. And Dalton, he gets carsick, so drive like you got a wedding cake in the back."]),
 { t: 'do', f: (m, A) => {
 A.V('pick', 'pickup', 'gym@', { tag: 'THE PICKUP', color: '#b9783a' });
 A.P('tiboy', 'civ', { x: W.LOC.camp.x + 10, y: W.LOC.camp.y + 6 }, { look: A.look('TIBOY'), st: 'idle', invuln: true, label: 'TI-BOY' });
 A.P('maw', 'civ', { x: W.LOC.camp.x - 40, y: W.LOC.camp.y + 44 }, { look: A.look('MAWMAW'), st: 'idle', invuln: true, label: 'MAW-MAW' });
 } },
-{ t: 'go', at: 'camp', r: 70, txt: 'Take the pickup over the bridge to the Perque camp on Bayou Lanterne. Follow the shell road west.' },
-say(['MAWMAW', "You the city boy? He's out back punching a cypress. Chad Perque! Company!"],
+{ t: 'go', at: 'camp', r: 70, txt: 'Take the pickup over the bridge to the Comeaux camp on Bayou Lanterne. Follow the shell road west.' },
+say(['MAWMAW', "You the city boy? He's out back punching a cypress. Chad Comeaux! Company!"],
 ['TIBOY', "You're early. Fight's Friday. I been on the boat since Monday, what day you think it is?"],
 ['REMY', "It's Friday."], ['TIBOY', '...'], ['TIBOY', "Maw-Maw, where's my shoes."]),
 { t: 'do', f: (m) => { m.p.tiboy.st = 'follow'; m.sick = 0; } },
@@ -751,14 +751,14 @@ say(['TIBOY', "That bridge, cher. Twenty years on a boat and never sick once. Pu
 /* ================= CHAPTER FOUR : FAT TUESDAY ================= */
 { id: 'm10', poster: 'quarter', title: 'Caf\u00e9 au Lait', blurb: 'A detective buys the coffee.', start: 'clotilde', glyph: 'G', reward: 1500, time: 9, chapter: card('CARNIVAL \u00b7 FEBRUARY 1985', 'Chapter Four', 'Fat Tuesday'),
   steps: [
-    say(['VO', 'By Carnival I had three problems. St. Louis wanted to know who warned the Professor. Boucherie wanted his stone. And a detective named Troullier had started drinking his coffee wherever I drank mine.'],
+    say(['VO', 'By Carnival I had three problems. St. Louis wanted to know who warned the Professor. Boucherie wanted his stone. And a detective named Fontenot had started drinking his coffee wherever I drank mine.'],
         ['GUS', "Sit down, Dalton. Clotilde, two caf\u00e9 au lait and whatever he's having. I'm buying, which by my department makes me a radical."],
         ['GUS', "Half my district takes envelopes. I know because they keep offering to cut me in. I don't want your Mr. Sil. He's a symptom. I want the man who took the Evangeline."],
-        ['GUS', "Steve Matherne, out of Chicago. Never fires a shot he doesn't need, never stays past the score. He's been here three months, so either he wants his stone back or he has one more. You'll hear before I do."],
+        ['GUS', "Steve Richard, out of Chicago. Never fires a shot he doesn't need, never stays past the score. He's been here three months, so either he wants his stone back or he has one more. You'll hear before I do."],
         ['REMY', 'And if I hear, why would I tell you?'],
         ['GUS', "Because when it all comes down, and it's coming, you'll want one cop in this city who owes you a cup of coffee."],
         ['CLO', "This is neutral ground, baby. Cops and crooks both pay for their own beignets in here. And Dalton, you got sugar on your collar."],
-        ['VO', 'He was right about the score. Matherne found me that same afternoon.'],
+        ['VO', 'He was right about the score. Richard found me that same afternoon.'],
         ['COLE', 'You are the driver. The one who got the bookkeeper out of his driveway, and the one who caught my bakery van. I do not hold grudges. I hire them.'],
         ['COLE', "Castelar Savings holds the Carnival cash from every hotel on Crown Street, and Tuesday it's locked for the holiday. Full vault, one guard. Follow the armored truck today and learn its route. Don't let them make you."]),
     { t: 'do', f: (m, A) => { A.V('ride', 'sedan', 'clotilde@', { tag: 'YOUR RIDE', color: '#565b66' }); const n = W.NODE.dome; const R = G.gridRoute(W.ROUTES.armored, { speed: 108, polite: true }); A.V('arm', 'armored', { x: n.x - 16, y: n.y + 16 }, { tag: 'ARMORED TRUCK', route: R, a: 0 }); } },
@@ -774,7 +774,7 @@ say(['TIBOY', "That bridge, cher. Twenty years on a boat and never sick once. Pu
     say(['VO', 'Mardi Gras morning. The first krewe was already rolling, the second was lining up, and there were a million people between me and anywhere I needed to be.'],
         ['COLE', "You're late. You have blood on your collar and a trombone case. I am not going to ask."],
         ['REMY', "It's Mardi Gras. Everybody's got something on their collar."],
-        ['COLE', 'Fine. Three of us go in. You stay with the car. If you see a patrolman, honk twice. If you see Troullier, leave without us.']),
+        ['COLE', 'Fine. Three of us go in. You stay with the car. If you see a patrolman, honk twice. If you see Fontenot, leave without us.']),
     { t: 'do', f: (m, A) => { A.V('get', 'coupe', 'fair@', { tag: 'GETAWAY CAR', color: '#1f2a33' }); if (S.wpn.pistol < 24) S.wpn.pistol = 24; } },
     { t: 'enter', v: 'get', txt: 'Get in the getaway car.' },
     { t: 'go', at: 'bank@', veh: 'get', keep: ['get'], stop: true, r: 50, txt: 'Drive the crew to Castelar Savings. Park at the side door, off Crown Street.' },
@@ -785,7 +785,7 @@ say(['TIBOY', "That bridge, cher. Twenty years on a boat and never sick once. Pu
     { t: 'lose', keep: ['get'], txt: "The boat won't load with police watching. Lose every fleur of heat first." },
     say(['COLE', "Eleven minutes. I've worked with drivers in six cities. None of them could find a street in this town with a map."],
         ['REMY', "There's no map. You just have to know who got shot on which corner."],
-        ['COLE', 'Your end is in the bag. I am gone by tonight. And Dalton: somebody on Factors Street waved Troullier the wrong way for us. Big fella, beard and sunglasses, built like a truck. Friend of yours?'],
+        ['COLE', 'Your end is in the bag. I am gone by tonight. And Dalton: somebody on Factors Street waved Fontenot the wrong way for us. Big fella, beard and sunglasses, built like a truck. Friend of yours?'],
         ['VO', 'He was. To explain Ti-Boy, and the blood, and the trombone case, I have to back up nineteen hours.'],
         ['VO', "I never did get that case to Mr. Sil. Monday there was Ti-Boy. Tuesday there was a bank. By Wednesday I'd carried it so long I wanted to know what it was worth to me."])
   ] },
@@ -854,16 +854,16 @@ say(['TIBOY', "That bridge, cher. Twenty years on a boat and never sick once. Pu
     { t: 'kill', g: 'final', txt: "Use the shotgun. Clear all six men off the street outside Clotilde's." },
     { t: 'do', f: () => { S.noHeat = false; G.setHeat(0); } },
     say(['GUS', "I heard it from two blocks off. Six men down on Vespers Street and it isn't even light out. Happy Lent, Dalton."],
-        ['GUS', "Matherne is gone and the money's gone. What I have is you and that case, and I can guess what a bookkeeper's nephew kept in it. Hand me Sil's ledger, testify, and live somewhere with no humidity."],
+        ['GUS', "Richard is gone and the money's gone. What I have is you and that case, and I can guess what a bookkeeper's nephew kept in it. Hand me Sil's ledger, testify, and live somewhere with no humidity."],
         ['SIL', "Or you walk it across the street to me, like you were told. By Friday you're running everything from the Cut to Press End. St. Louis will need a new friend down here, and as far as they hear it, Boucherie shot their boys."],
         ['CLO', "Or you could finish your coffee, baby. First ferry's at six. Take your little something extra and go."]),
     { t: 'sayf', f: () => (G.S.stats.hurt || 0) >= 10 ? [['GUS', 'One more thing before you choose. I keep a list of the people who got hurt this year standing near you. Bystanders. It runs two pages, Dalton. Whatever you pick, pick it knowing I have that list.']] : [['GUS', "One more thing. All year I looked for a bystander you'd hurt, so I could quit liking you. Came up short. That's rarer than a diamond in this town."]] },
     { t: 'choice', key: 'ending', title: 'The trombone case', text: 'A detective, a boss, and a woman holding a paper bag are all looking at you.', opts: [
-        { k: 'witness', label: 'Hand it to Troullier', sub: 'Testify. Disappear. Live a long time as nobody.' },
+        { k: 'witness', label: 'Hand it to Fontenot', sub: 'Testify. Disappear. Live a long time as nobody.' },
         { k: 'boss', label: 'Carry it to Mr. Sil', sub: 'Take the corner table. Become the man they come to see.' },
         { k: 'ferry', label: "Leave it on the counter", sub: "Take Clotilde's paper bag and the six o'clock ferry." }] },
     { t: 'branch', f: () => S.flags.ending === 'witness', yes: [
-        say(['VO', 'I gave it to him. Mr. Sil got nine years. St. Louis lost interest in New Crescent. Troullier made captain, and the department hated him for it.'],
+        say(['VO', 'I gave it to him. Mr. Sil got nine years. St. Louis lost interest in New Crescent. Fontenot made captain, and the department hated him for it.'],
             ['VO', "They put me in a town with one stoplight and a grocery that never heard of chicory. I'm a cab driver's boy who drives a school bus. Every Monday I make red beans, and every Monday they come out wrong."]),
         { t: 'sayf', f: () => G.endLines('witness') },
         { t: 'do', f: () => G.giveMoney(5000) }, card('ENDING ONE OF THREE', 'The Witness', 'somewhere with no humidity', 'bayou')
