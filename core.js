@@ -1443,7 +1443,7 @@ function stepVehicle(v, dt, thr, steer, hb) {
     }
     const mark84 = !pivot && !v.dead && !v.fireT && (mine || v.driver) &&
       v.type !== 'streetcar' && v.type !== 'float' && (hard84 || v.skid);
-    const ink84 = mark84 ? clamp(.25 + speed / 1200 + Math.abs(l) / 380, .28, .62) : 0;
+    const ink84 = mark84 ? clamp(.45 + speed / 1200 + Math.abs(l) / 380, .5, .88) : 0;
     tireStep84(v,tx84,ty84,tc84,ts84,c,s,ink84);
     if (!pivot && !v.dead && (mine || v.driver) &&
       v.type !== 'streetcar' && v.type !== 'float' && v.ai !== 'rail')
