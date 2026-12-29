@@ -737,7 +737,25 @@ function hurtPed(p, dmg, byPlayer, fx, fy) {
   else if (byPlayer) { if (p.kind === 'cop') addHeat(S.heat < 2 ? 1.2 : .4, 'Assaulting an officer'); else if (p.kind === 'civ' && copNear(p.x, p.y, 420)) addHeat(.6, 'Assault'); }
 }
 G.hurtPed = hurtPed;
-function hurtPlayer(d, src) { if (P.dead || P.inv > 0 || G.state !== 'play') return; P.hp -= d; P.flash = .15; G.cam.shake = Math.max(G.cam.shake, 4); if (P.hp <= 0) { P.hp = 0; P.dead = true; if (P.car) { P.car.driver = false; P.car = null; } G.onWasted && G.onWasted(src); } }
+G.armor84 = function () {
+  const f = S.flags || {};
+  const t = f.armorTier84, a = f.armorLeft84;
+  const tier = Number.isInteger(t) && t >= 1 && t <= 3 ? t : 0;
+  const cap = 25 * tier;
+  return { tier, cap, left: Number.isFinite(a) ? Math.max(0, Math.min(cap, a)) : 0 };
+};
+
+function hurtPlayer(d, src) {
+  if (P.dead || P.inv > 0 || G.state !== 'play') return;
+  if (src === 'gun' && d > 0) {
+    const { left } = G.armor84();
+    const absorbed = Math.min(left, d / 2);
+    if (absorbed > 0) {
+      S.flags.armorLeft84 = left - absorbed;
+      d -= absorbed;
+    }
+  }
+  P.hp -= d; P.flash = .15; G.cam.shake = Math.max(G.cam.shake, 4); if (P.hp <= 0) { P.hp = 0; P.dead = true; if (P.car) { P.car.driver = false; P.car = null; } G.onWasted && G.onWasted(src); } }
 G.hurtPlayer = hurtPlayer;
 function civAI(p,dt) {
   if (p.busk && p.st!=='flee') {

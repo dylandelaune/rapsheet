@@ -66,7 +66,19 @@ function drawHUD(t, dt) {
   c.textAlign = 'left'; c.font = '700 ' + (sm ? 21 : 25) + 'px ' + DISP; const mt = '$' + Math.floor(S.money).toLocaleString('en-US');
   c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(mt, pad + 1.5, padB + 22.5); c.fillStyle = '#f2d59b'; c.fillText(mt, pad, padB + 21);
   if (G.moneyFx && G.moneyFx.t > 0) { G.moneyFx.t -= dt; c.globalAlpha = Math.min(1, G.moneyFx.t); c.font = '700 15px ' + FONT; c.fillStyle = G.moneyFx.n >= 0 ? '#8fe08f' : '#ff8a7a'; c.fillText((G.moneyFx.n >= 0 ? '+$' : '-$') + Math.abs(G.moneyFx.n).toLocaleString('en-US'), pad + c.measureText(mt).width + (sm ? 46 : 60), padB + 20); c.globalAlpha = 1; }
-  const hw = sm ? 104 : 130; c.fillStyle = 'rgba(0,0,0,.5)'; W.rr(c, pad, padB + 29, hw, 9, 4); c.fill(); c.fillStyle = P.hp > 30 ? '#e0524a' : (Math.sin(t * 10) > 0 ? '#ff7a6a' : '#b03028'); W.rr(c, pad + 1.5, padB + 30.5, Math.max(3, (hw - 3) * P.hp / 100), 6, 3); c.fill();
+  const hw = sm ? 104 : 130; c.fillStyle = 'rgba(0,0,0,.5)'; W.rr(c, pad, padB + 29, hw, 9, 4); c.fill(); c.fillStyle = P.hp > 30 ? '#e0524a' : (Math.sin(t * 10) > 0 ? '#ff7a6a' : '#b03028'); const vest84 = G.armor84();
+  const hpH84 = vest84.cap ? 3.5 : 6;
+  W.rr(c, pad + 1.5, padB + 30.5, Math.max(3, (hw - 3) * P.hp / 100), hpH84, hpH84 / 2); c.fill();
+  if (vest84.cap) {
+    c.save();
+    c.fillStyle = '#183748';
+    c.fillRect(pad + 1.5, padB + 35, hw - 3, 2);
+    if (vest84.left > 0) {
+      c.fillStyle = '#67c9ff';
+      c.fillRect(pad + 1.5, padB + 35, (hw - 3) * vest84.left / vest84.cap, 2);
+    }
+    c.restore();
+  }
   const runner84 = G.player;
   if (G.state === 'play' && runner84 && !runner84.car && !runner84.dead && Number.isFinite(runner84.stamina)) {
     const energy84 = Math.max(0, Math.min(100, runner84.stamina));

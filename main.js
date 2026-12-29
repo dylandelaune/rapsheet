@@ -186,7 +186,9 @@ G.onPlayerCrash = function (o, imp) { const m = M.cur; if (!m || !m.step) return
 G.onWasted = function () { if (G.downing) return; downed('LAID OUT', 'hospital', 'You got laid out.'); };
 G.onBusted = function () { if (G.downing) return; downed('PINCHED', 'police', 'You got pinched.'); };
 function downed(title, where, reason) {
-  if (G.downing) return; G.downing = true; G.clearStreetcar84(); const hadM = M.cur && !M.cur.pending;
+  if (G.downing) return; G.downing = true; G.clearStreetcar84();
+  if (S.flags.armorTier84) S.flags.armorLeft84 = 0;
+  const hadM = M.cur && !M.cur.pending;
   if (P.car) { P.car.driver = false; P.car.ai = 'parked'; P.car = null; } try { AudioSys.engine(false); AudioSys.radio(false); AudioSys.siren(false, 0); AudioSys.sting(where === 'police' ? 'busted' : 'wasted'); } catch (e) {}
   if (hadM) { const def = M.cur.def; cleanupMission(false); M.retry = def; }
   P.dead = true; UI.banner(title, hadM ? (/^job blown/i.test(reason || '') ? reason : 'Job blown. ' + reason) : (where === 'police' ? 'Bail came out of your pocket.' : 'Providence General patched you up. It was not free.'), true, 3000);

@@ -119,6 +119,53 @@ UI.choice = function (title, text, opts, cb) { $('chT').textContent = title; $('
 UI.shop = function () { const L = $('shopL'); L.innerHTML = ''; G.state = 'menu'; UI.playChrome(false);
   const items = [{ k: 'pistol', n: '.38 Special', d: '24 rounds. Fits in a po-boy bag.', p: 150, a: 24 }, { k: 'shotgun', n: 'Pump 12-Gauge', d: '12 shells. For ducks, officially.', p: 450, a: 12 }, { k: 'smg', n: 'Machine Pistol', d: '60 rounds. He never saw it, you never bought it.', p: 900, a: 60 }, { k: 'hp', n: 'Muffuletta, whole', d: 'Fixes everything short of a bullet.', p: 12, a: 0 }];
   items.forEach(it => { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = '<b></b><span></span>'; d.children[0].textContent = it.n + ' \u2014 $' + it.p; d.children[1].textContent = it.d; const b = document.createElement('button'); b.className = 'btn alt'; b.textContent = 'Buy'; b.addEventListener('click', () => { if (S.money < it.p) { b.textContent = 'Short'; U.sfx('fail'); return; } S.money -= it.p; U.sfx('cash'); if (it.k === 'hp') G.player.hp = 100; else { S.wpn[it.k] += it.a; S.cur = it.k; } b.textContent = 'Sold'; setTimeout(() => b.textContent = 'Buy', 700); }); d.appendChild(b); L.appendChild(d); });
+  const gearRows84 = [];
+  function drawGear84(cooldown) {
+    for (const row of gearRows84) row.remove();
+    gearRows84.length = 0;
+    const a = G.armor84(), mi = S.mi;
+    const names = ['Secondhand Vest', 'Police Surplus Vest', 'Military Flak Jacket'];
+    function addGear(name, desc, price, tier) {
+      const row = document.createElement('div');
+      row.className = 'item';
+      row.innerHTML = '<b></b><span></span>';
+      row.children[0].textContent = name + (price ? ' — $' + price : '');
+      row.children[1].textContent = desc;
+      const b = document.createElement('button');
+      b.className = 'btn alt';
+      b.textContent = price ? 'Buy' : 'Full';
+      b.disabled = !price || cooldown;
+      if (cooldown && price) setTimeout(() => { b.disabled = false; }, 450);
+      b.addEventListener('click', () => {
+        if (b.disabled || !price || G.state !== 'menu' || !L.contains(b)) return;
+        const live = G.armor84();
+        if (S.mi !== mi || live.tier !== a.tier || live.left !== a.left) {
+          drawGear84(false);
+          return;
+        }
+        if (S.money < price) { b.textContent = 'Short'; U.sfx('fail'); return; }
+        b.disabled = true;
+        S.money -= price;
+        S.flags.armorTier84 = tier;
+        S.flags.armorLeft84 = tier * 25;
+        U.sfx('cash');
+        drawGear84(true);
+      });
+      row.appendChild(b);
+      L.appendChild(row);
+      gearRows84.push(row);
+    }
+    if (a.tier) {
+      addGear('Replacement Inserts', names[a.tier - 1] + ' · ' + a.left + '/' + a.cap + ' · $10 per point',
+        Math.ceil((a.cap - a.left) * 10), a.tier);
+    }
+    if (a.tier < 3 && mi >= 8 + 2 * a.tier) {
+      const next = a.tier + 1;
+      addGear(names[a.tier], 'Absorbs half of gun damage. Includes ' + (next * 25) + ' points.',
+        next * 2000, next);
+    }
+  }
+  drawGear84(false);
   show('shop', true); };
 $('shopX').addEventListener('click', () => { show('shop', false); G.state = 'play'; UI.playChrome(true); G.save && G.save(); });
 
