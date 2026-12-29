@@ -8091,14 +8091,14 @@ function buildStatics() { // the bridge, the ferries, the sausage carts
   statics = shad(new THREE.Mesh(batchGeo(b), propMat)); statics.frustumCulled = false; scene.add(statics);
 }
 const SHW = 330;
-let cartMesh = null, cartN = -1, skyT = -1;
+let cartMesh = null, cartN = -1, cartRev84 = -1, skyT = -1;
 let perfAcc = 0, perfN = 0, perfPR = 0;
 G.draw3D = function (t, dt) {
   if (!renderer) return;
   G.heroClockMs84 = t * 1000;
   // dynamic resolution: if frames run long, trade sharpness for smoothness
   if (G.state === 'play' && !G.booting) { perfAcc += dt; perfN++; if (perfN >= 150) { const avg = perfAcc / perfN; perfAcc = 0; perfN = 0; if (!perfPR) perfPR = renderer.getPixelRatio(); if (!window.__HQ) { if (avg > .03 && shadowOn) { shadowOn = false; sun.castShadow = false; renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; }); } else if (avg > .03 && perfPR > .8) { perfPR = Math.max(.8, perfPR - .25); renderer.setPixelRatio(perfPR); renderer.setSize(cw, ch, false); if (perfPR <= 1) G.lowSpec = true; } } } }
-  if (G.vendors.length !== cartN && window.G3M) { cartN = G.vendors.length; if (cartMesh) { scene.remove(cartMesh); cartMesh.geometry.dispose(); } const b = newBatch(); for (const d of G.vendors) { try { bake(G3M.cart(), b, at(d.x, 0, d.y)); } catch (e) {} } cartMesh = shad(new THREE.Mesh(batchGeo(b), propMat)); scene.add(cartMesh); }
+  if ((G.vendors.length !== cartN || G.propRev84 !== cartRev84) && window.G3M) { cartN = G.vendors.length; cartRev84 = G.propRev84; if (cartMesh) { scene.remove(cartMesh); cartMesh.geometry.dispose(); } const b = newBatch(); for (const d of G.vendors) if (!d.prop84 || !d.prop84.broken) { try { bake(G3M.cart(), b, at(d.x, 0, d.y)); } catch (e) {} } cartMesh = shad(new THREE.Mesh(batchGeo(b), propMat)); scene.add(cartMesh); }
   renderer.info.reset();
   updateCamera(dt, t);
   G.cam.x = cam3.px; G.cam.y = cam3.pz; G.cam.vw = G.cam.vh = 1100; G.cam.zoom = 1;

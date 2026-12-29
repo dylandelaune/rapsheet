@@ -274,7 +274,7 @@ function populateStatic() {
   G.vehicles.length = 0; G.peds.length = 0; G.pickups.length = 0; G.parts.length = 0; G.bubbles.length = 0; G.vendors.length = 0;
   const rnd = W.mulberry(42);
   for (const l of W.lots) if (rnd() < .55) { const T2 = ['sedan', 'compact', 'pony', 'gt', 'xcab', 'wagon', 'hatch', 'caddy', 'pickup', 'coupe', 'compact', 'sedan', 'pony', 'xcab']; G.makeVehicle(T2[(rnd() * T2.length) | 0], l.x, l.y, l.a + (rnd() < .5 ? PI : 0), { ai: 'parked' }); }
-  for (const [tx, ty] of W.SPOTS.vendors) { const p = freeSpot({ x: tx * T, y: ty * T }); G.vendors.push(p); }
+  for (const [tx, ty] of W.SPOTS.vendors) { const p = freeSpot({ x: tx * T, y: ty * T }); p.prop84 = G.bindProp84('vendor:' + tx + ',' + ty, 'cart', p.x, p.y); G.vendors.push(p); }
   const bk = W.SPOTS.buskers;
   for (const [tx, ty, k] of bk) { const p = freeSpot({ x: tx * T, y: ty * T }); const e = G.makePed('civ', p.x, p.y, { busk: k }); e.a = -PI / 2; e.st = 'idle'; }
   // thirty Carnival doubloons
