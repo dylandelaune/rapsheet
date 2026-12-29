@@ -72,14 +72,14 @@ body:not(.touch) #keys.on{display:block}
 /* Driving dialogue is a subtitle only: let taps/clicks reach the drive controls underneath. */
 #dialog.drv{pointer-events:none}
 #dialog.drv .dbox{pointer-events:none}
-.dbox{width:min(640px,100%);background:linear-gradient(180deg,rgba(34,21,48,.96),rgba(20,12,28,.97));border:1.5px solid #fff;border-radius:3px;outline:1px solid var(--gold);outline-offset:-5px;padding:12px 14px 12px 12px;display:grid;grid-template-columns:100px 1fr;gap:4px 12px;box-shadow:0 0 28px rgba(164,95,224,.35);position:relative}
-.dbox canvas{width:100px;height:100px;border-radius:10px;border:1.5px solid rgba(255,255,255,.25);grid-row:1/3;background:#2a1b3a}
-.dwho{font-weight:700;font-size:20px;letter-spacing:.1em;color:var(--gold);text-transform:uppercase;align-self:end}
-.dtxt{font-size:24px;line-height:1.24;font-weight:500;min-height:70px}
+.dbox{width:min(640px,100%);background:linear-gradient(180deg,rgba(34,21,48,.96),rgba(20,12,28,.97));border:1.5px solid #fff;border-radius:3px;outline:1px solid var(--gold);outline-offset:-5px;padding:clamp(8px,2.6vw,12px) clamp(10px,3.6vw,14px) clamp(8px,2.6vw,12px) clamp(8px,2.6vw,12px);display:grid;grid-template-columns:min(100px,22vw) 1fr;gap:4px clamp(8px,3vw,12px);box-shadow:0 0 28px rgba(164,95,224,.35);position:relative}
+.dbox canvas{width:min(100px,22vw);height:min(100px,22vw);border-radius:10px;border:1.5px solid rgba(255,255,255,.25);grid-row:1/3;background:#2a1b3a}
+.dwho{font-weight:700;font-size:clamp(14px,4.3vw,20px);letter-spacing:.1em;color:var(--gold);text-transform:uppercase;align-self:end}
+.dtxt{font-size:clamp(16px,4.3vw,24px);line-height:1.24;font-weight:500;min-height:clamp(46px,13vw,70px)}
 .dbox.vo .dtxt{font-style:italic;color:#ffe9c0}
 .dbox.vo .dwho{color:var(--teal)}
-.dnext{position:absolute;right:12px;bottom:6px;font-size:16px;color:rgba(255,255,255,.55);letter-spacing:.08em}
-#dskip{position:absolute;right:10px;top:-34px;background:rgba(20,12,28,.8);border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:5px 12px;font-size:16px;font-weight:600;letter-spacing:.08em}
+.dnext{position:absolute;right:12px;bottom:6px;font-size:clamp(12px,3.2vw,16px);color:rgba(255,255,255,.55);letter-spacing:.08em}
+#dskip{position:absolute;right:10px;top:-34px;background:rgba(20,12,28,.8);border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:5px 12px;font-size:clamp(12px,3.2vw,16px);font-weight:600;letter-spacing:.08em}
 /* cards & banners */
 #card{background:#07040b;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:8px}
 #card .c1{font-size:19px;letter-spacing:.34em;color:var(--teal);font-weight:600;text-transform:uppercase}
