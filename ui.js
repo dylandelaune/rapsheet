@@ -2880,15 +2880,10 @@ return result;
       );
     }
 
-    list = G.bubbles || empty;
-
-    for (let i = 0; i < list.length; i++) {
-      const b = list[i];
-
-      if (b && b.e && !b.e.inCar && b.t > 0) {
-        add(b, b.e, 'speech', 2, b.text, 300, 36, 2, null);
-      }
-    }
+    // v2: speech text bubbles no longer rendered now that ambient dialogue is
+    // voiced (voice.js's barks() still reads G.bubbles directly for audio
+    // triggering, so that data flow is untouched — only the on-screen text
+    // bubble draw is suppressed here).
   }
 
   // Font indices also identify the four world-label drawing styles.
