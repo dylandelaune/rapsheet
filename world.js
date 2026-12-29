@@ -299,6 +299,11 @@ if (SHIFT === 48) {
 const MEDIANS = [['H', 50, 53, 6, 359, 'under'], ['H', 101, 105, 35, 113, 'rail'], ['V', 180, 183, 22, 126, 'palm'], ['V', 149, 151, 56, 133, 'palm'], ['V', 270, 273, 22, 119, 'oak'], ['V', 300, 303, 12, 126, 'oak']];
 const RAIL = { y: 103.5 * T, x0: (37 + SHIFT) * T, x1: (111 + SHIFT) * T };          // the streetcar on the avenue's neutral ground
 const ELEV = { y0: 50, y1: 53, x0: 107 + SHIFT, x1: 300 + SHIFT };                 // the elevated expressway over the avenue's neutral ground
+// Bent columns outside ELEV.x0..x1 sit on the same centerline (zc) as the 'under' median's oak
+// row below, at the same 160px lattice phase render3d.js uses (first = ELEV.x0*T + 48). Oaks
+// whose canopy would reach a column's x get skipped so leaves don't clip through the beam.
+const I10_COL_PHASE = (ELEV.x0 * T + 48) % 160, I10_COL_CLEAR = 100;
+function i10ColumnClear(xPix) { const d = ((xPix - I10_COL_PHASE) % 160 + 160) % 160; return Math.min(d, 160 - d) > I10_COL_CLEAR; }
 
 /* story landmarks. at = a tile inside the block (door faces `side`), or xy = exact top-left tile. Business names are fictional and unchanged. */
 const LM = [
@@ -869,7 +874,7 @@ function generate() {
       if (kind === 'palm' && m === m0 + 1 && t % 4 === 1) tree((tx + (m1 - m0 === 2 ? .5 : 1)) * T, (ty + .5) * T, 17 + rnd() * 4, 2);
       if (kind === 'oak' && (m === m0 + 1) && t % 3 === 0) tree((tx + 1) * T, (ty + .5) * T, 30 + rnd() * 10, 0);
       if (kind === 'under' && tiles[i] === TT.LOT && (m === m0 || m === m1) && t % 2 === 0 && rnd() < .45) lots.push({ x: (tx + .5) * T, y: (ty + .5) * T, a: Math.PI / 2 });
-      if (kind === 'under' && tiles[i] === TT.GRASS && m === m0 + 1 && t % 4 === 0) tree((tx + .5) * T, (ty + 1) * T, 28 + rnd() * 10, 0); }
+      if (kind === 'under' && tiles[i] === TT.GRASS && m === m0 + 1 && t % 4 === 0) { const rad = 28 + rnd() * 10; if (i10ColumnClear((tx + .5) * T)) tree((tx + .5) * T, (ty + 1) * T, rad, 0); } }
     // levee / wharves / shore
     const nearWater = (x, y, d, test) => { for (let b = -d; b <= d; b++) for (let a = -d; a <= d; a++) if (x + a >= lo && inb(x + a, y + b) && test(x + a, y + b)) return true; return false; };
     for (y = 0; y < MH; y++) for (x = lo; x < hi; x++) {
@@ -1440,7 +1445,7 @@ const SPOTS = {
   buskers: [[224.2, 115.5, 'horn'], [225.4, 115.6, 'box'], [223.0, 115.4, 'gtr'], [208.5, 100.6, 'horn'], [245.5, 93.6, 'gtr'], [194.5, 100.6, 'box']]
 };
 /* labels for the pause-menu map: [tile x, tile y, text, colour] */
-const MAPLABELS = [[184, 4, NAMES.lake.toUpperCase(), '#9fd8ea'], [226, 139, NAMES.river.toUpperCase(), '#e0cfa0'], [228, 97, DN[1]], [150, 92, DN[2]], [70, 111, DN[3]], [70, 126, DN[4]], [240, 56, DN[5]], [286, 90, DN[6]], [334, 96, DN[7]], [70, 36, DN[8]], [236, 26, DN[19], '#b8f0a8'], [60, 16, DN[9]], [232, 166, DN[14]], [108, 177, DN[15]], [-38, 150, DN[16], '#b8f0a8'], [140, 139, DN[18], '#ff9ad0'], [330, 34, DN[12]], [20, 100, DN[20], '#b8f0a8'], [66, 88, DN[13]], [139, 63, 'Pelican Dome', '#ffe9a8'], [287, 36, DN[24], '#ffe9a8'], [146, 126, DN[17]]];
+const MAPLABELS = [[184, 4, NAMES.lake.toUpperCase(), '#9fd8ea'], [226, 139, NAMES.river.toUpperCase(), '#e0cfa0'], [228, 97, DN[1]], [150, 92, DN[2]], [70, 111, DN[3]], [70, 126, DN[4]], [240, 56, DN[5]], [286, 90, DN[6]], [334, 96, DN[7]], [70, 36, DN[8]], [236, 26, DN[19], '#b8f0a8'], [60, 16, DN[9]], [232, 166, DN[14]], [108, 177, DN[15]], [-46, 150, DN[16], '#b8f0a8'], [140, 139, DN[18], '#ff9ad0'], [330, 34, DN[12]], [20, 100, DN[20], '#b8f0a8'], [66, 88, DN[13]], [139, 63, 'Pelican Dome', '#ffe9a8'], [287, 36, DN[24], '#ffe9a8'], [146, 126, DN[17]]];
 if (SHIFT) {
   SPOTS.attract.x += SHIFT * T;
   for (const p of SPOTS.vendors) p[0] += SHIFT;

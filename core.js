@@ -101,7 +101,8 @@ const WEAPON = {
   fist: { name: 'Fists', melee: true, rate: .38, dmg: 14, range: 24 },
   pistol: { name: '.38 Special', rate: .36, dmg: 30, range: 330, spread: .035, n: 1, snd: 'shot' },
   shotgun: { name: 'Pump 12-Gauge', rate: .85, dmg: 17, range: 210, spread: .16, n: 6, snd: 'shotgun' },
-  smg: { name: 'Machine Pistol', rate: .095, dmg: 15, range: 300, spread: .075, n: 1, snd: 'smg' }
+  smg: { name: 'Machine Pistol', rate: .095, dmg: 15, range: 300, spread: .075, n: 1, snd: 'smg' },
+  sicem: { name: "Sic 'Em", sic: true }
 };
 G.WEAPON = WEAPON;
 
@@ -119,7 +120,6 @@ function bindInput(canvas) {
     if (e.code === 'Space') { I.brake = true; e.preventDefault(); }
     if (e.code === 'KeyQ' || e.code === 'KeyE') I.swap = true;
     if (e.code === 'KeyR') I.radio = true;
-    if (e.code === 'KeyG' && !e.metaKey && !e.altKey && gumboReady(G.gumbo)) { e.preventDefault(); I.sic = true; }
   });
   addEventListener('keyup', e => { I.keys[e.code] = false; if (kmap[e.code]) I[kmap[e.code]] = false; if (e.code === 'KeyJ' || e.code === 'ControlLeft' || e.code === 'KeyK') I.fire = false; if (e.code === 'Space') I.brake = false; });
   addEventListener('blur', () => {
@@ -158,7 +158,6 @@ function readMove() {
     I.src === 'kb' && (I.keys.ShiftLeft || I.keys.ShiftRight));
 
   document.body.classList.toggle('car', inCar); /* TOUCH: CSS shows the steering zone and HANDBRAKE only in a car */
-  document.body.classList.toggle('sicReady', gumboReady(G.gumbo)); /* TOUCH: CSS shows the SIC button only when Gumbo can be sic'd */
   if (!inCar) { I.gas = false; I.touchHB = false; if (I.src === 'touch') I.brake = false; }
   if (inCar && I.src === 'touch') { I.mx = I.steerV || 0; I.steerDirect = true; } else I.steerDirect = false; /* TOUCH */
 }
@@ -1106,7 +1105,17 @@ G.fire = fire;
 function autoAim(range) { let best = null, bd = range * range; const fa = P.a;
   for (const p of G.peds) { if (p.st === 'dead' || p.inCar) continue; const hostile = p.kind === 'goon' || p.hostile || (p.kind === 'cop' && heatLevel() > 0); if (!hostile) continue; const d = dist2(p, P); if (d > bd) continue; if (!P.car && Math.abs(angd(Math.atan2(p.y - P.y, p.x - P.x), fa)) > (I.src === 'touch' ? 2.3 : 1.25) && d > 60 * 60) continue; /* a thumbstick can run sideways and still shoot */ if (!los(P.x, P.y, p.x, p.y)) continue; bd = d; best = p; }
   return best; }
-function swapWeapon() { const order = ['fist', 'pistol', 'shotgun', 'smg']; let i = order.indexOf(S.cur); for (let n = 0; n < 4; n++) { i = (i + 1) % 4; if (order[i] === 'fist' || S.wpn[order[i]] > 0) break; } S.cur = order[i]; sfx('select'); G.toast(WEAPON[S.cur].name + (S.cur === 'fist' ? '' : ' \u00b7 ' + S.wpn[S.cur])); }
+function swapWeapon() {
+  const order = ['fist', 'pistol', 'shotgun', 'smg', 'sicem'];
+  const avail = k => k === 'fist' ? true : k === 'sicem' ? gumboReady(G.gumbo) : S.wpn[k] > 0;
+  const was = S.cur; let i = order.indexOf(S.cur);
+  for (let n = 0; n < order.length; n++) { i = (i + 1) % order.length; if (avail(order[i])) break; }
+  S.cur = order[i];
+  if (was === 'sicem' && S.cur !== 'sicem') G.cancelGumboSic();
+  sfx('select');
+  G.toast(WEAPON[S.cur].name + (S.cur === 'fist' || S.cur === 'sicem' ? '' : ' \u00b7 ' + S.wpn[S.cur]));
+  if (G.refreshStreet84) G.refreshStreet84();
+}
 
 /* ---------------- the heat ---------------- */
 function heatLevel() { return Math.min(5, Math.floor(S.heat)); }
@@ -1695,6 +1704,7 @@ function enemyAI(p, dt) {
 }
 function playerAttack() {
   const w = WEAPON[S.cur]; if (P.cd > 0) return;
+  if (w.sic) { P.cd = .25; I.sic = true; return; }
   if (w.melee) {
     const hit = P._chainUntil > fightTime ? (P._chain || 0) + 1 : 1, big = hit === 3; P.cd = big ? .72 : hit === 1 ? .42 : .45; P.punchT = big ? .26 : .19;
     let best = null, score = Infinity; const reach = clamp(w.range + 13, 28, 36) + (big ? 3 : 0);
@@ -4103,8 +4113,5 @@ function step(dt) {
   // vendors: a po-boy for two dollars
   if (!P.car && !G.streetcarRide84 && P.hp < 100) for (const d of G.vendors) if (Math.hypot(d.x - P.x, d.y - P.y) < 26 && S.money >= 2) { S.money -= 2; P.hp = Math.min(100, P.hp + 40); sfx('pickup'); G.toast('Hot sausage po-boy, $2. Worth every nickel.'); }
 }
-// v2: exposed so ui.js can show/hide a touch "SIC" button without reaching
-// into this IIFE's private scope.
-G.gumboSicReady = function () { return gumboReady(G.gumbo); };
 G.step = step; G.initStreetcar = initStreetcar; G.computeField = computeField; G.pedPick = pedPick;
 })();

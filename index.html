@@ -49,9 +49,6 @@ body.car #bHB{display:flex}
 #bGas{right:110px;bottom:208px;width:72px;height:72px;font-size:18px;display:none;box-sizing:border-box;touch-action:none;border-color:rgba(111,224,208,.85);color:var(--teal)}
 body.car #bGas{display:flex}
 #bRadio{right:110px;bottom:124px;width:56px;height:56px;font-size:16px;border-color:rgba(255,255,255,.5);color:#fff}
-#bSic{right:14px;bottom:208px;width:72px;height:72px;font-size:15px;display:none;border-color:rgba(130,255,150,.85);color:#7dffa0}
-body.sicReady #bSic{display:flex}
-body.car #bSic{display:none}
 /* TOUCH: steering zone: left 40% of the lower screen. Only live in a car (body.car). */
 #steer{position:absolute;left:0;bottom:0;width:40%;height:60vh;display:none;pointer-events:none;touch-action:none}
 body.car #steer{display:block;pointer-events:auto}
@@ -491,7 +488,7 @@ body.car #bRadio {
   <button id="bPause" aria-label="Pause and map">II</button>
   <div id="touch">
     <div id="steer"><div id="steerRing" class="idle"><div class="sr out"></div><div class="sr dz"></div><div class="sr knob"></div></div></div>
-    <div class="tb" id="bFire">FIRE</div><div class="tb" id="bAct">ENTER</div><div class="tb" id="bAlt">SWAP</div><div class="tb" id="bHB">HAND<br>BRAKE</div><div class="tb" id="bGas">GAS</div><div class="tb" id="bRadio">RADIO</div><div class="tb" id="bSic">SIC</div>
+    <div class="tb" id="bFire">FIRE</div><div class="tb" id="bAct">ENTER</div><div class="tb" id="bAlt">SWAP</div><div class="tb" id="bHB">HAND<br>BRAKE</div><div class="tb" id="bGas">GAS</div><div class="tb" id="bRadio">RADIO</div>
   </div>
   <div id="keys"><b>W/S</b> go &middot; <b>A/D</b> turn &middot; <b>F</b> car &middot; <b>J</b> or click fire &middot; <b>Space</b> handbrake &middot; <b>Q</b> weapon &middot; <b>R</b> radio &middot; <b>M</b> map</div>
   <div class="ov" id="bars"></div>

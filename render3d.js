@@ -8097,7 +8097,7 @@ function buildStatics() { // the bridge, the ferries, the sausage carts
       g.add(bx84);
     }
 
-    for (let x = ex0 + 48; x < ex1; x += 160) { const tx = Math.floor(x / T); if (W.isRoad(tx, E.y0) || W.isRoad(tx - 1, E.y0) || W.isRoad(tx + 1, E.y0)) continue; const capU = new THREE.Mesh(new THREE.BoxGeometry(9, 6, wd + 4), conc); capU.position.set(x, hY2 - 5.5, zc); g.add(capU); for (const zz of [ez0 + 22, ez1 - 22]) { const col = new THREE.Mesh(new THREE.BoxGeometry(8, hY - 8, 8), conc); col.position.set(x, (hY - 8) / 2, zz); g.add(col); const riser = new THREE.Mesh(new THREE.BoxGeometry(8, 34, 8), conc); riser.position.set(x, 60.5, zz); g.add(riser); } } }
+    for (let x = ex0 + 48; x < ex1; x += 160) { const tx = Math.floor(x / T); if (W.isRoad(tx, E.y0) || W.isRoad(tx - 1, E.y0) || W.isRoad(tx + 1, E.y0)) continue; const capU = new THREE.Mesh(new THREE.BoxGeometry(9, 6, wd + 4), conc); capU.position.set(x, hY2 - 5.5, zc); g.add(capU); for (const zz of [ez0 + 22, ez1 - 22]) { const col = new THREE.Mesh(new THREE.BoxGeometry(8, hY - 8, 8), conc); col.position.set(x, (hY - 8) / 2, zz); g.add(col); const riserH = 77.5 - (hY - 8); const riser = new THREE.Mesh(new THREE.BoxGeometry(8, riserH, 8), conc); riser.position.set(x, (hY - 8) + riserH / 2, zz); g.add(riser); } } }
   bake(g, b, null); g.traverse(o => o.geometry && o.geometry.dispose());
   if (window.G3M) { try { const L = W.LOC; bake(G3M.ferry(), b, at(L.ferryE.x, -1, L.ferryE.y + 64, PI / 2)); bake(G3M.ferry(), b, at(L.ferryW.x, -1, L.ferryW.y - 64, -PI / 2)); } catch (e) {} }
   for (const m of mats84.values()) m.dispose();

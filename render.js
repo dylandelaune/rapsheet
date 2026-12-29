@@ -92,7 +92,7 @@ function drawHUD(t, dt) {
     if (fill84 > 0) { c.fillStyle = color84; W.rr(c, pad + 1.5, padB + 59.5, fill84, 6, Math.min(3, fill84 / 2)); c.fill(); }
   }
   const lvl = G.heatLevel(); for (let i = 0; i < 5; i++) { const on = i < lvl, blink = on && S.heatT < 5 && Math.sin(t * 9) > 0; fleur(c, pad + 10 + i * 21, padB + 85, .82, on ? (blink ? '#fff' : '#f2d59b') : 'rgba(255,255,255,.18)'); }
-  c.font = '600 14px ' + FONT; c.fillStyle = '#fffbed'; const w = G.WEAPON[S.cur]; c.fillText(w.name.toUpperCase() + (S.cur === 'fist' ? '' : '  ' + S.wpn[S.cur]), pad, padB + 111);
+  c.font = '600 14px ' + FONT; c.fillStyle = '#fffbed'; const w = G.WEAPON[S.cur]; c.fillText(w.name.toUpperCase() + (S.cur === 'fist' || S.cur === 'sicem' ? '' : '  ' + S.wpn[S.cur]), pad, padB + 111);
   // radar
   const rr0 = sm ? 70 : 100, rx = cw - pad - rr0, ry = pad + rr0, span = 46;
   c.save(); c.beginPath(); c.arc(rx, ry, rr0, 0, TAU); c.clip(); c.fillStyle = '#103b35'; c.fillRect(rx - rr0, ry - rr0, rr0 * 2, rr0 * 2);
