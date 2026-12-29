@@ -284,7 +284,7 @@ function wallMat(kind, part) {
 }
 function roofMat(kind) { let m = roofMats.get(kind); if (m) return m; let t = null; try { t = window.G3T && G3T.roof(kind); } catch (e) {} m = toonify(new THREE.MeshLambertMaterial({ vertexColors: true, map: t })); roofMats.set(kind, m); return m; }
 const KIND = { townhouse: { st: [2, 3], roof: 'slate' }, shotgun: { st: [1, 1], roof: 'shingle', pitch: 13 }, mansion: { st: [2, 2], roof: 'slate', pitch: 12, hip: 1 }, ranch: { st: [1, 1], roof: 'shingle', pitch: 8, hip: 1, h: 48 }, tower: { st: [5, 13], roof: 'tar' }, civic: { st: [3, 3], roof: 'tar' }, shed: { st: [1, 2], roof: 'tin', pitch: 9 }, shack: { st: [1, 1], roof: 'tin', pitch: 8, h: 44 }, store: { st: [1, 2], roof: 'tar' }, roadhouse: { st: [1, 1], roof: 'tar', h: 68 }, cathedral: { st: [3, 3], roof: 'slate', pitch: 16 }, pavilion: { st: [1, 1], roof: 'tile' } };
-function bHeight(b) { const K = KIND[b.kind] || KIND.store, r = ((b.seed >>> 3) % 1000) / 1000; let st = K.st[0] + Math.floor(r * (K.st[1] - K.st[0] + 1)); if (b.kind === 'tower') { st = Math.min(K.st[1], Math.max(4, Math.round(st * Math.min(1.3, (b.w * b.h) / 9)))); try { if (typeof towerStoreys === 'function') st = towerStoreys(b.seed >>> 0, b.w * b.h); } catch (e) {} } if (b.lm === 'bank') st = 3; return { st, h: K.h || st * STOREY, K }; }
+function bHeight(b) { const K = KIND[b.kind] || KIND.store, r = ((b.seed >>> 3) % 1000) / 1000; let st = K.st[0] + Math.floor(r * (K.st[1] - K.st[0] + 1)); if (b.kind === 'tower') { st = Math.min(K.st[1], Math.max(4, Math.round(st * Math.min(1.3, (b.w * b.h) / 9)))); try { if (typeof towerStoreys === 'function') st = towerStoreys(b.seed >>> 0, b.w * b.h); } catch (e) {} } if (b.lm === 'bank') st = 3; return { st, h: K.h ? K.h * STOREY / 30 : st * STOREY, K }; }
 G.bHeight = bHeight;
 
 /* ---------- chunk building ---------- */
@@ -2637,10 +2637,10 @@ function addBuilding(get, b, props, near) {
   try { if (b.kind !== 'dome' && b.kind !== 'pavilion' && addHouse(b, props, near)) return; } catch (e) { console.error('house ' + e.message); }
   const { st, h, K } = bHeight(b); const pad = b.kind === 'shotgun' || b.kind === 'ranch' ? 4 : b.kind === 'mansion' ? 5 : 2;
   const x0 = b.x * T + pad, z0 = b.y * T + pad, x1 = (b.x + b.w) * T - pad, z1 = (b.y + b.h) * T - pad;
-  // Astra: Louisiana Superdome — sweeping white roof, lit concourse/apron/perimeter, entrance piers, SUPERDOME marquees. Collision/footprint (b.r, b.cx, b.cy) untouched.
+  // Astra: Pelican Dome — sweeping white roof, lit concourse/apron/perimeter, entrance piers, PELICAN DOME marquees. Collision/footprint (b.r, b.cx, b.cy) untouched.
   if (b.kind === 'dome') {
     bake84(props, b.cx, b.cy, 0, ({ quad, P, band, face, sign }) => {
-      const r = b.r, top = 2 * r * .385, n = 32;
+      const r = b.r, top = 2 * r * .385, n = 64;
       const roofY = (a, y) => y <= 87 ? y : top - (top - 87) * (a / .925) ** 2;
       const rows = [
         [.965, 0],
@@ -2665,7 +2665,7 @@ function addBuilding(get, b, props, near) {
         f(0xd4c7b1, -1.9, 1.9, 0, 16, .968 * r);
         if (i % 4 === 0) { f(0x12254a, -11, 11, 0, 16, .97 * r); for (let j = -2; j < 2; j++) f(-0xffbf68, j * 5 + .5, j * 5 + 4.5, 1, 13, .972 * r); }
       }
-      for (const a of [0, PI]) sign(a, 'SUPERDOME', 66, .929 * r, 2.5);
+      for (const a of [0, PI]) sign(a, 'PELICAN DOME', 66, .929 * r, 2.5);
     });
     return;
   }
@@ -2720,7 +2720,7 @@ function addBuilding(get, b, props, near) {
   // roof
   cB.set(b.kind === 'tower' || b.kind === 'civic' || b.kind === 'store' || b.kind === 'townhouse' || b.kind === 'roadhouse' ? 0x8a8780 : b.c2).lerp(cC.set(0xffffff), .25); const R = get('roof|' + K.roof);
   const wx = x1 - x0, wz = z1 - z0;
-  if (K.pitch && !(b.kind === 'shed' && Math.min(wx, wz) > 100)) { const p = K.pitch + Math.min(wx, wz) * .12 + (b.kind === 'mansion' ? 3.5 * Math.sin((b.seed || 0) * 127.1) : 0), o = 3; const X0 = x0 - o, X1 = x1 + o, Z0 = z0 - o, Z1 = z1 + o;
+  if (K.pitch && !(b.kind === 'shed' && Math.min(wx, wz) > 100)) { const p = K.pitch * STOREY / 30 + Math.min(wx, wz) * .12 + (b.kind === 'mansion' ? 3.5 * Math.sin((b.seed || 0) * 127.1) : 0), o = 3; const X0 = x0 - o, X1 = x1 + o, Z0 = z0 - o, Z1 = z1 + o;
     if (b.kind === 'mansion' && (Math.imul((b.seed || 0) * 65537, 0x9e3779b1) >>> 16) % 100 < 35 ? 0 : K.hip) { const k = Math.min(wx, wz) / 2 - 2, a = [X0, h, Z0], bb = [X1, h, Z0], c = [X1, h, Z1], d = [X0, h, Z1], long = wx >= wz, r1 = long ? [X0 + k, h + p, (Z0 + Z1) / 2] : [(X0 + X1) / 2, h + p, Z0 + k], r2 = long ? [X1 - k, h + p, (Z0 + Z1) / 2] : [(X0 + X1) / 2, h + p, Z1 - k];
       if (long) { pushTri(R, d, c, r2, cB); pushTri(R, d, r2, r1, cB); pushTri(R, bb, a, r1, cB); pushTri(R, bb, r1, r2, cB); pushTri(R, a, d, r1, cB); pushTri(R, c, bb, r2, cB); }
       else { pushTri(R, a, d, r2, cB); pushTri(R, a, r2, r1, cB); pushTri(R, c, bb, r1, cB); pushTri(R, c, r1, r2, cB); pushTri(R, bb, a, r1, cB); pushTri(R, d, c, r2, cB); } }

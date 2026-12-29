@@ -1871,6 +1871,7 @@ var recordings84 = (function () {
           var AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return false;
           ctx = new AC();
+          station = Math.floor(Math.random() * stations.length); // randomize starting station; plain Math.random(), not world-gen rnd()
           build(); applyLevels();
           hidden = typeof document !== 'undefined' && !!document.hidden;
           if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility);

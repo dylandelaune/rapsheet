@@ -8866,16 +8866,16 @@ window.GPTFAR={car,ped};
   }
 
   function daltonHair(a, hair, hi) {
-    // Bushy, period-appropriate curly/wavy volume: a bigger silhouette
-    // standing well off the scalp, with more pronounced row-to-row
-    // ripple so it reads as thick, textured hair rather than a cap.
+    // Wavy/curly volume with a lower, flatter crown rather than a tall
+    // round puff: moderate radii, a shorter rise off the scalp, and a
+    // tighter, higher-frequency ripple so it reads as defined waves.
     a.loft(hair, 12, [
-      [(x,z) => 118 + 62*x - 16*Math.abs(z) + 8*z + 7*Math.sin(z*1.6), 124, 118, 2],
-      [(x,z) => 144 + 44*x + 9*z + 10*Math.sin(z*2.1+1), 158, 140, -14, tint(hair,.82)],
-      [(x,z) => 184 + 24*x + 10*z + 9*Math.sin(z*1.8+2), 157, 139, -19],
-      [(x,z) => 217 + 19*x + 7*z + 6*Math.sin(z*2.4), 138, 125, -23, tint(hair,1.1)],
-      [240, 110, 101, -26, tint(hair,1.13)],
-      [260, 64, 58, -28, tint(hair,1.16)]
+      [(x,z) => 118 + 58*x - 14*Math.abs(z) + 7*z + 8*Math.sin(z*2.0), 112, 101, 2],
+      [(x,z) => 141 + 38*x + 7*z + 9*Math.sin(z*2.6+1), 136, 117, -10, tint(hair,.82)],
+      [(x,z) => 176 + 18*x + 7*z + 8*Math.sin(z*2.3+2), 134, 115, -13],
+      [(x,z) => 202 + 14*x + 5*z + 5*Math.sin(z*2.8), 113, 99, -15, tint(hair,1.1)],
+      [215, 88, 79, -16, tint(hair,1.13)],
+      [227, 50, 46, -16, tint(hair,1.16)]
     ], false, 3);
 
     if (!hi) return;
@@ -8883,16 +8883,17 @@ window.GPTFAR={car,ped};
     const profile = (z, lift) => {
       const k = z*z / 4096;
       return [
-        [122-58*k, 176-23*k, z],
-        [156-54*k*k+.7*lift, 208-23*k, .99*z-16*(1-k)],
-        [130-52*k, 246-30*k+lift, .97*z+9*(1-k)],
-        [56-26*k, 263-36*k+lift, .80*z+28*(1-k)],
-        [-42, 232-26*k, .72*z+23*(1-k)]
+        [101-50*k, 176-23*k, z],
+        [130-46*k*k+.5*lift, 203-23*k, .99*z-13*(1-k)],
+        [108-44*k, 231-27*k+lift, .97*z+8*(1-k)],
+        [46-22*k, 244-32*k+lift, .80*z+24*(1-k)],
+        [-34, 217-24*k, .72*z+19*(1-k)]
       ];
     };
 
     const crest = [
-      [-64,0],[-49,12],[-37,0],[-24,17],[-10,4],[5,22],[16,8],[29,14],[40,-3],[51,7],[64,0]
+      [-64,0],[-54,5],[-44,0],[-34,7],[-24,1],[-14,8],[-4,2],
+      [6,9],[16,2],[26,8],[36,0],[46,6],[56,0],[64,0]
     ];
 
     let left = profile(-64,0);
@@ -8977,7 +8978,7 @@ window.GPTFAR={car,ped};
     const belly=hero?0:heavy*102;
     const neckSize=1.19*(1+.95*(b-1));
 
-    const bodySkin = rgb(o.skin || (hero ? 'b37646' : 'b97b58'));
+    const bodySkin = rgb(o.skin || (hero ? 'bb8459' : 'b97b58'));
     let skin = bodySkin;
     const hair=rgb(o.hair || (hero ? '362219' : '342521'));
 
@@ -9564,14 +9565,18 @@ window.GPTFAR={car,ped};
           // Upper eyelid line sits right above the sclera, separating
           // it crisply from the socket shadow instead of blending in.
           a.panel(tint(skin,.6),102,112.5,10,101.6,114.5,11.5,z);
-
-          // Eyebrow: a slim arched strip with real clearance above the
-          // eye (instead of sitting right on top of it) and tapering
-          // to a point at the outer corner like a real brow.
-          a.panel(hair,103.2,123,13,102.4,127.5,7,z-s*1);
         } else {
           a.panel(ink,102,106,11,102,113,12,z);
         }
+      }
+
+      if(hero) {
+        // Eyebrow sits above the glasses' top rim, so it's drawn
+        // regardless of `specs` instead of being hidden along with
+        // the rest of the eye. A second, slightly narrower strip
+        // behind it adds texture/thickness rather than one flat slab.
+        a.panel(hair,103.2,123,13,102.4,127.5,7,z-s*1);
+        a.panel(tint(hair,.82),103.6,124,10,102.8,126.8,5.5,z-s*1);
       }
 
       const e=[6,100,s*89];
@@ -9592,6 +9597,19 @@ window.GPTFAR={car,ped};
           [0,166,s*84],
           [49,158,s*77],
           [35,89,s*79]
+        );
+      }
+
+      if(hero&&!low) {
+        // Earlobe and inner-ear shading, so the ear reads as a
+        // modelled form rather than the flat cheek/jaw triangle
+        // above. Kept small and tucked under the sideburn/hair line
+        // so it doesn't alter the accepted jaw silhouette.
+        a.tri(tint(skin,.93),
+          [-13,94,s*75],[-20,80,s*71],e
+        );
+        a.tri(shadow,
+          [-13,94,s*75],[-20,80,s*71],[-16,87,s*73]
         );
       }
     }
@@ -9731,53 +9749,106 @@ window.GPTFAR={car,ped};
 
     if(specs) {
       const round=o.glasses==='round';
+      const clear=o.glasses==='clear';
+
+      // 'clear' is Dalton's everyday frames: classic aviators — a
+      // thin light-metal frame and a pale, see-through lens tint,
+      // distinct from the darker 'tint' sunglasses he can switch to
+      // on demand (one replaces the other, they never render
+      // together).
 
       const C=round?rgb('8c887a'):
-        o.glasses==='tint'?rgb('79533c'):ink;
+        o.glasses==='tint'?rgb('79533c'):
+        clear?rgb('c2bfa8'):ink;
 
       const rim=C;
 
       const lensTint=round?rgb('aee3ef'):
-        o.glasses==='tint'?rgb('2b1f17'):rgb('3a3a3a');
+        o.glasses==='tint'?rgb('2b1f17'):
+        clear?rgb('e8f0f1'):rgb('3a3a3a');
 
-      // Bridge in the frame's own colour, not a fixed ink slab,
-      // so sunglasses and round specs don't share one silhouette.
-
-      a.panel(C,109,113,7,109,117,7);
+      if(clear) {
+        // Aviator double bridge: two thin bars over the nose instead
+        // of one solid slab, as on a real aviator frame.
+        a.panel(C,109,115.5,3.2,109,118.5,3.2);
+        a.panel(C,109,109.5,3.2,109,112.5,3.2);
+      } else {
+        // Bridge in the frame's own colour, not a fixed ink slab,
+        // so sunglasses and round specs don't share one silhouette.
+        a.panel(C,109,113,7,109,117,7);
+      }
 
       for(const s of sides) {
         const z=s*34;
 
-        // Outer rim sits proud of the lens to read as a frame
-        // edge instead of one undifferentiated flat plane.
+        if(clear) {
+          // Aviator teardrop: narrow brow bar at the top tapering
+          // down into a wider bulge, then rounding back in at the
+          // bottom tip, built as three chained trapezoid panels
+          // (bottom->mid->top) instead of one straight-sided shape.
+          const rimPts=[[82,23],[91,35],[111,34],[128,19]];
+          const lensPts=[[84,19],[92,31],[109,30],[125,16]];
 
-        a.panel(rim,
-          112,round?94:88,round?19:28,
-          112,126,round?23:33,
-          z
-        );
+          for(let i=0;i<rimPts.length-1;i++) {
+            a.panel(rim,
+              112,rimPts[i][0],rimPts[i][1],
+              112,rimPts[i+1][0],rimPts[i+1][1],
+              z
+            );
+            a.panel(lensTint,
+              111,lensPts[i][0],lensPts[i][1],
+              111,lensPts[i+1][0],lensPts[i+1][1],
+              z
+            );
+          }
 
-        a.panel(lensTint,
-          111,round?97:91,round?16:25,
-          111,122,round?20:30,
-          z
-        );
+          // Bright sliver along the upper-outer edge reads as a
+          // specular highlight on the lens.
 
-        // A bright sliver along the upper-outer edge reads as a
-        // specular highlight, separating lens from frame at a glance.
+          a.tri(tint(lensTint,1.8),
+            [111,106,z+s*22],
+            [111,117,z+s*15],
+            [111,112,z+s*25]
+          );
 
-        a.tri(tint(lensTint,1.8),
-          [111,round?100:93,z+s*(round?9:15)],
-          [111,round?108:101,z+s*(round?5:10)],
-          [111,round?104:97,z+s*(round?13:19)]
-        );
+          a.quad(C,
+            [110,112,s*65],
+            [110,120,s*65],
+            [-6,122,s*84],
+            [-6,114,s*84]
+          );
+        } else {
+          // Outer rim sits proud of the lens to read as a frame
+          // edge instead of one undifferentiated flat plane.
 
-        a.quad(C,
-          [110,110,s*65],
-          [110,119,s*65],
-          [-6,122,s*84],
-          [-6,114,s*84]
-        );
+          a.panel(rim,
+            112,round?94:88,round?19:28,
+            112,126,round?23:33,
+            z
+          );
+
+          a.panel(lensTint,
+            111,round?97:91,round?16:25,
+            111,122,round?20:30,
+            z
+          );
+
+          // A bright sliver along the upper-outer edge reads as a
+          // specular highlight, separating lens from frame at a glance.
+
+          a.tri(tint(lensTint,1.8),
+            [111,round?100:93,z+s*(round?9:15)],
+            [111,round?108:101,z+s*(round?5:10)],
+            [111,round?104:97,z+s*(round?13:19)]
+          );
+
+          a.quad(C,
+            [110,110,s*65],
+            [110,119,s*65],
+            [-6,122,s*84],
+            [-6,114,s*84]
+          );
+        }
       }
     }
 
@@ -11256,7 +11327,7 @@ window.GPTFAR={car,ped};
     var GP = window.GPTPEOPLE; look = look || {};
     if (!GP || inBusk || !M._outfitOf) return OLD.ped(look, q);
     var o = M._outfitOf(look), h = hashOf(look), hero = q === 2, g = new T.Group(), body;
-    o.hero = hero; if (hero) { o.shirt = look.shirt; o.glasses = look.glasses || 'none'; if (look.hat) { o.hat = look.hat; o.hatColor = look.hatColor; } } o.lod = q === 0 ? 1 : q === 3 ? 2 : 0; o.female = o.outfit === 'dress' || (!hero && !look.hat && !look.jacket && (h >>> 9) % 5 === 0 && o.outfit === 'shirt');   // COOLER-DALTON: pass sunglasses (direction A) / hat (direction B) through to the hero look
+    o.hero = hero; if (hero) { o.shirt = look.shirt; o.glasses = look.glasses || 'clear'; if (look.hat) { o.hat = look.hat; o.hatColor = look.hatColor; } } o.lod = q === 0 ? 1 : q === 3 ? 2 : 0; o.female = o.outfit === 'dress' || (!hero && !look.hat && !look.jacket && (h >>> 9) % 5 === 0 && o.outfit === 'shirt');   // COOLER-DALTON: pass sunglasses (direction A) / hat (direction B) through to the hero look
     o.height = hero ? 1.8 : o.female ? 1.57 + ((h >>> 4) % 17) / 100 : 1.68 + ((h >>> 4) % 23) / 100; o.build = hero ? 1 : [.9, 1, 1, 1.08, 1.2][(h >>> 13) % 5];
     if (look.pomp || hero) o.hairStyle = 'short';
     var c = hero ? null : castOf(look);
