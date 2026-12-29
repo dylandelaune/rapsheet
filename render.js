@@ -128,7 +128,7 @@ function drawHUD(t, dt) {
   // joystick
   const j = G.input.joy; if (j && G.state === 'play') { const r0 = cv.getBoundingClientRect(); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.beginPath(); c.arc(j.ox - r0.left, j.oy - r0.top, 50, 0, TAU); c.stroke(); c.fillStyle = 'rgba(255,217,90,.55)'; c.beginPath(); c.arc(j.x - r0.left, j.y - r0.top, 22, 0, TAU); c.fill(); }
   // ferry fade
-  if (G.ferry) { const f = G.ferry, a = f.t < 1.1 ? f.t / 1.1 : Math.max(0, 1 - (f.t - 1.5) / 1.1); c.fillStyle = 'rgba(8,14,22,' + Math.min(1, a) + ')'; c.fillRect(0, 0, cw, ch); if (a > .6) { c.textAlign = 'center'; c.font = '700 34px ' + SCRIPT; c.fillStyle = '#fffbed'; c.fillText(W.NAMES.ferry, cw / 2, ch / 2 - 6); c.font = '600 13px ' + FONT; c.fillStyle = '#b9e3cd'; c.fillText(f.to === 'W' ? W.NAMES.ferryToW + ' \u00b7 FARE: FREE, LIKE IT OUGHTA BE' : W.NAMES.ferryToE + ' \u00b7 MIND THE WAKE', cw / 2, ch / 2 + 18); } }
+  if (G.ferry) { const f = G.ferry, a = f.t < 1.1 ? f.t / 1.1 : Math.max(0, 1 - (f.t - 1.5) / 1.1); c.fillStyle = 'rgba(8,14,22,' + Math.min(1, a) + ')'; c.fillRect(0, 0, cw, ch); if (a > .6) { c.textAlign = 'center'; c.font = '700 34px ' + SCRIPT; c.fillStyle = '#fffbed'; const N = W.NAMES, r2 = f.r === 1; c.fillText(r2 ? N.ferry2 : N.ferry, cw / 2, ch / 2 - 6); c.font = '600 13px ' + FONT; c.fillStyle = '#b9e3cd'; c.fillText(f.to === 'W' ? (r2 ? N.ferry2ToW : N.ferryToW) + ' \u00b7 FARE: FREE, LIKE IT OUGHTA BE' : (r2 ? N.ferry2ToE : N.ferryToE) + ' \u00b7 MIND THE WAKE', cw / 2, ch / 2 + 18); } }
 }
 G.draw = function (t, dt) { G.draw3D(t, dt); drawHUD(t, dt); };
 G.wrapText = wrap;

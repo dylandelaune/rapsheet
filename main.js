@@ -218,7 +218,7 @@ function buildMarkers() {
   const mk = [], bl = [];
   for (const s of SVC) { mk.push({ x: s.x, y: s.y, r: s.k === 'paint' ? 26 : 16, col: s.col, glyph: s.glyph }); bl.push({ x: s.x, y: s.y, col: s.col.replace('rgba', 'rgb').replace(',1)', ')'), lab: s.glyph, near: true }); }
   if (!M.cur && S.mi < G.MISSIONS.length) { const def = G.MISSIONS[S.mi], L = W.LOC[def.start]; mk.push({ x: L.x, y: L.y, r: 24, glyph: def.glyph, label: def.title.toUpperCase() }); bl.push({ x: L.x, y: L.y, col: '#ffd95a', lab: def.glyph }); if (!R.target) R.pointer = L; }
-  for (const d of [W.LOC.ferryE, W.LOC.ferryW, W.LOC.ferryGretna]) mk.push({ x: d.x, y: d.y, r: 26, col: 'rgba(255,255,255,1)', glyph: 'F' });
+  for (const d of [W.LOC.ferryE, W.LOC.ferryW, W.LOC.ferryJackson, W.LOC.ferryGretna]) mk.push({ x: d.x, y: d.y, r: 26, col: 'rgba(255,255,255,1)', glyph: 'F' });
   if (M.fareMarkers && !M.cur) for (const o of M.fareMarkers) mk.push(o);
   if (M.stepMarkers) for (const o of M.stepMarkers) mk.push(o); if (M.stepBlips) for (const o of M.stepBlips) bl.push(o);
   if (G.SIDE) G.SIDE.markers(mk, bl); // SIDE

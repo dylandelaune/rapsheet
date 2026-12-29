@@ -202,9 +202,9 @@ const NAMES = {
   expressway: 'Beauvent Expressway', bridge: 'Harbor Gate Bridge', circle: 'Commodore Circle', howard: 'Whitcomb Avenue', julia: 'Ad\u00e8le Street', girod: 'Giraud Street', poydras: 'Factors Street', tulane: 'Parish Avenue', perdido: 'Perdu Street', gravier: 'Gravois Street', canal: 'Crown Street',
   iberville: 'Belcour Street', bienville: 'Montbrun Street', conti: 'Cond\u00e9 Street', stlouis: 'St. R\u00e9mi Street', stpeter: 'St. Pascal Street', orleans: 'Cathedral Avenue', stann: 'St. Odile Street', dumaine: 'Delorme Street', stphilip: 'St. Blaise Street', ursulines: 'Cloister Street', barracks: 'Garrison Street',
   esplanade: 'Promenade Avenue', frenchmen: 'Sidemen Street', touro: 'Marigold Street', elysian: 'All Saints Avenue', mandeville: 'Mandolin Street', franklin: 'Foundry Avenue', press: 'Gin Street', piety: 'Penance Street', desire: 'Longing Street', poland: 'Warsaw Avenue',
-  opelousas: 'Troullier Avenue', patterson: 'Perque Street', wbexpressway: 'Crossbank Expressway', shell: 'Shell Road', degaulle: 'Matherne Drive', ferryE: 'Ferry Landing', ferryW: "Couronne Point Landing", ferryGretna: 'Chicory Bend Landing', bayourd: 'Bayou Road', marrero: 'Sugar Kettle Street', westwego: 'Last Light Street', foundry: 'Smelter Street',
+  opelousas: 'Troullier Avenue', patterson: 'Perque Street', wbexpressway: 'Crossbank Expressway', shell: 'Shell Road', degaulle: 'Matherne Drive', ferryE: 'Ferry Landing', ferryW: "Couronne Point Landing", ferryGretna: 'Chicory Bend Landing', ferryJackson: 'Victory Avenue Landing', bayourd: 'Bayou Road', marrero: 'Sugar Kettle Street', westwego: 'Last Light Street', foundry: 'Smelter Street',
   // landmarks and labels
-  lake: 'Lake Beauvent', river: 'Mississippi River', citypark: 'Grand Lagoon Park', audubon: 'Heron Grove Park', armstrong: 'Cornet Park', auditorium: 'Municipal Auditorium', dome: 'Louisiana Pelican Dome', track: 'Shell Road Race Course', beach: 'Beauvent Beach', marina: 'West Jetty Marina', market: 'The Daybreak Market', market2: 'Farmers Market', brewery: 'Three Mules Brewery', cabildo: 'The Old Council House', presbytere: 'The Priests\u2019 House', fair: 'New Crescent \u201984 World\u2019s Fair', wonderwall: 'The Marvel Wall', ferry: 'Crown Street Ferry', ferryToW: 'TO COURONNE POINT', ferryToE: 'TO THE FOOT OF CROWN STREET', police: 'N.C.P.D.'
+  lake: 'Lake Beauvent', river: 'Mississippi River', citypark: 'Grand Lagoon Park', audubon: 'Heron Grove Park', armstrong: 'Cornet Park', auditorium: 'Municipal Auditorium', dome: 'Louisiana Pelican Dome', track: 'Shell Road Race Course', beach: 'Beauvent Beach', marina: 'West Jetty Marina', market: 'The Daybreak Market', market2: 'Farmers Market', brewery: 'Three Mules Brewery', cabildo: 'The Old Council House', presbytere: 'The Priests\u2019 House', fair: 'New Crescent \u201984 World\u2019s Fair', wonderwall: 'The Marvel Wall', ferry: 'Crown Street Ferry', ferryToW: 'TO COURONNE POINT', ferryToE: 'TO THE FOOT OF CROWN STREET', ferry2: 'Victory Avenue Ferry', ferry2ToW: 'TO CHICORY BEND', ferry2ToE: 'TO THE FOOT OF VICTORY AVENUE', police: 'N.C.P.D.'
 };
 const DN = ['']; for (let k = 1; k <= 27; k++) DN.push(NAMES['d' + k]);
 /* district ids are stable (the engine keys on 16 = bayou, 22 = the square, 26/27 = water) */
@@ -266,6 +266,8 @@ const V = (k, x, a, b, o) => ST.push(Object.assign({ k, ax: 'V', p: x, a, b: b +
   H('opelousas', 156, 169, 290); H('patterson', 164, 152, 322); H('wbexpressway', 172, 60, 322); H('shell', 172, 6, 60, { dirt: 1 }); H('degaulle', 180, 60, 322);
   V('ferryE', 181, 127, 130); V('ferryW', 181, 151, 180);
   V('ferryGretna', 100, 165, 180);
+  // East Bank end of the second ferry: a stub over the wharf at the foot of Victory Avenue (x60). late = carved after block fill, so the block rectangles and the shared random stream stay exactly as they were.
+  V('ferryJackson', 60, 136, 141, { late: 1 });
   V('bayourd', 60, 172, 184); V('marrero', 87, 167, 180); V('westwego', 129, 170, 180); V('foundry', 152, 164, 180);
   for (const [x, n, a] of [[169, 'Gravois Street West', 156], [191, 'Seguin Row', 156], [198, 'Bermuda Row', 156], [205, 'Delaronde Row', 156], [212, 'Vallette Row', 156], [226, 'Belleville Row', 156], [240, 'Elmira Row', 156], [254, 'Pacific Row', 156], [268, 'Atlantic Row', 156], [290, 'Socrates Row', 156], [304, 'Newton Row', 164], [322, 'Behrman Row', 164]]) V('', x, a, 180, { n });
 })();
@@ -377,7 +379,10 @@ const bIndex = new Map();  // spatial hash 8x8 tiles -> building idx list
 const BIW = 64;
 
 /* which district a tile belongs to */
-function dist(x, y) {
+// Chicory Bend | Couronne Point line on the west bank: the east kerb of Gravois Street West (x217-218), so the Couronne Point ferry street (x229-230) is inside Couronne Point.
+// legacy = the old line (real x198), used only to pick block-fill building types so the generated buildings do not change.
+const WB_SPLIT = 219;
+function dist(x, y, legacy) {
   if (inRiver(x, y)) return 'river';
   if (SHIFT === 48 && x >= 0 && x < SHIFT) {
     if (westBank(x, y)) return 'swamp';             // the whole upriver end of the west bank is Bayou Lanterne
@@ -386,7 +391,7 @@ function dist(x, y) {
   const wb = westBank(x, y);
   // Add western district rules here before enabling the wider map.
   x -= SHIFT;
-  if (wb) { const X = x + SHIFT; return SHIFT === 48 && X < LL_X0 ? 'swamp' : SHIFT === 48 && X <= LL_X1 ? 'westwego' : x < 198 ? 'gretna' : 'algiers'; }
+  if (wb) { const X = x + SHIFT; return SHIFT === 48 && X < LL_X0 ? 'swamp' : SHIFT === 48 && X <= LL_X1 ? 'westwego' : X < (legacy ? 198 + SHIFT : WB_SPLIT) ? 'gretna' : 'algiers'; }
   if (y < 22) return 'lake';
   if (y < 48) return x < 60 ? 'metairie' : x < 214 ? 'midcity' : 'gentilly';
   if (y < 80) return x < 107 ? 'central' : x < 176 ? 'cbd' : x < 270 ? 'treme' : x < 300 ? 'marigny' : 'bywater';
@@ -838,7 +843,7 @@ function generate() {
   // water
   for (y = 0; y < MH; y++) for (x = 0; x < MW; x++) { if (inRiver(x, y)) { tiles[idx(x, y)] = TT.WATER; zone[idx(x, y)] = DZ.river; } else if (inLake(x, y)) { tiles[idx(x, y)] = TT.WATER; zone[idx(x, y)] = DZ.lakew; } }
   // streets
-  ST.forEach((s, n) => { const kind = s.bridge ? TT.BRIDGE : s.dirt ? TT.DIRT : TT.ROAD;
+  ST.forEach((s, n) => { if (s.late) return; const kind = s.bridge ? TT.BRIDGE : s.dirt ? TT.DIRT : TT.ROAD;
     for (let t = s.cityStart84 ?? s.a; t <= s.b; t++) for (let w = 0; w < 2; w++) { const tx = s.ax === 'H' ? t : s.p + w, ty = s.ax === 'H' ? s.p + w : t; if (!inb(tx, ty)) continue; const i = idx(tx, ty);
       if (tiles[i] === TT.WATER && !s.bridge) continue; if (tiles[i] === TT.FREE || tiles[i] === TT.WATER) tiles[i] = kind;
       if (s.ax === 'H') sH[i] = n + 1; else sV[i] = n + 1; if (s.ow != null) { ow[i] = s.ow + 1; owl[i] = s.ow + 1; } } });
@@ -960,9 +965,11 @@ function generate() {
       let h = 1; for (; y + h < MH && h < 20; h++) { let ok = true; for (let a = 0; a < w; a++) if (tiles[idx(x + a, y + h)] !== TT.FREE || claimed[idx(x + a, y + h)]) { ok = false; break; } if (!ok) break; }
       for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) claimed[idx(x + a, y + b)] = 1;
       rects.push({ x0: x, y0: y, x1: x + w - 1, y1: y + h - 1 }); }
-    for (const r of rects) genCell(r, dist((r.x0 + r.x1) >> 1, (r.y0 + r.y1) >> 1), rnd);
+    for (const r of rects) genCell(r, dist((r.x0 + r.x1) >> 1, (r.y0 + r.y1) >> 1, true), rnd);
   }
   fillBand(SHIFT, MW, rnd);
+  // one clean Chicory Bend | Couronne Point line: block fill zones whole rectangles by their centre, so re-cut the two districts at WB_SPLIT
+  for (let i = 0; i < zone.length; i++) if (zone[i] === DZ.gretna || zone[i] === DZ.algiers) zone[i] = i % MW < WB_SPLIT ? DZ.gretna : DZ.algiers;
   if (SHIFT > 0) {
     ST.forEach((s, n) => {
       if (s.cityStart84 == null) return;
@@ -993,12 +1000,16 @@ function generate() {
   for (const L of LM) if (!LOC[L.id]) console.warn('landmark not placed', L.id);
   for (let k = trees.length - 1; k >= 0; k--) { const t = tileAt(Math.floor(trees[k].x / T), Math.floor(trees[k].y / T)); if (t === TT.WATER || t === TT.ROAD || t === TT.BRIDGE || t === TT.WHARF || t === TT.BLD || t === TT.TRACK) trees.splice(k, 1); }
   // ferry landing ticket booths: small set dressing on the plaza/grass beside each crossing point (decor only, clear of the ferry lane itself)
-  for (const [bx, by] of [[187 + SHIFT, 126], [187 + SHIFT, 152], [96 + SHIFT, 167]]) {
+  // late street stubs (the Victory Avenue landing): pave the wharf and name the tiles, after every block is built
+  ST.forEach((s, n) => { if (!s.late) return;
+    for (let t = s.a; t <= s.b; t++) for (let w = 0; w < 2; w++) { const tx = s.ax === 'H' ? t : s.p + w, ty = s.ax === 'H' ? s.p + w : t; if (!inb(tx, ty)) continue; const i = idx(tx, ty);
+      if (tiles[i] === TT.WATER || tiles[i] === TT.BLD) continue; tiles[i] = TT.ROAD; if (s.ax === 'H') sH[i] = n + 1; else sV[i] = n + 1; } });
+  for (const [bx, by, side] of [[187 + SHIFT, 126], [187 + SHIFT, 152], [96 + SHIFT, 165, 'E'], [66 + SHIFT, 138]]) {
     let clearSpot = true;
-    for (let b = 0; b < 2 && clearSpot; b++) for (let a = 0; a < 3 && clearSpot; a++) { const t = tiles[idx(bx + a, by + b)]; if (t !== TT.PLAZA && t !== TT.GRASS) clearSpot = false; }
+    for (let b = 0; b < 2 && clearSpot; b++) for (let a = 0; a < 3 && clearSpot; a++) { const t = tiles[idx(bx + a, by + b)]; if (t !== TT.PLAZA && t !== TT.GRASS && t !== TT.WHARF) clearSpot = false; }
     if (!clearSpot) continue;
     for (let b = 0; b < 2; b++) for (let a = 0; a < 3; a++) tiles[idx(bx + a, by + b)] = TT.BLD;
-    buildings.push({ x: bx, y: by, w: 3, h: 2, kind: 'shed', c1: '#d9c9a0', c2: '#6b6f78', seed: (bx * 31 + by) | 0, sign: 'FERRY TICKETS', side: 'W' });
+    buildings.push({ x: bx, y: by, w: 3, h: 2, kind: 'shed', c1: '#d9c9a0', c2: '#6b6f78', seed: (bx * 31 + by) | 0, sign: 'FERRY TICKETS', side: side || 'W' });
   }
   // lamps at real intersections
   for (const c of VX) for (const r of HY) { if (!(isRoad(c, r) && isRoad(c + 1, r + 1))) continue; if (!(sH[idx(c, r)] && sV[idx(c, r)])) continue; if (tileAt(c, r) === TT.DIRT) continue;
@@ -1008,6 +1019,7 @@ function generate() {
   LOC.ferryE = { x: (182 + SHIFT) * T, y: 130.4 * T, cx: (182 + SHIFT) * T, cy: 130.4 * T };
   LOC.ferryW = { x: (182 + SHIFT) * T, y: (bsA[181 + SHIFT] + .6) * T, cx: (182 + SHIFT) * T, cy: (bsA[181 + SHIFT] + .6) * T };
   LOC.ferryGretna = { x: (101 + SHIFT) * T, y: (bsA[100 + SHIFT] + .6) * T, cx: (101 + SHIFT) * T, cy: (bsA[100 + SHIFT] + .6) * T };
+  LOC.ferryJackson = { x: (61 + SHIFT) * T, y: (bnA[60 + SHIFT] - .6) * T, cx: (61 + SHIFT) * T, cy: (bnA[60 + SHIFT] - .6) * T };
   LOC.marina = { x: (145 + SHIFT) * T, y: 9.3 * T, cx: (145.5 + SHIFT) * T, cy: 10.5 * T };
   LOC.wharf = { x: (70.5 + SHIFT) * T, y: 138.4 * T, cx: (70.5 + SHIFT) * T, cy: 138.4 * T };
   LOC.fair = { x: (134.5 + SHIFT) * T, y: 129.5 * T, cx: (134.5 + SHIFT) * T, cy: 128.5 * T };

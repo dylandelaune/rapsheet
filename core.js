@@ -4079,17 +4079,17 @@ function railAI(v, dt) {
   v.stopT = (v.stopT || 9) - dt; if (v.stopT <= 0) { v.stopT = rand(10, 16); v.wait = 4; v.vx = v.vy = 0; sfxAt('streetcar', v.x, v.y, .7); }
   if ((v.rdir > 0 && v.x > x1) || (v.rdir < 0 && v.x < x0)) { v.rdir *= -1; v.wait = 5; v.vx = v.vy = 0; }
 }
-G.ferry = null; let ferryArmed = true; let gretnaArmed = true;
+G.ferry = null; let ferryArmed = true;
+// the two river crossings: [East Bank landing, West Bank landing]. Both behave the same; G.ferry.r is the route index.
+const FERRY_ROUTES = [['ferryE', 'ferryW'], ['ferryJackson', 'ferryGretna']];
 function stepFerry(dt) {
-  const L = W.LOC; if (G.ferry) { const f = G.ferry; f.t += dt; if (f.t > 1.1 && !f.moved) { f.moved = true; const to = f.to === 'W' ? { x: L.ferryW.x, y: L.ferryW.y + 64, a: PI / 2 } : { x: L.ferryE.x, y: L.ferryE.y - 70, a: -PI / 2 };
-      if (P.car) { P.car.x = to.x; P.car.y = to.y; P.car.a = to.a; P.car.vx = P.car.vy = 0; } P.x = to.x; P.y = to.y; P.a = to.a; G.cam.x = P.x; G.cam.y = P.y; S.time = (S.time + .4) % 24; for (const p of G.peds) if (p.st === 'follow' && !p.inCar) { if (p === G.gumbo) G.cancelGumboSic(); p.x = P.x + 14; p.y = P.y; } if (G.onFerry) G.onFerry(f.to); }
+  const L = W.LOC; if (G.ferry) { const f = G.ferry; f.t += dt; if (f.t > 1.1 && !f.moved) { f.moved = true; const R = FERRY_ROUTES[f.r || 0], LE = L[R[0]], LW = L[R[1]], to = f.to === 'W' ? { x: LW.x, y: LW.y + 64, a: PI / 2 } : { x: LE.x, y: LE.y - 70, a: -PI / 2 };
+      if (P.car) { P.car.x = to.x; P.car.y = to.y; P.car.a = to.a; P.car.vx = P.car.vy = 0; } P.x = to.x; P.y = to.y; P.a = to.a; G.cam.x = P.x; G.cam.y = P.y; S.time = (S.time + .4) % 24; for (const p of G.peds) if (p.st === 'follow' && !p.inCar) { if (p === G.gumbo) G.cancelGumboSic(); p.x = P.x + 14; p.y = P.y; } if (G.onFerry) G.onFerry(f.to, f.r || 0); }
     if (f.t > 2.6) { G.ferry = null; ferryArmed = false; } return; }
-  const dE = Math.hypot(P.x - L.ferryE.x, P.y - L.ferryE.y), dW = Math.hypot(P.x - L.ferryW.x, P.y - L.ferryW.y), near = Math.min(dE, dW);
+  let near = Infinity, r = 0, to = 'W';
+  for (let k = 0; k < FERRY_ROUTES.length; k++) { const LE = L[FERRY_ROUTES[k][0]], LW = L[FERRY_ROUTES[k][1]]; if (!LE || !LW) continue; const dE = Math.hypot(P.x - LE.x, P.y - LE.y), dW = Math.hypot(P.x - LW.x, P.y - LW.y), d = Math.min(dE, dW); if (d < near) { near = d; r = k; to = dE < dW ? 'W' : 'E'; } }
   if (near > 80) ferryArmed = true;
-  if (ferryArmed && near < 34 && !S.noFerry) { if (heatLevel() >= 3) { G.toast('The ferry won\'t board anybody this hot.'); return; } const spd = P.car ? Math.hypot(P.car.vx, P.car.vy) : 0; if (spd > 160) return; G.ferry = { t: 0, to: dE < dW ? 'W' : 'E' }; sfx('shiphorn'); }
-  const dG = Math.hypot(P.x - L.ferryGretna.x, P.y - L.ferryGretna.y);
-  if (dG > 80) gretnaArmed = true;
-  if (gretnaArmed && dG < 34) { gretnaArmed = false; G.toast('Chicory Bend Landing \u2014 ferry service coming soon.'); }
+  if (ferryArmed && near < 34 && !S.noFerry) { if (heatLevel() >= 3) { G.toast('The ferry won\'t board anybody this hot.'); return; } const spd = P.car ? Math.hypot(P.car.vx, P.car.vy) : 0; if (spd > 160) return; G.ferry = { t: 0, to, r }; sfx('shiphorn'); }
 }
 
 /* ---------------- world step ---------------- */

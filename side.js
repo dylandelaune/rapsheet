@@ -107,7 +107,7 @@ function init(){
  return {t:'say',L:[].slice.call(arguments)};
  },roadLen);
  used=G.MISSIONS.map(d=>loc(d.start)).filter(Boolean);
- for(let k of ['pawn1','pawn2','home','ferryE','ferryW'])used.push(loc(k));
+ for(let k of ['pawn1','pawn2','home','ferryE','ferryW','ferryJackson','ferryGretna'])used.push(loc(k));
  for(let k of ['paint1','paint2','paint3'])used.push(road(k));
  data.jobs.forEach(d=>{
  d.side='job';d.need=unlock[d.id.slice(5)];
