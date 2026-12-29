@@ -374,7 +374,7 @@ function dist(x, y) {
   const wb = westBank(x, y);
   // Add western district rules here before enabling the wider map.
   x -= SHIFT;
-  if (wb) return x < 48 ? 'swamp' : x < 198 ? 'gretna' : 'algiers';
+  if (wb) return x < 100 ? 'swamp' : x < 198 ? 'gretna' : 'algiers';
   if (y < 22) return 'lake';
   if (y < 48) return x < 60 ? 'metairie' : x < 214 ? 'midcity' : 'gentilly';
   if (y < 80) return x < 107 ? 'central' : x < 176 ? 'cbd' : x < 270 ? 'treme' : x < 300 ? 'marigny' : 'bywater';
@@ -1644,7 +1644,7 @@ function getChunk(cx, cy, allowMake) {
 }
 function buildMinimap() {
   const cv = document.createElement('canvas'); cv.width = MW * 2; cv.height = MH * 2; const c = cv.getContext('2d');
-  const MC = { 0:'#1f5f78', 1:'#d8d2c2', 2:'#6d6a66', 3:'#3a3640', 4:'#4f7a45', 5:'#857c6c', 6:'#8b947f', 7:'#f2c230', 8:'#7a6548', 9:'#3d5a3c', 10:'#b89a6a', 11:'#4f7a45', 12:'#55565c', 13:'#5b8548', 14:'#c9b98f', 15:'#2f7f8f' };
+  const MC = { 0:'#1f5f78', 1:'#d8d2c2', 2:'#6d6a66', 3:'#3a3640', 4:'#4f7a45', 5:'#857c6c', 6:'#8b947f', 7:'#f2c230', 8:'#7a6548', 9:'#3f7a6b', 10:'#a85f2e', 11:'#4f7a45', 12:'#55565c', 13:'#5b8548', 14:'#c9b98f', 15:'#2f7f8f' };
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const t = tiles[idx(x, y)]; c.fillStyle = (t === 0 && zone[idx(x, y)] === DZ.river) ? '#6a5c42' : MC[t]; c.fillRect(x * 2, y * 2, 2, 2); }
   return cv;
 }
