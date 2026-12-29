@@ -561,7 +561,10 @@
     const yaw = g.camYaw || 0;
 
     for (const b of g.bubbles || []) {
-      if (!fresh(b) || !b.e || !b.text || current || time - lastBark < 5000) continue;
+      // current/cooldown are checked before fresh(b) so a bubble silenced only
+      // because something else is talking still gets re-examined on a later
+      // tick instead of burning its one-shot "seen" permit for nothing.
+      if (current || time - lastBark < 5000 || !b.e || !b.text || !fresh(b)) continue;
 
       const dx = b.e.x - g.player.x;
       const dy = b.e.y - g.player.y;
