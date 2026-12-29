@@ -2055,10 +2055,12 @@ if(car && car!==lastCar && car.name && car.t>0) {
 offer("car",car.name,1.8,car);
 }
 
-// v2: radio station/DJ-line banner no longer shown — it was rendering too
-// large, dead center of the driving screen. Audio (AudioSys.nextStation()
-// in core.js) plays independently of this and is untouched; only the
-// on-screen announcement banner is suppressed here.
+// v3: radio banner restored using the banded HUD layout (size/position
+// now scale with the band like the toast/title fixes), after v2 had
+// suppressed it entirely for being oversized and mis-placed.
+if(radio && radio!==lastRadio && radio.st && radio.t>0) {
+offer("radio",radio.st.name,radio.t,radio,radio.st.dj,radio.line);
+}
 
 lastCar=car;
 lastRadio=radio;
