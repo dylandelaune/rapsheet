@@ -1506,14 +1506,24 @@ if (SHIFT === 48) {
   MAPLABELS.push([24, 51, DN[28]], [(LL_X0 + LL_X1 + 1) / 2, 169, DN[29]], [138, 186, 'Tin Shed Crossing', '#cfe0c8'], [124, 168, 'Sugar Kettle', '#cfe0c8']);
 }
 const CS = 12 * T, CSC = 2;            // world units per chunk (12 tiles), render scale
-const TILE_ART = 32;                   // drawTile paints each tile in a 32-unit box; callers scale the canvas by T / TILE_ART
+/* Ground paint is in real world units (1 canvas unit = 1 world unit; a sedan is 22 x 46, a lane is one T = 48 tile).
+   Markings keep their true size whatever T is: only the loose natural scatter (ripples, tufts, mud) spreads with the tile (q). */
+const PAINT = { LW: 1.2, DASH: 24, DASH_EVERY: 2, ZW: 4, ZP: 8, ZL: 12, BAY: 24, RAIL_HALF: 7.5, RAIL_W: 2, TIE: 22, TIE_W: 3, TIE_P: 8, SLAB: 16 };
 const chunkCache = new Map(); let chunkTick = 0;
 const GROUND = { 0:'#1d5a6e', 1:'#3b3d44', 2:'#a8a69c', 3:'#55504a', 4:'#5f8f4e', 5:'#b9ad96', 6:'#7f9a66', 7:'#4b4f58', 8:'#8f7655', 9:'#4c6b45', 10:'#8b7350', 11:'#5f8f4e', 12:'#4a4c52', 13:'#6f9a55', 14:'#d9c9a0', 15:'#3f7f8a' };
 function h2(x, y) { let n = x * 374761393 + y * 668265263; n = (n ^ (n >> 13)) * 1274126177; return ((n ^ (n >> 16)) >>> 0) / 4294967296; }
 function shade(hex, k) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; if (k > 0) { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; } else { r *= 1 + k; g *= 1 + k; b *= 1 + k; } return 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')'; }
 
+let lotSet = null; const lotRowMemo = new Map();
+function lotRow(tx, ty) {             // paint only: 1 = bay row (parked cars sit nose-in on this row of the car park), 2 = driving aisle
+  const key = ty * MW + tx; let r = lotRowMemo.get(key); if (r) return r;
+  if (!lotSet) { lotSet = new Set(); for (const l of lots) lotSet.add(Math.floor(l.y / T) * MW + Math.floor(l.x / T)); }
+  const has = y => { if (tileAt(tx, y) !== TT.LOT) return false; for (let x = tx; x > tx - 48 && tileAt(x, y) === TT.LOT; x--) if (lotSet.has(y * MW + x)) return true; for (let x = tx + 1; x < tx + 48 && tileAt(x, y) === TT.LOT; x++) if (lotSet.has(y * MW + x)) return true; return false; };
+  r = has(ty) ? 1 : (has(ty - 1) || has(ty + 1)) ? 2 : (has(ty - 2) || has(ty + 2)) ? 1 : (ty & 1) ? 2 : 1;
+  lotRowMemo.set(key, r); return r;
+}
 function drawTile(c, tx, ty, flat) {
-  const T = TILE_ART;
+  const q = T / 32, H = T / 2;
   let t = tileAt(tx, ty); if (flat && t === TT.TOMB) t = (inb(tx, ty) && zone[idx(tx, ty)] === DZ.square) ? TT.PLAZA : TT.GRASS; if (flat && t === TT.BLD) t = TT.PLAZA;
   const  X = tx * T, Y = ty * T, n = h2(tx, ty), z = inb(tx, ty) ? zone[idx(tx, ty)] : 0;
   let col = GROUND[t] || '#444';
@@ -1522,26 +1532,33 @@ function drawTile(c, tx, ty, flat) {
   if (t === TT.GRASS || t === TT.LEVEE || t === TT.TRACK) col = shade(col, (n - .5) * .12);
   if (t === TT.BLD) col = '#4a4640';
   c.fillStyle = col; c.fillRect(X, Y, T + .5, T + .5);
-  if (t === TT.WATER) { c.strokeStyle = 'rgba(255,255,255,.10)'; c.lineWidth = 1; c.beginPath(); const o = n * 20; c.moveTo(X + 4, Y + 8 + o); c.quadraticCurveTo(X + 12, Y + 4 + o, X + 22, Y + 8 + o); c.stroke(); }
+  if (t === TT.WATER) { c.strokeStyle = 'rgba(255,255,255,.10)'; c.lineWidth = 1; c.beginPath(); const o = n * 20 * q; c.moveTo(X + 4 * q, Y + 8 * q + o); c.quadraticCurveTo(X + 12 * q, Y + 4 * q + o, X + 22 * q, Y + 8 * q + o); c.stroke(); }
   else if (t === TT.ROAD || t === TT.BRIDGE) {
     const vk = vIdx[tx], hk = hIdx[ty], ti = idx(tx, ty);
     const vr = vk >= 0 && !!sV[ti], hr = hk >= 0 && !!sH[ti];
     const xs = (ax, ay) => inb(ax, ay) && (vr ? sH : sV)[idx(ax, ay)] && isRoad(ax, ay);
-    if (n < .06 && t === TT.ROAD) { c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(X + 8 + n * 200, Y + 16, 5, 3.5, n * 9, 0, 7); c.fill(); }   // the potholes, baby
+    const K = PAINT, d0 = (T - K.DASH) / 2, z0 = (T - K.ZL) / 2, zb = (T - (Math.ceil((T - K.ZW) / K.ZP) - 1) * K.ZP - K.ZW) / 2;
+    if (n < .06 && t === TT.ROAD) { c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(X + 12 + n * 300, Y + H, 5, 3.5, n * 9, 0, 7); c.fill(); }   // the potholes, baby
+    // centre line: thin dashes, one every other tile, each lane tile painting its own half of the line (a tile's fill covers its neighbour's overhang);
+    // the 3D ground paints the business district's double line itself
+    const dbl = flat && t === TT.ROAD && districtAt(X + H, Y + H) === DZ.cbd;
     c.fillStyle = 'rgba(235,225,190,.55)';
-    if (vr && !hr) { if (tx === VX[vk] && ty % 2 === 0) c.fillRect(X + T - 1, Y + 6, 2, 16); if (xs(tx, ty + 1) || xs(tx, ty - 1)) { c.fillStyle = 'rgba(240,240,235,.5)'; for (let k = 3; k < T; k += 8) c.fillRect(X + k, Y + 10, 4, 12); } }
-    if (hr && !vr) { if (ty === HY[hk] && tx % 2 === 0) c.fillRect(X + 6, Y + T - 1, 16, 2); if (xs(tx + 1, ty) || xs(tx - 1, ty)) { c.fillStyle = 'rgba(240,240,235,.5)'; for (let k = 3; k < T; k += 8) c.fillRect(X + 10, Y + k, 12, 4); } }
+    if (vr && !hr) { const zeb = xs(tx, ty + 1) || xs(tx, ty - 1); if (ty % K.DASH_EVERY === 0 && !zeb && !dbl) c.fillRect(tx === VX[vk] ? X + T - K.LW / 2 : X, Y + d0, K.LW / 2, K.DASH); if (zeb) { c.fillStyle = 'rgba(240,240,235,.5)'; for (let k = zb; k < T - 1; k += K.ZP) c.fillRect(X + k, Y + z0, K.ZW, K.ZL); } }
+    if (hr && !vr) { const zeb = xs(tx + 1, ty) || xs(tx - 1, ty); if (tx % K.DASH_EVERY === 0 && !zeb && !dbl) c.fillRect(X + d0, ty === HY[hk] ? Y + T - K.LW / 2 : Y, K.DASH, K.LW / 2); if (zeb) { c.fillStyle = 'rgba(240,240,235,.5)'; for (let k = zb; k < T - 1; k += K.ZP) c.fillRect(X + z0, Y + k, K.ZL, K.ZW); } }
     if (t === TT.BRIDGE) { c.fillStyle = '#7b8088'; if (tx === BRX) c.fillRect(X, Y, 3, T); else c.fillRect(X + T - 3, Y, 3, T); c.fillStyle = 'rgba(0,0,0,.25)'; if (ty % 2 === 0) c.fillRect(X, Y, T, 1.5); }
-  } else if (t === TT.WALK || t === TT.PLAZA) { c.strokeStyle = 'rgba(0,0,0,.10)'; c.lineWidth = 1; c.strokeRect(X + .5, Y + .5, T / 2, T / 2); c.strokeRect(X + T / 2 + .5, Y + T / 2 + .5, T / 2, T / 2); }
-  else if (t === TT.TOMB) { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(X + 9, Y + 8, 20, 22); c.fillStyle = z === DZ.square ? '#7d8a80' : '#e6e4dc'; c.fillRect(X + 6, Y + 5, 20, 22); c.fillStyle = z === DZ.square ? '#5f6b63' : '#c9c7bd'; c.fillRect(X + 6, Y + 5, 20, 4); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(X + 14, Y + 12, 4, 10); c.fillRect(X + 11, Y + 15, 10, 3); }
-  else if (t === TT.WHARF) { c.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 0; k < T; k += 8) c.fillRect(X, Y + k, T, 1); }
-  else if (t === TT.SWAMP) { c.fillStyle = 'rgba(40,70,60,.5)'; if (n < .5) { c.beginPath(); c.ellipse(X + 16, Y + 16, 12, 8, n * 6, 0, 7); c.fill(); } c.fillStyle = 'rgba(150,180,90,.35)'; c.fillRect(X + n * 24, Y + (1 - n) * 24, 5, 3); }
-  else if (t === TT.DIRT) { c.fillStyle = 'rgba(0,0,0,.10)'; c.fillRect(X + n * 20, Y + 10, 8, 3); c.fillRect(X + 8, Y + n * 22, 3, 7); }
-  else if (t === TT.TRACK) { c.fillStyle = '#6b6b6b'; c.fillRect(X, Y + 11, T, 2); c.fillRect(X, Y + 20, T, 2); c.fillStyle = 'rgba(60,45,30,.6)'; for (let k = 2; k < T; k += 8) c.fillRect(X + k, Y + 9, 3, 15); }
-  else if (t === TT.LOT) { c.fillStyle = 'rgba(240,240,230,.35)'; c.fillRect(X, Y, 1.5, T * .7); }
-  else if (t === TT.POND) { c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(X + n * 18, Y + 12, 10, 1.5); }
-  else if (t === TT.GRASS && n > .93) { c.fillStyle = 'rgba(240,220,120,.5)'; c.fillRect(X + 10, Y + 12, 2, 2); c.fillRect(X + 18, Y + 20, 2, 2); }
-  else if (t === TT.SAND) { c.fillStyle = 'rgba(0,0,0,.06)'; c.fillRect(X + n * 22, Y + 6, 3, 2); }
+  } else if (t === TT.WALK || t === TT.PLAZA) { c.strokeStyle = 'rgba(0,0,0,.10)'; c.lineWidth = 1; c.beginPath(); for (let k = PAINT.SLAB - 1; k < T; k += PAINT.SLAB) { c.moveTo(X + k, Y); c.lineTo(X + k, Y + T); c.moveTo(X, Y + k); c.lineTo(X + T, Y + k); } c.stroke(); }
+  else if (t === TT.TOMB) { c.save(); c.translate(X, Y); c.scale(q, q); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(9, 8, 20, 22); c.fillStyle = z === DZ.square ? '#7d8a80' : '#e6e4dc'; c.fillRect(6, 5, 20, 22); c.fillStyle = z === DZ.square ? '#5f6b63' : '#c9c7bd'; c.fillRect(6, 5, 20, 4); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(14, 12, 4, 10); c.fillRect(11, 15, 10, 3); c.restore(); }
+  else if (t === TT.WHARF) { c.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 6.5; k < T; k += 8) c.fillRect(X, Y + k, T, 1); }
+  else if (t === TT.SWAMP) { c.fillStyle = 'rgba(40,70,60,.5)'; if (n < .5) { c.beginPath(); c.ellipse(X + H, Y + H, 12 * q, 8 * q, n * 6, 0, 7); c.fill(); } c.fillStyle = 'rgba(150,180,90,.35)'; c.fillRect(X + n * 24 * q, Y + (1 - n) * 24 * q, 5 * q, 3 * q); }
+  else if (t === TT.DIRT) { c.fillStyle = 'rgba(0,0,0,.10)'; c.fillRect(X + n * 20 * q, Y + 10 * q, 8, 3); c.fillRect(X + 8 * q, Y + n * 22 * q, 3, 7); }
+  else if (t === TT.TRACK) {            // streetcar track: rails under the car's wheel trucks (trucks at +-7.5 across a 22-wide car), sleepers a car's width long
+    const K = PAINT; c.fillStyle = 'rgba(60,45,30,.6)'; for (let k = (K.TIE_P - K.TIE_W) / 2; k < T; k += K.TIE_P) c.fillRect(X + k, Y + H - K.TIE / 2, K.TIE_W, K.TIE);
+    c.fillStyle = '#6b6b6b'; c.fillRect(X, Y + H - K.RAIL_HALF - K.RAIL_W / 2, T, K.RAIL_W); c.fillRect(X, Y + H + K.RAIL_HALF - K.RAIL_W / 2, T, K.RAIL_W); }
+  else if (t === TT.LOT) {              // car park: cars are spawned nose-in at the tile centre, so a bay is centred there and the tile holds two
+    if (lotRow(tx, ty) === 1) { const K = PAINT; c.fillStyle = 'rgba(243,230,196,.55)'; for (let k = (T / 2 + K.BAY / 2) % K.BAY; k < T; k += K.BAY) c.fillRect(X + k - K.LW / 2, Y + 1, K.LW, T - 2); } }
+  else if (t === TT.POND) { c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(X + n * 18 * q, Y + 12 * q, 10, 1.5); }
+  else if (t === TT.GRASS && n > .93) { c.fillStyle = 'rgba(240,220,120,.5)'; c.fillRect(X + 10 * q, Y + 12 * q, 2, 2); c.fillRect(X + 18 * q, Y + 20 * q, 2, 2); }
+  else if (t === TT.SAND) { c.fillStyle = 'rgba(0,0,0,.06)'; c.fillRect(X + n * 22 * q, Y + 6 * q, 3, 2); }
 }
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath(); }
 function drawSign(c, b, X, Y, W, H) {
@@ -1659,10 +1676,9 @@ function drawDecor(c, d) {
 }
 function renderChunk(cx, cy) {
   const cv = document.createElement('canvas'); cv.width = cv.height = CS * CSC; const c = cv.getContext('2d');
-  const q = T / TILE_ART; const tx0 = Math.floor(cx * CS / T), ty0 = Math.floor(cy * CS / T), tx1 = Math.floor(((cx + 1) * CS - 1) / T), ty1 = Math.floor(((cy + 1) * CS - 1) / T);
-  c.save(); c.scale(CSC * q, CSC * q); c.translate(-cx * CS / q, -cy * CS / q);
+  const tx0 = Math.floor(cx * CS / T), ty0 = Math.floor(cy * CS / T), tx1 = Math.floor(((cx + 1) * CS - 1) / T), ty1 = Math.floor(((cy + 1) * CS - 1) / T);
+  c.scale(CSC, CSC); c.translate(-cx * CS, -cy * CS);
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) drawTile(c, tx, ty);
-  c.restore(); c.scale(CSC, CSC); c.translate(-cx * CS, -cy * CS);
   // river bank shading
   const seen = new Set(), list = [];
   for (let by = (ty0 - 8) >> 3; by <= (ty1 + 2) >> 3; by++) for (let bx = (tx0 - 8) >> 3; bx <= (tx1 + 2) >> 3; bx++) { const a = bIndex.get(by * 64 + bx); if (a) for (const n of a) if (!seen.has(n)) { seen.add(n); list.push(buildings[n]); } }
@@ -1674,11 +1690,10 @@ function renderChunk(cx, cy) {
   return cv;
 }
 function renderGround(cx, cy, px) { // ground only (no roofs): texture for the 3D view
-  const cv = document.createElement('canvas'); cv.width = cv.height = px; const c = cv.getContext('2d'), k = px / CS, q = T / TILE_ART;
+  const cv = document.createElement('canvas'); cv.width = cv.height = px; const c = cv.getContext('2d'), k = px / CS;
   const tx0 = Math.floor(cx * CS / T), ty0 = Math.floor(cy * CS / T), tx1 = Math.floor(((cx + 1) * CS - 1) / T), ty1 = Math.floor(((cy + 1) * CS - 1) / T);
-  c.save(); c.scale(k * q, k * q); c.translate(-cx * CS / q, -cy * CS / q);
+  c.scale(k, k); c.translate(-cx * CS, -cy * CS);
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) drawTile(c, tx, ty, true);
-  c.restore(); c.scale(k, k); c.translate(-cx * CS, -cy * CS);
   const x0 = cx * CS - 80, y0 = cy * CS - 80, x1 = (cx + 1) * CS + 80, y1 = (cy + 1) * CS + 80;
   for (const d of decor) if ((d.k === 'pool' || d.k === 'ring' || d.k === 'coaster') && d.x > x0 && d.x < x1 && d.y > y0 && d.y < y1) drawDecor(c, d);
   return cv;
@@ -1696,7 +1711,7 @@ function buildMinimap() {
   return cv;
 }
 
-G.W = { renderGround, PAL, idx, edgeOK, goodEdge, T, MW, MH, VX, HY, TT, tiles, zone, vIdx, hIdx, rc, inRiver, westBank, tileAt, riverCell, isQuay, solidAt, solidPx, isRoad, roadLike, solidT, LOC, LM, buildings, trees, lamps, decor, lots, DN, DZ, generate, laneDir, laneCoord, districtAt, getChunk, CS, CSC, buildMinimap, mulberry, shade, rr, WPX: MW * T, HPX: MH * T, SHIFT,
+G.W = { renderGround, PAINT, lotRow, PAL, idx, edgeOK, goodEdge, T, MW, MH, VX, HY, TT, tiles, zone, vIdx, hIdx, rc, inRiver, westBank, tileAt, riverCell, isQuay, solidAt, solidPx, isRoad, roadLike, solidT, LOC, LM, buildings, trees, lamps, decor, lots, DN, DZ, generate, laneDir, laneCoord, districtAt, getChunk, CS, CSC, buildMinimap, mulberry, shade, rr, WPX: MW * T, HPX: MH * T, SHIFT,
   get BEACH84() { return beach84; },
   CITY, NAMES, ST, streetAt, NODE, ROUTES, SPOTS, MAPLABELS, CREDIT, RAIL, ELEV, BRX, get BRIDGE84(){return bridge84;}, ij, dist, dens, bnA, bsA };
 })();

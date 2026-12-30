@@ -1737,14 +1737,27 @@ F.tower3 = {
 
   /* ground detail pass (Astra): painted over W.renderGround's base tiles, zero triangles */
 function groundDecor(cv, cx, cy, W) {
-  const c = cv.getContext('2d'), k = cv.width / 384;
+  // Painted in real world units: one canvas unit is one world unit, a tile is S = W.T wide (48),
+  // a lane is one tile, a sedan is 22 x 46. Nothing here is scaled with the tile except loose scatter.
+  const S=W.T||32, H=S/2, CH=12*S;
+  const c = cv.getContext('2d'), k = cv.width / CH;
   c.save();
   c.setTransform(1,0,0,1,0,0);
   c.scale(k,k);
-  c.translate(-cx*384,-cy*384);
+  c.translate(-cx*CH,-cy*CH);
 
   const T=W.TT, D=W.DZ, X=cx*12, Y=cy*12, pi=Math.PI;
   const ink='#202735', paint='#f3e6c4', tar='#242833';
+
+  // Real sizes, in world units.
+  const LINE=(W.PAINT&&W.PAINT.LW)||1.2; // painted line weight, shared with the base tiles
+  const TRACK=9;                  // tyre track offset either side of the lane centre
+  const WEAR=5;                   // width of a tyre-polished band
+  const GUT=6, EDGE=3;            // gutter pan and its dark contact edge
+  const KERB=3, FACE=2.5;         // kerb stone top behind the raised kerb face
+  const SLAB=16, JOINT=2;         // sidewalk flags and their joints
+  const STOP0=S-6, STOPW=4;       // stop bar: far edge 6 short of the crossing tile
+  const BAYL=72;                  // kerbside parking bay length (ticks)
 
   c.lineJoin=c.lineCap='round';
   c.globalAlpha=1;
@@ -1809,7 +1822,7 @@ function groundDecor(cv, cx, cy, W) {
   // Exact quarter turns around a tile or junction.
   const dx=[1,0,-1,0], dy=[0,1,0,-1];
 
-  function turn(d,r=16) {
+  function turn(d,r=H) {
     const a=dx[d], b=dy[d];
     c.transform(a,b,-b,a,r*(1-a+b),r*(1-a-b));
   }
@@ -1857,30 +1870,31 @@ function groundDecor(cv, cx, cy, W) {
     }
   }
 
-  // Cast iron, seven-unit radius.
+  // Cast-iron cover, nine units across (a sedan is 22 wide).
   function lid(x,y) {
-    oval(ink,x,y,7,7);
-    oval('#64656a',x,y,4.5,4.5);
-    box(tar,x-3,y-1.5,6,3);
-    arc(paint,2.5,x,y,5.5,5.5);
+    oval(ink,x,y,4.5,4.5);
+    oval('#64656a',x,y,3,3);
+    box(tar,x-2,y-1,4,2);
+    arc(paint,1.5,x,y,3.6,3.6);
   }
 
   function puddle(x,y,a,b) {
     oval('#172831',x,y,a,b);
     oval('#1c5357',x-1,y-.5,a-1.5,b-1);
     oval('#1c5357',x+a*.55,y+1,a*.48,b*.65);
-    arc('#eedfb7',2.5,x,y,a*.7,b*.57);
+    arc('#eedfb7',1.75,x,y,a*.7,b*.57);
   }
 
   function junction(arms) {
     // Broad, irregular central wear.
     c.save();
-    turn(seed&3,32);
+    turn(seed&3,S);
+    c.scale(S/32,S/32);
     shape('#30343c',0,
       18,27,28,21,42,24,44,36,35,41,23,39);
     c.restore();
 
-    // Turning paths connect only existing street arms.
+    // Turning paths connect only existing street arms: the two tyre tracks of each lane.
     c.lineCap='butt';
     const first=rand()<.5;
 
@@ -1889,36 +1903,36 @@ function groundDecor(cv, cx, cy, W) {
           !(arms&(1<<((d+1)&3)))) continue;
 
       c.save();
-      turn(d,32);
+      turn(d,S);
 
       const tight=!!(d&1)===first;
 
-      for (let r of (tight?[12,23]:[41,52])) {
+      for (let r of (tight?[H-TRACK,H+TRACK]:[S+H-TRACK,S+H+TRACK])) {
         c.beginPath();
         c.arc(0,0,r,0,pi/2);
-        stroke(tight?'#b4b0a51a':'#161e3042',4.5);
+        stroke(tight?'#b4b0a51a':'#161e3042',4);
       }
 
       c.restore();
     }
 
-    if (rand()<.42) lid(32,32);
+    if (rand()<.42) lid(S,S);
   }
 
   // Mostly continuous paint, interrupted by worn gaps.
   function worn(y,len,f) {
     if (rand()<.55) {
-      box(f,0,y,len,3);
+      box(f,0,y,len,LINE);
     } else {
       const x=5+rand()*(len-18);
       const w=4+rand()*5;
-      box(f,0,y,x,3);
-      box(f,x+w,y,len-x-w,3);
+      box(f,0,y,x,LINE);
+      box(f,x+w,y,len-x-w,LINE);
     }
   }
 
   function asphalt(p,tx,ty,q,cbd) {
-    // Local +x follows traffic. y=0 centre, y=32 kerb.
+    // Local +x follows traffic. y=0 centre line, y=S kerb.
     for (let d=0;d<4;d++) {
       const s=step[d], n=step[(d+1)&3];
 
@@ -1938,42 +1952,43 @@ function groundDecor(cv, cx, cy, W) {
       // Existing brighter paint survives the per-channel maximum.
       if (zebra) c.globalCompositeOperation='lighten';
 
-      box(wear,0,6,32,6);
-      box(wear,0,17,32,6);
+      // Two tyre-polished tracks, a car's track width apart.
+      box(wear,0,H-TRACK-WEAR/2,S,WEAR);
+      box(wear,0,H+TRACK-WEAR/2,S,WEAR);
 
       if (zebra) return;
 
       lanes[p]=d+1;
 
       const stop=!!core[p+2*s];
-      const end=cbd && stop?23:30;
+      const end=cbd && stop?STOP0-STOPW-2:S-3;
       const u=dx[d]?tx:ty, v=dx[d]?ty:tx;
       const edge=hash(u>>3,v)%5<2;
 
       // Dark gutter with a solid ink contact edge.
-      box('#30343e',0,26,32,6);
-      box(ink,0,29,32,3);
+      box('#30343e',0,S-GUT,S,GUT);
+      box(ink,0,S-EDGE,S,EDGE);
 
       // One dominant asphalt feature per tile.
-      const a=rand(), m=10+rand()*(end-17);
+      const a=rand(), m=12+rand()*(end-24);
 
       if (stop && a<.63) {
-        oval('#242733ce',m,15,8,4.5,.14);
-        oval('#292938b0',m-5,13,4.5,3.5);
-        oval('#182231',m+2,16,3,2.5);
+        oval('#242733ce',m,H,8,4.5,.14);
+        oval('#292938b0',m-5,H-2,4.5,3.5);
+        oval('#182231',m+2,H+1,3,2.5);
 
       } else if (a<.085) {
-        lid(m,15);
+        lid(m,H);
 
       } else if (a<(q ? .18 : .115) && !cbd) {
-        oval(tar,m,15,9,7,.1);
-        puddle(m,15,7,5);
+        oval(tar,m,H,9,7,.1);
+        puddle(m,H,7,5);
 
       } else if (a<(q ? .48 : cbd ? .15 : .27)) {
-        // Repair width 14–26 units.
-        const w=14+rand()*Math.min(12,end-16);
+        // Repair width 14-26 units.
+        const w=14+rand()*12;
         const x=2+rand()*(end-w-2);
-        const y=7+rand()*3;
+        const y=10+rand()*13;
 
         shape(rand()<.65?'#343741':'#59595c',0,
           x,y+3,
@@ -1983,10 +1998,10 @@ function groundDecor(cv, cx, cy, W) {
           x+w*.5,y+14,
           x+2,y+12);
 
-        stroke('#252935',2.75);
+        stroke('#252935',2);
 
       } else if (a<(q ? .60 : cbd ? .19 : .35)) {
-        shape(tar,3,3,10,10,15,15,12,20,19,end,21);
+        shape(tar,1.75,4,14,15,22,22,18,30,29,end,32);
       }
 
       // World-spaced drains, puddles and parking ticks.
@@ -1994,29 +2009,36 @@ function groundDecor(cv, cx, cy, W) {
 
       if (((u+hash(v,21))&3)===0 &&
           g<(cbd ? .72 : .34)) {
-        box(ink,7,23,18,9);
-        box('#767574',9,24,14,6);
+        // Kerb inlet: a grate one stride long set in the gutter.
+        box(ink,H-7,S-GUT-1,14,GUT+1);
+        box('#767574',H-6,S-GUT,12,GUT-2);
 
-        for (let i=10;i<24;i+=5)
-          box(ink,i,25,3,6);
+        for (let i=H-5;i<H+5;i+=3)
+          box(ink,i,S-GUT,1.5,GUT-2);
 
       } else if (g<(q ? .39 : cbd ? .07 : .16)) {
-        puddle(14+rand()*4,26.5,9+rand()*3,4.7);
+        puddle(H-4+rand()*8,S-4.5,9+rand()*3,3.8);
 
-      } else if (!edge && !stop && !(u&1) &&
-                 hash(u>>3,v)%3===0) {
-        box('#f3e6c492',11,27,12,3);
-        box('#f3e6c492',15,21,3,7);
+      } else if (!edge && !stop && hash(u>>3,v)%3===0) {
+        // Kerbside bay ticks every BAYL along the block, whatever the tile size:
+        // a car-width stem from the gutter with a short cap on the traffic side.
+        const o0=((BAYL/6-u*S)%BAYL+BAYL)%BAYL;
+
+        for (let o=o0;o<S;o+=BAYL) {
+          const x=d<2?o:S-o;
+          box('#f3e6c492',x-LINE/2,S-GUT-22,LINE,22);
+          box('#f3e6c492',x-4,S-GUT-22,8,LINE);
+        }
       }
 
       // A faded edge line on selected street blocks.
       if (edge)
-        worn(20,end===23?23:32,'#f3e6c478');
+        worn(S-GUT-4,cbd && stop?STOP0-STOPW:S,'#f3e6c478');
 
       // Each lane contributes one side of the CBD double line.
       if (cbd) {
-        worn(3,stop?23:32,'#f3e6c497');
-        if (stop) box('#f3e6c4cd',25,4,5,24);
+        worn(LINE,stop?STOP0-STOPW:S,'#f3e6c497');
+        if (stop) box('#f3e6c4cd',STOP0-STOPW,LINE,STOPW,S-GUT-LINE);
       }
 
       return;
@@ -2033,31 +2055,32 @@ function groundDecor(cv, cx, cy, W) {
 
   function walk(p,tx,ty,q) {
     if (q) {
-      // Muted running bond, approximately 8x4 per brick.
+      // Muted running bond, bricks 8 x 4 with mortar: six to the tile, twelve courses.
       // Shared brick identities across tile boundaries.
-      box('#634742',0,0,32,32);
+      const bw=8, bh=4, nx=Math.round(S/bw), ny=Math.round(S/bh);
+      box('#634742',0,0,S,S);
 
-      for (let j=0;j<5;j++) {
-        const odd=(ty+j)&1;
+      for (let j=0;j<ny;j++) {
+        const odd=(ty*ny+j)&1;
 
-        for (let i=-odd;i<3;i++) {
-          const left=(i+odd*.5)*32/3;
+        for (let i=-odd;i<nx;i++) {
+          const left=(i+odd*.5)*S/nx;
           const x=Math.max(0,left);
-          const f=brick[hash(tx*3+i,ty*5+j)&3];
+          const f=brick[hash(tx*nx+i,ty*ny+j)&3];
 
-          box(f,x,j*6.4,Math.min(32,left+8)-x,3.9);
+          box(f,x,j*S/ny,Math.min(S,left+S/nx-1.4)-x,S/ny-1.2);
         }
       }
 
     } else {
-      // Broad concrete joints that survive mipmapping.
-      for (let j=0;j<32;j+=16) {
-        for (let i=0;i<32;i+=16) {
+      // Concrete flags with joints broad enough to survive mipmapping.
+      for (let j=0;j<S;j+=SLAB) {
+        for (let i=0;i<S;i+=SLAB) {
           const f=slab[rand()*5|0];
-          if (f) box(f,i,j,13,13);
+          if (f) box(f,i,j,SLAB-JOINT,SLAB-JOINT);
 
-          box('#62596265',i+13,j,3,16);
-          box('#62596265',i,j+13,13,3);
+          box('#62596265',i+SLAB-JOINT,j,JOINT,SLAB);
+          box('#62596265',i,j+SLAB-JOINT,SLAB-JOINT,JOINT);
         }
       }
     }
@@ -2069,17 +2092,19 @@ function groundDecor(cv, cx, cy, W) {
       turn(rand()*4|0);
 
       if (a<.07) {
-        shape('#493843bf',2.75,
+        shape('#493843bf',1.75,
           2,9,7,5,11,11,16,9,21,16);
 
       } else if (a<.11) {
-        box('#716668',1,1,14,14);
-        box('#928782',4,4,11,11);
+        // One replaced flag.
+        box('#716668',0,0,SLAB-JOINT,SLAB-JOINT);
+        box('#928782',2,2,SLAB-JOINT-2,SLAB-JOINT-2);
 
       } else {
-        box('#403d46',4,5,14,12);
-        box('#757273',7,8,8,6);
-        box('#e2ca9f',7,7,8,2.5);
+        // Utility vault cover.
+        box('#403d46',3,3,10,9);
+        box('#757273',5,5,6,5);
+        box('#e2ca9f',5,4.5,6,1.5);
       }
 
       c.restore();
@@ -2093,12 +2118,12 @@ function groundDecor(cv, cx, cy, W) {
       turn(d);
 
       if (rand()<.29)
-        oval('#392f4273',14+rand()*4,25,8+rand()*4,5,.06);
+        oval('#392f4273',H-4+rand()*8,S-FACE-KERB-3,8+rand()*4,4,.06);
 
-      box('#584b52',0,25,32,7);
-      box('#dfcdaa',0,25,32,4);
+      box('#584b52',0,S-FACE-KERB,S,FACE+KERB);
+      box('#dfcdaa',0,S-FACE-KERB,S,KERB);
 
-      if (q) box('#897466',14,25,3,4);
+      if (q) for (let i=H/2;i<S;i+=H) box('#897466',i-1,S-FACE-KERB,2,KERB);
 
       c.restore();
     }
@@ -2114,18 +2139,18 @@ function groundDecor(cv, cx, cy, W) {
       c.globalCompositeOperation='multiply';
 
       // Outer six units at 10%, inner six at 22%.
-      box('#79768c1a',0,20,32,6);
-      box('#79768c38',0,26,32,6);
+      box('#79768c1a',0,S-12,S,6);
+      box('#79768c38',0,S-6,S,6);
 
       // Each inside corner receives one additional contact patch.
       if (tiles[p+step[d]]===T.BLD)
-        box('#57536530',24,24,8,8);
+        box('#57536530',S-8,S-8,8,8);
 
       c.restore();
     }
   }
 
-  // Continuous 32-unit diagonal mowing bands.
+  // Continuous diagonal mowing bands, one mower deck (16) wide.
   // One grass clip and one phase shared by the entire world.
   c.save();
   c.beginPath();
@@ -2137,7 +2162,7 @@ function groundDecor(cv, cx, cy, W) {
       const t=tiles[(j+4)*N+i+4];
 
       if (t===T.GRASS || t===T.LEVEE) {
-        c.rect((X+i)*32,(Y+j)*32,32,32);
+        c.rect((X+i)*S,(Y+j)*S,S,S);
         grass=true;
       }
     }
@@ -2145,21 +2170,21 @@ function groundDecor(cv, cx, cy, W) {
 
   if (grass) {
     c.clip();
-    c.translate(X*32,Y*32);
+    c.translate(X*S,Y*S);
     c.rotate(pi/4);
 
-    const phase=32*(X+Y)*Math.SQRT1_2;
+    const phase=S*(X+Y)*Math.SQRT1_2, P=32;
 
-    for (let x=Math.floor(phase/64)*64-phase;x<544;x+=64)
-      box('#a8d6754a',x,-280,32,560);
+    for (let x=Math.floor(phase/P)*P-phase;x<CH*1.42;x+=P)
+      box('#a8d67540',x,-CH*.73,P/2,CH*1.46);
   }
 
   c.restore();
 
   function lawn(p) {
-    // Broad grass tufts and occasional flowers.
-    for (let i=rand()*3|0;i>0;i--) {
-      const x=7+18*rand(), y=8+18*rand();
+    // Grass tufts and occasional flowers.
+    for (let i=rand()*5|0;i>0;i--) {
+      const x=7+(S-14)*rand(), y=8+(S-14)*rand();
       const h=4+rand()*4;
       const f=rand()<.5?'#1f5a4596':'#c4d66caa';
 
@@ -2177,12 +2202,12 @@ function groundDecor(cv, cx, cy, W) {
       }
 
       if (rand()<.13) {
-        oval(paint,x-3,y-3,2,2);
-        oval('#e0a83a',x+3,y-5,2,2);
+        oval(paint,x-3,y-3,1.6,1.6);
+        oval('#e0a83a',x+3,y-5,1.6,1.6);
       }
     }
 
-    // Worn shortcuts connecting adjoining pavements.
+    // Worn shortcuts connecting adjoining pavements: a footpath one stride wide.
     for (let d=0;d<4;d++) {
       const a=tiles[p-step[(d+1)&3]];
       const b=tiles[p-step[d]];
@@ -2193,10 +2218,10 @@ function groundDecor(cv, cx, cy, W) {
         turn(d);
 
         shape('#92734e',0,
-          0,16,9,10,16,0,29,0,18,15,0,28);
+          0,26,15,17,26,0,38,0,25,24,0,38);
 
         shape('#b99a65',0,
-          0,18,12,10,18,0,25,0,14,14,0,24);
+          0,28,18,17,28,0,35,0,22,22,0,35);
 
         c.restore();
         break;
@@ -2209,7 +2234,7 @@ function groundDecor(cv, cx, cy, W) {
 
       c.save();
       turn(d);
-      box('#214836ab',0,29,32,3);
+      box('#214836ab',0,S-3,S,3);
       c.restore();
     }
   }
@@ -2227,76 +2252,74 @@ function groundDecor(cv, cx, cy, W) {
       seed=hash(tx,ty)||1;
 
       c.save();
-      c.translate(tx*32,ty*32);
+      c.translate(tx*S,ty*S);
 
       if (core[p]) {
         junction(core[p]);
 
       } else if (t===T.ROAD) {
-        const z=W.districtAt((tx+.5)*W.T,(ty+.5)*W.T);
+        const z=W.districtAt((tx+.5)*S,(ty+.5)*S);
         asphalt(p,tx,ty,z===D.quarter,z===D.cbd);
 
       } else if (t===T.WALK || t===T.PLAZA) {
         if (t===T.WALK)
           walk(p,tx,ty,
-            W.districtAt((tx+.5)*W.T,(ty+.5)*W.T)===D.quarter);
+            W.districtAt((tx+.5)*S,(ty+.5)*S)===D.quarter);
 
         walls(p);
 
+      } else if (t===T.LOT) {
+        // Bay lines are painted with the base tile (W.lotRow: 1 bay row, 2 aisle).
+        // Here: a flow arrow at the head of each aisle run and every fourth tile along it.
+        const row=W.lotRow?W.lotRow(tx,ty):((ty%3+3)%3?1:2);
+
+        if (row===2 && (tiles[p-1]!==t || (!(tx&3) && tiles[p-2]===t))) {
+          if ((ty>>1)&1) turn(2);      // neighbouring aisles flow opposite ways
+
+          shape('#f3e6c4a0',0,
+            H-12,H-1.5,H+2,H-1.5,H+2,H-6,H+12,H,H+2,H+6,H+2,H+1.5,H-12,H+1.5);
+        }
+
       } else if (t===T.GRASS || t===T.LEVEE) {
         lawn(p);
-
-      } else if (t===T.LOT) {
-        const row=(ty%3+3)%3;
-
-        if (!row && (tiles[p-N]===t || tiles[p+N]===t)) {
-          if (ty&1) turn(2);
-
-          if (tiles[p-1]!==t || (!(tx&3) && tiles[p-2]===t))
-            shape('#f3e6c4b3',0,
-              4,14,17,14,17,8,28,16,17,24,17,18,4,18);
-
-        } else {
-          if (row===2) turn(2);
-          box('#f3e6c494',0,1,32,3);
-          box('#f3e6c494',15,4,3,26);
-        }
 
       } else if (t===T.DIRT) {
         if (tiles[p+1]!==t && tiles[p-1]!==t)
           turn(1);
 
-        for (let y=8;y<=24;y+=16) {
+        // Two wheel ruts a car's track apart.
+        for (let y=H-TRACK;y<=H+TRACK;y+=2*TRACK) {
           const h=rand()*5-2.5;
 
           shape('#614b3c9c',0,
             0,y-2,
-            17,y-2+h,
-            32,y-2,
-            32,y+2,
-            17,y+2+h,
+            H+2,y-2+h,
+            S,y-2,
+            S,y+2,
+            H+2,y+2+h,
             0,y+2);
         }
 
       } else if (t===T.WHARF) {
-        for (let y=0;y<32;y+=8) {
+        // Deck planks, six units wide with a two-unit gap.
+        for (let y=0;y<S;y+=8) {
           if (rand()<.5)
-            box('#f3c68232',0,y,32,5);
+            box('#f3c68232',0,y,S,6);
 
-          box('#523e37ae',0,y+5,32,3);
+          box('#523e37ae',0,y+6,S,2);
 
           if (rand()<.27)
-            box('#523e37ae',rand()*28,y,3,5);
+            box('#523e37ae',rand()*(S-4),y,2,6);
         }
 
       } else if (t===T.SAND && rand()<.6) {
-        const x=rand()*9;
+        const x=rand()*(S-24);
 
-        for (let y=9;y<=21;y+=12) {
+        for (let y=12;y<=S-12;y+=S-24) {
           c.beginPath();
           c.moveTo(x+2,y+3);
           c.quadraticCurveTo(x+10,y-5,x+21,y);
-          stroke('#ad855989',3);
+          stroke('#ad855989',2);
         }
       }
 
@@ -2308,25 +2331,26 @@ function groundDecor(cv, cx, cy, W) {
   // Overlapping trees cannot compound the darkness.
   const leaves=[];
   let shade=false;
+  const x0=X*S+CH/2, y0=Y*S+CH/2, half=CH/2;
 
   c.beginPath();
 
   for (const tree of W.trees || []) {
     if (tree.k!==0 || !(tree.r>0)) continue;
 
-    // this pass paints in a 32-per-tile space; trees are in world units and keep their real size
-    const q=(W.T||32)/32, r=tree.r*1.6/q;
-    const x=tree.x/q+r*.24, y=tree.y/q+r*.3;
+    // Trees are in world units, as is this pass.
+    const r=tree.r*1.6;
+    const x=tree.x+r*.24, y=tree.y+r*.3;
 
-    if (Math.abs(x-X*32-192)>200+r*1.1 ||
-        Math.abs(y-Y*32-192)>200+r*1.1)
+    if (Math.abs(x-x0)>half+12+r*1.1 ||
+        Math.abs(y-y0)>half+12+r*1.1)
       continue;
 
     shade=true;
 
     seed=hash(
-      Math.round(tree.x/q*4),
-      Math.round(tree.y/q*4)
+      Math.round(tree.x*4),
+      Math.round(tree.y*4)
     )||1;
 
     // Separated canopy lobes leave crisp patches of sunlight.
@@ -2337,15 +2361,15 @@ function groundDecor(cv, cx, cy, W) {
       const v=y+Math.sin(a)*b;
       const w=r*(.17+.13*rand());
 
-      if (Math.abs(u-X*32-192)>193+w ||
-          Math.abs(v-Y*32-192)>193+w)
+      if (Math.abs(u-x0)>half+1.5+w ||
+          Math.abs(v-y0)>half+1.5+w)
         continue;
 
       c.moveTo(u+w,v);
       c.ellipse(u,v,w,w*.76,0,0,2*pi);
     }
 
-    // Six larger ochre leaves per oak.
+    // Six ochre leaves per oak.
     for (let i=0;i<6;i++) {
       const a=rand()*2*pi;
       const b=rand()*r*.85;
@@ -2353,8 +2377,8 @@ function groundDecor(cv, cx, cy, W) {
       const v=y+b*Math.sin(a);
       const tilt=rand()*pi;
 
-      if (Math.abs(u-X*32-192)<197 &&
-          Math.abs(v-Y*32-192)<197)
+      if (Math.abs(u-x0)<half+6 &&
+          Math.abs(v-y0)<half+6)
         leaves.push(u,v,tilt);
     }
   }
@@ -2371,24 +2395,24 @@ function groundDecor(cv, cx, cy, W) {
       for (let j=0;j<12;j++) {
         for (let i=0;i<12;i++) {
           const p=(j+4)*N+i+4, t=tiles[p];
-          const u=(X+i)*32, v=(Y+j)*32;
+          const u=(X+i)*S, v=(Y+j)*S;
 
           if (!layer && lanes[p]) {
             // Protect centre markings and complete zebra tiles.
-            const d=lanes[p]-1;
+            const d=lanes[p]-1, m=4;
 
             c.rect(
-              u+(d===3?6:0),
-              v+(d===0?6:0),
-              32-6*Math.abs(dy[d]),
-              32-6*Math.abs(dx[d])
+              u+(d===3?m:0),
+              v+(d===0?m:0),
+              S-m*Math.abs(dy[d]),
+              S-m*Math.abs(dx[d])
             );
 
           } else if (layer && (
             t===T.WALK || t===T.GRASS || t===T.LEVEE ||
             t===T.PLAZA || t===T.DIRT || t===T.LOT
           )) {
-            c.rect(u,v,32,32);
+            c.rect(u,v,S,S);
           }
         }
       }
