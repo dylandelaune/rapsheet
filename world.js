@@ -1708,6 +1708,14 @@ function buildMinimap() {
   const cv = document.createElement('canvas'); cv.width = MW * 2; cv.height = MH * 2; const c = cv.getContext('2d');
   const MC = { 0:'#1f5f78', 1:'#d8d2c2', 2:'#6d6a66', 3:'#3a3640', 4:'#4f7a45', 5:'#857c6c', 6:'#8b947f', 7:'#f2c230', 8:'#7a6548', 9:'#3f7a6b', 10:'#a85f2e', 11:'#4f7a45', 12:'#55565c', 13:'#5b8548', 14:'#c9b98f', 15:'#2f7f8f' };
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const t = tiles[idx(x, y)]; c.fillStyle = (t === 0 && zone[idx(x, y)] === DZ.river) ? '#6a5c42' : MC[t]; c.fillRect(x * 2, y * 2, 2, 2); }
+  // Bayou Lanterne (swamp) cypress/foliage speckle, matched to its actual tree placements so the
+  // overview map reads as having trees like the rest of the city's green spaces.
+  c.fillStyle = '#2c4a30';
+  for (const tr of trees) {
+    const tx = tr.x / T, ty = tr.y / T, ix = tx | 0, iy = ty | 0;
+    if (!inb(ix, iy) || zone[idx(ix, iy)] !== DZ.swamp) continue;
+    c.fillRect(tx * 2 - 1, ty * 2 - 1, 2 + (tr.r > 24 ? 1 : 0), 2 + (tr.r > 24 ? 1 : 0));
+  }
   return cv;
 }
 

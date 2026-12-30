@@ -6,8 +6,11 @@ const G = window.G, W = G.W, T = W.T, S = G.S, P = G.player, U = G.util, TT = W.
 const PI = Math.PI, TAU = PI * 2, CS = W.CS;
 let renderer, scene, camera, hemi, sun, skyDome, cw = 1, ch = 1;
 const chunks = new Map(), wallMats = new Map(), roofMats = new Map();
-let brakeMat = null, propMat, propFadeMat, carMat, ironMat, groundDetail, shadowOn = false, glowMat, beamMat, shadowMesh, partBig, partSmall, tracerLines, glowTex;
+let brakeMat = null, propMat, propFadeMat, carMat, ironMat, groundDetail, shadowOn = false, glowMat, beamMat, shadowMesh, partBig, partSmall, tracerLines, glowTex, doorTrimMat;
 const vehMesh = new Map(), pedMesh = new Map(), pickMesh = new Map(), carGeo = new Map(), markerPool = [];
+let dmgAtlas = null, dmgMat = null;
+const wallDecalList = [], WALL_DMG_CAP = 220, CAR_DMG_CAP = 8;
+let wallDecalMesh = null;
 window.vehMeshDebug84 = vehMesh;   // test rigs only: read-only lookup of live vehicle meshes by id
 let playerMesh = null, statics = null, ferris = [], seaTex = null;
 const cam3 = G.cam3 = { yaw: 0, dist: 120, h: 52, px: 0, py: 0, pz: 0, init: false };
@@ -7377,6 +7380,59 @@ function auditCar84(v, key, src, hi, box84, errors84) {
     console.warn('Check car model', row);
   }
 }
+/* ---------- bullet damage decals (Dylan's gunfire-damage feature): a small textured quad
+ * dropped at the impact point, same technique as the lettering atlas above (batched UV quads
+ * over a shared CanvasTexture). Car panels get a per-vehicle mesh parented to the car's own
+ * group (so it rides along and is cheap to rebuild — a handful of quads); walls/buildings get
+ * one capped, shared world-space mesh so an arbitrary number of facades stays O(1) objects. */
+function ensureDamageTex() { if (!dmgAtlas) { try { dmgAtlas = window.G3T && G3T.damage(); } catch (e) { dmgAtlas = null; } } return dmgAtlas; }
+function dmgMaterial() { if (dmgMat) return dmgMat; const d = ensureDamageTex(); if (!d) return null; dmgMat = new THREE.MeshBasicMaterial({ map: d.tex, transparent: true, alphaTest: .05, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide, fog: true }); return dmgMat; }
+function dmgQuad(B, cell, cx, cy, cz, nx, nz, w, h, off) { // (nx,nz) a unit horizontal normal; quad stands upright, nudged off the surface along it
+  const tx = -nz, tz = nx, hw = w / 2, hh = h / 2, ox = nx * off, oz = nz * off;
+  const bl = [cx - tx * hw + ox, cy - hh, cz - tz * hw + oz], br = [cx + tx * hw + ox, cy - hh, cz + tz * hw + oz];
+  const tr = [cx + tx * hw + ox, cy + hh, cz + tz * hw + oz], tl = [cx - tx * hw + ox, cy + hh, cz - tz * hw + oz];
+  B.p.push(...bl, ...br, ...tr, ...bl, ...tr, ...tl);
+  for (let i = 0; i < 6; i++) { B.n.push(nx, 0, nz); B.c.push(1, 1, 1); }
+  const [u0, v0, u1, v1] = cell;
+  B.uv.push(u0, v1, u1, v1, u1, v0, u0, v1, u1, v0, u0, v0);
+}
+function rebuildWallDecals() {
+  const mat = dmgMaterial(); if (!mat) return;
+  if (wallDecalMesh) { scene.remove(wallDecalMesh); wallDecalMesh.geometry.dispose(); wallDecalMesh = null; }
+  if (!wallDecalList.length) return;
+  const B = { p: [], n: [], c: [], uv: [] };
+  for (const d of wallDecalList) dmgQuad(B, dmgAtlas[d.k], d.x, d.y, d.z, d.nx, d.nz, d.s, d.s, .12);
+  const g = batchGeo(B); wallDecalMesh = new THREE.Mesh(g, mat); wallDecalMesh.renderOrder = 2; wallDecalMesh.frustumCulled = false; scene.add(wallDecalMesh);
+}
+window.wallDecalMeshDebug84 = () => wallDecalMesh;   // test rigs only: read-only lookup of the shared wall-decal mesh
+G.wallBulletHit84 = function (x, y, nx, nz) { // x,y: 2D world coords (Three x,z); nx,nz: unit normal facing the shooter
+  if (!ensureDamageTex()) return; const nl = Math.hypot(nx, nz) || 1;
+  wallDecalList.push({ x, y: 5 + Math.random() * 15, z: y, nx: nx / nl, nz: nz / nl, s: 2.2 + Math.random() * 1.3, k: Math.random() < .5 ? 'hole' : 'crack' });
+  if (wallDecalList.length > WALL_DMG_CAP) wallDecalList.shift();
+  rebuildWallDecals();
+};
+function rebuildCarDecalMesh(v, m) {
+  if (m.userData.dmgMesh) { m.remove(m.userData.dmgMesh); m.userData.dmgMesh.geometry.dispose(); m.userData.dmgMesh = null; }
+  if (!v._dmg || !v._dmg.length) return;
+  const mat = dmgMaterial(); if (!mat) return;
+  const B = { p: [], n: [], c: [], uv: [] };
+  for (const d of v._dmg) dmgQuad(B, dmgAtlas[d.k], d.lx, d.ly, d.lz, d.nx, d.nz, d.s, d.s, .1);
+  const g = batchGeo(B), dm = new THREE.Mesh(g, mat); dm.renderOrder = 2; m.add(dm); m.userData.dmgMesh = dm;
+}
+G.carBulletHit84 = function (v, wx, wy) { // wx,wy: world-space impact (2D sim coords)
+  if (!ensureDamageTex() || v.type === 'float' || v.type === 'streetcar') return;
+  if (!v._dmg) v._dmg = [];
+  const c = Math.cos(v.a), s = Math.sin(v.a), dx = wx - v.x, dy = wy - v.y;
+  const hl = v.spec.L / 2, hw = v.spec.Wd / 2;
+  let lx = dx * c + dy * s, lz = -dx * s + dy * c;
+  lx = Math.max(-hl + 3, Math.min(hl - 3, lx));
+  const side = lz >= 0 ? 1 : -1; lz = side * Math.max(hw * .55, Math.min(hw - .3, Math.abs(lz)));
+  const glass = Math.abs(lx) < hl * .28 && Math.random() < .45;
+  const ly = glass ? 8.6 + Math.random() * 1.1 : 3 + Math.random() * 4.4;
+  v._dmg.push({ lx, ly, lz, nx: 0, nz: side, s: glass ? 5.2 : 2.5, k: glass ? 'crack' : 'hole' });
+  if (v._dmg.length > CAR_DMG_CAP) v._dmg.shift();
+  const m = vehMesh.get(v.id); if (m) rebuildCarDecalMesh(v, m);
+};
 function carMesh(v) {
   const key = v.type + '|' + v.color + (v.dead ? '|x' : ''); let g = carGeo.get(key);
   if (!g) { const b = newBatch(); let src = null;
@@ -7405,8 +7461,11 @@ function carMesh(v) {
   const m = shad(new THREE.Mesh(g, carMat || propMat)); m.userData.key = key; m.userData.hi = g; m.userData.lo = carGeo.get(key + '|lo') || g; m.userData.far = carGeo.get(key + '|far') || m.userData.lo;
   { const doorNegGeo = carGeo.get(key + '|doorNeg'), doorPosGeo = carGeo.get(key + '|doorPos');
     if (doorNegGeo && doorPosGeo && !v.dead) {
+      // doorPaintMat is tinted per-instance to match the body's paint mesh; doorTrimMat stays
+      // white/vertex-colored like the body's trim mesh, so rocker/jamb panels aren't double-tinted.
       const doorMat = new THREE.MeshLambertMaterial({ color: v.color, vertexColors: true, side: THREE.DoubleSide });
-      const mkDoor84 = geo => { const dm = new THREE.Mesh(geo, doorMat); dm.castShadow = true; dm.receiveShadow = true; const piv = new THREE.Group(); piv.position.set(geo.userData.hingeX, 0, geo.userData.hingeZ); piv.add(dm); return piv; };
+      if (!doorTrimMat) doorTrimMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide });
+      const mkDoor84 = bundle => { const dp = new THREE.Mesh(bundle.paint, doorMat), dt = new THREE.Mesh(bundle.trim, doorTrimMat); dp.castShadow = dt.castShadow = true; dp.receiveShadow = dt.receiveShadow = true; const piv = new THREE.Group(); piv.position.set(bundle.hingeX, 0, bundle.hingeZ); piv.add(dp); piv.add(dt); return piv; };
       const doorNeg = mkDoor84(doorNegGeo), doorPos = mkDoor84(doorPosGeo);
       m.add(doorNeg); m.add(doorPos);
       m.userData.doorNeg = doorNeg; m.userData.doorPos = doorPos; m.userData.doorMat = doorMat;
@@ -7423,6 +7482,7 @@ function carMesh(v) {
     const bk = new THREE.Mesh(new THREE.PlaneGeometry(v.spec.Wd * 1.12, 8.5), brakeMat); bk.rotation.y = -PI / 2; bk.rotation.z = 0; bk.position.set(-v.spec.L / 2 - .9, 7, 0); bk.rotation.order = 'YXZ'; bk.rotation.x = -.5; bk.visible = false; bk.renderOrder = 3; m.add(bk); m.userData.brk = bk; }   // brake lamps: a red bloom on the tail while the car slows
   const beam = new THREE.Mesh(new THREE.PlaneGeometry(130, 70), beamMat); beam.rotation.x = -PI / 2; beam.position.set(v.spec.L / 2 + 62, .8, 0); beam.visible = false; beam.renderOrder = 3; m.add(beam); m.userData.beam = beam;
   { const dg = carDecal(v, g, key); if (dg) { const dm = new THREE.Mesh(dg, labelMat); dm.renderOrder = 1; m.add(dm); m.userData.decal = dm; } }
+  if (v._dmg && v._dmg.length) rebuildCarDecalMesh(v, m);
   scene.add(m); return m;
 }
 const PFRAMES = [{ moving: false }, { moving: true, phase: 0 }, { moving: true, phase: PI / 2 }, { moving: true, phase: PI }, { moving: true, phase: PI * 1.5 }, { moving: false, punch: 1 }, { moving: false, gun: true }, { down: true }];
@@ -7711,16 +7771,18 @@ function doorRotate84(v, m) {
   const angle = v.doorAnimStart ? doorAngle84(v) : 0;
   ud.doorNeg.rotation.y = v.doorSide === -1 ? -angle : 0;
   ud.doorPos.rotation.y = v.doorSide === 1 ? angle : 0;
+  // Only the driver's own door swings: the rear door on that side has no
+  // occupant to open it, so it stays shut regardless of doorSide/angle.
   if (ud.doorNeg2 && ud.doorPos2) {
-    ud.doorNeg2.rotation.y = v.doorSide === -1 ? -angle : 0;
-    ud.doorPos2.rotation.y = v.doorSide === 1 ? angle : 0;
+    ud.doorNeg2.rotation.y = 0;
+    ud.doorPos2.rotation.y = 0;
   }
 }
 function syncEntities(t, night) {
   // vehicles
   const seen = new Set();
   for (const v of G.vehicles) { const d = Math.hypot(v.x - cam3.px, v.y - cam3.pz); if (d > 1300) continue; seen.add(v.id); let m = vehMesh.get(v.id);
-    const key = v.type + '|' + v.color + (v.dead ? '|x' : ''); if (m && m.userData.key !== key) { scene.remove(m); m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } if (m.userData.doorMat) m.userData.doorMat.dispose(); m = null; }
+    const key = v.type + '|' + v.color + (v.dead ? '|x' : ''); if (m && m.userData.key !== key) { scene.remove(m); m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } if (m.userData.doorMat) m.userData.doorMat.dispose(); if (m.userData.dmgMesh) m.userData.dmgMesh.geometry.dispose(); m = null; }
     if (!m) { m = carMesh(v); vehMesh.set(v.id, m); }
     m.position.set(v.x, v.z || 0, v.y); m.rotation.y = -v.a; m.castShadow = d < 700; { const still = !v.driver && v.ai === 'parked';
       const level84 =
@@ -7769,7 +7831,7 @@ function syncEntities(t, night) {
     if (v.doorAnimStart && v === (P.car || G.lastCar)) doorFlash84(v);
     m.userData.beam.visible = night > .25 && v.driver && !v.dead && v.type !== 'float' && d < 700;
     if (m.userData.brk) { const ud = m.userData, f = v.vx * Math.cos(v.a) + v.vy * Math.sin(v.a), now = t, ddt = now - (ud.bt || now); if (ddt > .05) { const dec = (Math.abs(ud.bf || 0) - Math.abs(f)) / ddt; ud.bon = (dec > 55 && Math.abs(f) > 6) || (v === P.car && G.input && G.input.brake) ? .25 : Math.max(0, (ud.bon || 0) - ddt); ud.bf = f; ud.bt = now; } else if (!ud.bt) { ud.bt = now; ud.bf = f; } ud.brk.visible = ud.bon > 0 && d < 520 && !v.dead; } }
-  for (const [id, m] of vehMesh) if (!seen.has(id)) { scene.remove(m); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.doorMat) m.userData.doorMat.dispose(); vehMesh.delete(id); }
+  for (const [id, m] of vehMesh) if (!seen.has(id)) { scene.remove(m); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.doorMat) m.userData.doorMat.dispose(); if (m.userData.dmgMesh) m.userData.dmgMesh.geometry.dispose(); vehMesh.delete(id); }
   // pedestrians
   seen.clear(); pedBudget = 5; let si = 0; const sm = shadowMesh, dummy = M4;
   for (const p of G.peds) { if (p.inCar) continue; const d = Math.hypot(p.x - cam3.px, p.y - cam3.pz); if (d > 620) continue; let e = pedMesh.get(p.id);

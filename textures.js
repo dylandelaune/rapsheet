@@ -1721,6 +1721,40 @@ F.tower3 = {
     var t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 8; t.repeat.set(1, 1);
     return (IRON = t);
   }
+  /* bullet-impact atlas: left half (u 0..0.5) a dark ragged hole with paint-chip flecks for
+   * body panels / stucco walls, right half (u 0.5..1) a radial glass crack. Both on transparent
+   * ground so a single textured quad can be dropped over car paint or a wall with no cutout. */
+  var DMG = null;
+  function damage() {
+    if (DMG) return DMG;
+    var cw = 128, ch = 64, c = mk(cw, ch), x = c.getContext('2d'), r = rng(hash('bullet84')), i, a, rr;
+    x.clearRect(0, 0, cw, ch);
+    { // ---- hole + chip, cell 0 ----
+      var cx = 32, cy = 32, n = 10, pts = [];
+      for (i = 0; i < n; i++) { a = i / n * PI * 2; rr = 7 + r() * 5; pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); }
+      var grad = x.createRadialGradient(cx, cy, 1, cx, cy, 20);
+      grad.addColorStop(0, 'rgba(12,10,8,.95)'); grad.addColorStop(.4, 'rgba(28,22,16,.82)');
+      grad.addColorStop(.62, 'rgba(70,54,36,.45)'); grad.addColorStop(1, 'rgba(70,54,36,0)');
+      x.fillStyle = grad; x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (i = 1; i < n; i++) x.lineTo(pts[i][0], pts[i][1]); x.closePath(); x.fill();
+      x.fillStyle = 'rgba(4,4,5,.92)'; x.beginPath(); x.arc(cx, cy, 3.6, 0, PI * 2); x.fill();
+      for (i = 0; i < 16; i++) { a = r() * PI * 2; rr = 9 + r() * 13; x.fillStyle = 'rgba(50,40,28,' + (.14 + r() * .26).toFixed(2) + ')'; x.fillRect(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 1 + r() * 2, 1 + r() * 2); }
+    }
+    { // ---- radial glass crack, cell 1 ----
+      var cx2 = 96, cy2 = 32, rays = 9;
+      x.fillStyle = 'rgba(18,20,24,.5)'; x.beginPath(); x.arc(cx2, cy2, 3, 0, PI * 2); x.fill();
+      x.strokeStyle = 'rgba(235,245,255,.82)'; x.lineCap = 'round';
+      for (i = 0; i < rays; i++) {
+        a = i / rays * PI * 2 + r() * .3; var len = 11 + r() * 15;
+        var mx = cx2 + Math.cos(a) * len * .5 + (r() - .5) * 6, my = cy2 + Math.sin(a) * len * .5 + (r() - .5) * 6;
+        var ex = cx2 + Math.cos(a) * len, ey = cy2 + Math.sin(a) * len;
+        x.lineWidth = 1.1; x.beginPath(); x.moveTo(cx2, cy2); x.lineTo(mx, my); x.lineTo(ex, ey); x.stroke();
+        if (r() < .55) { var a2 = a + .3 + r() * .3, len2 = len * .4; x.beginPath(); x.moveTo(mx, my); x.lineTo(mx + Math.cos(a2) * len2, my + Math.sin(a2) * len2); x.stroke(); }
+      }
+      for (i = 0; i < 2; i++) { var ring = 9 + i * 7; x.lineWidth = .8; x.strokeStyle = 'rgba(235,245,255,' + (.3 - i * .1) + ')'; x.beginPath(); x.arc(cx2, cy2, ring, 0, PI * 2); x.stroke(); }
+    }
+    var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.needsUpdate = true;
+    return (DMG = { tex: t, hole: [0, 0, .5, 1], crack: [.5, 0, 1, 1] });
+  }
   /* fine grey grain multiplied over the ground: aggregate specks, hairline cracks, soft blotches (mean about 0.645) */
   var DETAIL = null;
   function detail() {
@@ -2443,7 +2477,7 @@ function groundDecor(cv, cx, cy, W) {
   c.restore();
 }
 
-  window.G3T = { facade: facade, roof: roof, sky: sky, skyTexture: skyTexture, water: water, sign: sign, iron: iron, detail: detail, groundDecor: groundDecor };
+  window.G3T = { facade: facade, roof: roof, sky: sky, skyTexture: skyTexture, water: water, sign: sign, iron: iron, detail: detail, groundDecor: groundDecor, damage: damage };
 })();
 
 /* shared sign-painter lettering atlas (Astra) */

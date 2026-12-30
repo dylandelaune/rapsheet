@@ -4002,6 +4002,8 @@ sirenB: makeBatch()
 };
 let wheelTarget = null;
 let doorTarget = null;
+let doorPaintBatch = null;
+let doorTrimBatch = null;
 let smoothSerial = 0;
 const smooth = () => ++smoothSerial;
 const colorCache = new Map();
@@ -4035,7 +4037,7 @@ clamp(dz,-W,W)
 ];
 }
 function route(c) {
-if (doorTarget) return doorTarget;
+if (doorTarget) return c === PAINT ? doorPaintBatch : doorTrimBatch;
 if (wheelTarget) return wheelTarget;
 if (c === PAINT) return batches.paint;
 if (c === RED) return batches.sirenR;
@@ -4335,7 +4337,11 @@ function doorSection(x,s) {
  ];
 }
 function buildDoor(s,lo,hi) {
- doorTarget = makeBatch();
+ // Two sub-batches, mirroring the body's paint/trim split: PAINT faces stay
+ // white-baked and get tinted by the per-instance body color at render time,
+ // while trim faces (rocker lowerColor(), black door jamb) keep their own
+ // baked color so they read the same as the matching trim on the rest of the car.
+ doorTarget = true; doorPaintBatch = makeBatch(); doorTrimBatch = makeBatch();
  const l=doorSection(lo,s), r=doorSection(hi,s);
  const out=[0,0,s], up=[0,1,s];
  quad(lowerColor(),l[0],r[0],r[1],l[1],out);
@@ -4344,12 +4350,13 @@ function buildDoor(s,lo,hi) {
  const j=low ? 2 : 3;
  quad(PAINT,l[j],r[j],r[4],l[4],Y);
  if (!low) quad(C.black,l[0],r[0],[hi,r[0][1],s*insideW],[lo,l[0][1],s*insideW],NY);
- const hingeX=hi, hingeZ=s*bodyW, batch=doorTarget, pos=batch.positions;
- for (let i=0;i<pos.length;i+=3) { pos[i]-=hingeX; pos[i+2]-=hingeZ; }
- const geometry=finishBatch(batch);
- geometry.userData.hingeX=hingeX; geometry.userData.hingeZ=hingeZ;
- doorTarget=null;
- return geometry;
+ const hingeX=hi, hingeZ=s*bodyW;
+ for (const batch of [doorPaintBatch,doorTrimBatch]) { const pos=batch.positions; for (let i=0;i<pos.length;i+=3) { pos[i]-=hingeX; pos[i+2]-=hingeZ; } }
+ const paintGeo=finishBatch(doorPaintBatch), trimGeo=finishBatch(doorTrimBatch);
+ paintGeo.userData.hingeX=trimGeo.userData.hingeX=hingeX;
+ paintGeo.userData.hingeZ=trimGeo.userData.hingeZ=hingeZ;
+ doorTarget=null; doorPaintBatch=null; doorTrimBatch=null;
+ return {paint:paintGeo, trim:trimGeo, hingeX, hingeZ};
 }
 function body() {
  const n=low ? 4 : 8;

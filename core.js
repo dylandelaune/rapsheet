@@ -1090,14 +1090,19 @@ function raycast(x, y, a, range, ignore, vsPlayer) {
   if (vsPlayer && !P.dead) { if (P.car) { /* car already tested */ } else test(P, 9, P); }
   return { x: x + c * best, y: y + s * best, hit, d: best };
 }
+function wallNormalAt(x, y, fbx, fby) { // snap a bullet-hit point to the wall's true (axis-aligned) outward face normal
+  const d = 8, dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]]; let best = null, bestDot = -Infinity;
+  for (const [dx, dy] of dirs) { if (W.solidPx(x + dx * d, y + dy * d)) continue; const dot = dx * fbx + dy * fby; if (dot > bestDot) { bestDot = dot; best = [dx, dy]; } }
+  return best || [fbx, fby];
+}
 function fire(sh, ang, wpn, byPlayer) {
   const w = WEAPON[wpn]; const ox = sh.x + Math.cos(ang) * 12, oy = sh.y + Math.sin(ang) * 12;
   sfxAt(w.snd, ox, oy, byPlayer ? .9 : .7); part(ox, oy, 'flash');
   for (let n = 0; n < w.n; n++) { const a = ang + rand(-w.spread, w.spread), r = raycast(ox, oy, a, w.range, byPlayer ? P.car : sh, !byPlayer);
     G.tracers.push({ x0: ox, y0: oy, x1: r.x, y1: r.y, t: .07 });
-    const h = r.hit; if (!h) { spark(r.x, r.y, 2); continue; }
+    const h = r.hit; if (!h) { spark(r.x, r.y, 2); if (r.d < w.range - .5 && G.wallBulletHit84) { const bn = wallNormalAt(r.x, r.y, -Math.cos(a), -Math.sin(a)); G.wallBulletHit84(r.x, r.y, bn[0], bn[1]); } continue; }
     if (h === P) hurtPlayer(wpn === 'shotgun' ? 6 : wpn === 'smg' ? 5 : 9, 'gun');
-    else if (h.spec) { damageVehicle(h, w.dmg * (byPlayer ? .28 : .16), byPlayer); spark(r.x, r.y, 3); if (h === P.car && !byPlayer && Math.random() < .18) hurtPlayer(3, 'gun'); if (byPlayer && (h.type === 'cop' || h.type === 'fed')) addHeat(.3, 'Firing on police'); if (byPlayer && h.driver && h.ai === 'traffic') { h.panic = 5; h.fright = true; } }
+    else if (h.spec) { damageVehicle(h, w.dmg * (byPlayer ? .28 : .16), byPlayer); spark(r.x, r.y, 3); if (G.carBulletHit84) G.carBulletHit84(h, r.x, r.y); if (h === P.car && !byPlayer && Math.random() < .18) hurtPlayer(3, 'gun'); if (byPlayer && (h.type === 'cop' || h.type === 'fed')) addHeat(.3, 'Firing on police'); if (byPlayer && h.driver && h.ai === 'traffic') { h.panic = 5; h.fright = true; } }
     else { hurtPed(h, w.dmg, byPlayer, sh.x, sh.y); puff(r.x, r.y, '#b44', 3); } }
   if (byPlayer) { scare(sh.x, sh.y, 330); cityGunfire(sh.x, sh.y); if (copNear(sh.x, sh.y, 460)) addHeat(.5, 'Discharging a firearm'); }
 }
@@ -4055,6 +4060,7 @@ function stepPlayer(dt) {
     P.y += mvy * sp * dt;
     pushOut(P, P.r);
     for (const o of G.vehicles) { if (Math.abs(o.x - P.x) > 60 || Math.abs(o.y - P.y) > 60) continue; const cc = vehCircles(o), r = cc[cc.length - 1] + P.r - 2; for (let k = 0; k < cc.length - 1; k++) { const dx = P.x - cc[k][0], dy = P.y - cc[k][1], d = Math.hypot(dx, dy); if (d < r && d > .01) { P.x += dx / d * (r - d); P.y += dy / d * (r - d); } } }
+    for (const d2 of G.vendors) { if (d2.prop84 && d2.prop84.broken) continue; const dx = P.x - d2.x, dy = P.y - d2.y, r = 13 + P.r, dist = Math.hypot(dx, dy); if (dist < r && dist > .01) { P.x += dx / dist * (r - dist); P.y += dy / dist * (r - dist); } }
     P.x = clamp(P.x, 16, W.WPX - 16); P.y = clamp(P.y, 16, W.HPX - 16);
     const dx84 = P.x - px84;
     const dy84 = P.y - py84;
@@ -4111,7 +4117,7 @@ function step(dt) {
     : canBoardStreetcar84() ? 'RIDE' : '');
   if (S.parade) { G.beadT = (G.beadT || 0) - dt; if (G.beadT <= 0) { G.beadT = .15; for (const v of G.vehicles) if (v.type === 'float' && G.onScreen(v.x, v.y, 40)) part(v.x + rand(-30, 30), v.y + rand(-10, 10), 'bead', rand(-70, 70), rand(-90, -20)); } }
   // vendors: a po-boy for two dollars
-  if (!P.car && !G.streetcarRide84 && P.hp < 100) for (const d of G.vendors) if (Math.hypot(d.x - P.x, d.y - P.y) < 26 && S.money >= 2) { S.money -= 2; P.hp = Math.min(100, P.hp + 40); sfx('pickup'); G.toast('Hot sausage po-boy, $2. Worth every nickel.'); }
+  if (!P.car && !G.streetcarRide84 && P.hp < 100) for (const d of G.vendors) if (Math.hypot(d.x - P.x, d.y - P.y) < 26 * T / 32 && S.money >= 2) { S.money -= 2; P.hp = Math.min(100, P.hp + 40); sfx('pickup'); G.toast('Hot sausage po-boy, $2. Worth every nickel.'); }
 }
 G.step = step; G.initStreetcar = initStreetcar; G.computeField = computeField; G.pedPick = pedPick;
 })();
