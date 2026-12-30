@@ -716,7 +716,7 @@ function scare(x, y, rad) { for (const p of G.peds) { if (p.kind !== 'civ' || p.
 G.scare = scare;
 function bark(p, kind, force) {
   const F = window.FLAVOR && window.FLAVOR.barks; if (!F) return; if (!force && G.bubbles.length > 2) return;
-  let a = F[kind]; if (kind === 'idle') { const z = W.districtAt(p.x, p.y); const X = G.X2 && G.X2.street; if (X && !S.parade && Math.random() < .28) { for (const b of G.bubbles) if (b.e === p) return; const c = S.mi < 3 ? X.ch1 : S.mi < 6 ? X.ch2 : S.mi < 9 ? X.ch3 : S.mi < 11 ? X.ch4 : X.ch5; G.bubbles.push({ e: p, text: pick(c), t: 3.4 }); return; } if (S.parade && Math.random() < .7) a = F.parade; else if (z === 1 && Math.random() < .6) a = F.quarter; else if ((z === 3 || z === 11) && Math.random() < .5) a = F.uptown; else if ((z === 15 || z === 16) && Math.random() < .6) a = F.bayou; }
+  let a = F[kind]; if (kind === 'idle') { const z = W.districtAt(p.x, p.y); const X = G.X2 && G.X2.street; if (X && !S.parade && Math.random() < .28) { for (const b of G.bubbles) if (b.e === p) return; const c = S.mi < 3 ? X.ch1 : S.mi < 6 ? X.ch2 : S.mi < 9 ? X.ch3 : S.mi < 11 ? X.ch4 : S.mi < 15 ? X.ch5 : (S.mi < 19 ? X.ch6 : S.mi < 24 ? X.ch7 : S.mi < 27 ? X.ch8 : X.ch9) || X.ch5; G.bubbles.push({ e: p, text: pick(c), t: 3.4 }); return; } if (S.parade && Math.random() < .7) a = F.parade; else if (z === 1 && Math.random() < .6) a = F.quarter; else if ((z === 3 || z === 11) && Math.random() < .5) a = F.uptown; else if ((z === 15 || z === 16) && Math.random() < .6) a = F.bayou; }
   if (!a || !a.length) return; for (const b of G.bubbles) if (b.e === p) return; G.bubbles.push({ e: p, text: pick(a), t: 3.2 });
 }
 G.bark = bark; G.say = (p, text, t) => { for (let i = G.bubbles.length - 1; i >= 0; i--) if (G.bubbles[i].e === p) G.bubbles.splice(i, 1); G.bubbles.push({ e: p, text, t: t || 3.5 }); };
@@ -3887,7 +3887,7 @@ if (G.streetcarRide84) return;
     P.x = ex; P.y = ey; P.car = null; v.driver = false; v.ai = 'parked'; v.used = true; G.lastCar = v; sfx('door'); try { AudioSys.engine(false); AudioSys.radio(false); } catch (e) {}
     for (const p of G.peds) if (p.inCar) { p.inCar = false; p.x = v.x + s * (v.spec.Wd / 2 + 10); p.y = v.y - c * (v.spec.Wd / 2 + 10); pushOut(p, 6); }
     if (G.onExitCar) G.onExitCar(v); return; }
-  const v = nearestVehicle(P.x, P.y, 46); if (!v) return; if (v.locked) { G.toast(v.locked); return; }
+  const v = nearestVehicle(P.x, P.y, 46 * T / 32); if (!v) return; if (v.locked) { G.toast(v.locked); return; }
   if (v.driver) { const c = Math.cos(v.a), s = Math.sin(v.a); if (v.type === 'cop' || v.type === 'fed') { if (v.ai === 'cop') { G.toast('Not that one.'); return; } addHeat(2, 'Stealing a police unit'); }
     const d = makePed(v.type === 'cop' ? 'cop' : 'civ', v.x - s * 20, v.y + c * 20); d.prev = 'flee'; d.st = 'down'; d.t = .4; d.vx = -s * 70; d.vy = c * 70; bark(d, 'scared', true); if (v.type !== 'cop' && copNear(v.x, v.y, 330)) addHeat(1, 'Grand theft auto'); scare(v.x, v.y, 160); S.stats.cars++; }
   { const sa = Math.sin(v.a), ca = Math.cos(v.a); v.doorAnimStart = performance.now(); v.doorSide = (-(P.x - v.x) * sa + (P.y - v.y) * ca) >= 0 ? 1 : -1; }

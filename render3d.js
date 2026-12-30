@@ -7400,6 +7400,7 @@ function carMesh(v) {
     if (!src) { src = new THREE.Mesh(new THREE.BoxGeometry(v.spec.L, 14, v.spec.Wd), new THREE.MeshLambertMaterial({ color: hexInt(v.color) })); src.position.y = 9; const gp = new THREE.Group(); gp.add(src); src = gp; }
     bake(src, b, null); g = batchGeo(b); g.computeBoundingBox(); g.userData.siren = (src.userData && src.userData.siren) || null; carGeo.set(key, g);
     if (src.userData && src.userData.doorNeg && src.userData.doorPos) { carGeo.set(key + '|doorNeg', src.userData.doorNeg); carGeo.set(key + '|doorPos', src.userData.doorPos); }
+    if (src.userData && src.userData.doorNeg2 && src.userData.doorPos2) { carGeo.set(key + '|doorNeg2', src.userData.doorNeg2); carGeo.set(key + '|doorPos2', src.userData.doorPos2); }
     auditCar84(v, key, src, g, box84, errors84); }
   const m = shad(new THREE.Mesh(g, carMat || propMat)); m.userData.key = key; m.userData.hi = g; m.userData.lo = carGeo.get(key + '|lo') || g; m.userData.far = carGeo.get(key + '|far') || m.userData.lo;
   { const doorNegGeo = carGeo.get(key + '|doorNeg'), doorPosGeo = carGeo.get(key + '|doorPos');
@@ -7409,6 +7410,12 @@ function carMesh(v) {
       const doorNeg = mkDoor84(doorNegGeo), doorPos = mkDoor84(doorPosGeo);
       m.add(doorNeg); m.add(doorPos);
       m.userData.doorNeg = doorNeg; m.userData.doorPos = doorPos; m.userData.doorMat = doorMat;
+      const doorNeg2Geo = carGeo.get(key + '|doorNeg2'), doorPos2Geo = carGeo.get(key + '|doorPos2');
+      if (doorNeg2Geo && doorPos2Geo) {
+        const doorNeg2 = mkDoor84(doorNeg2Geo), doorPos2 = mkDoor84(doorPos2Geo);
+        m.add(doorNeg2); m.add(doorPos2);
+        m.userData.doorNeg2 = doorNeg2; m.userData.doorPos2 = doorPos2;
+      }
     }
   }
   if ((v.type === 'cop' || v.type === 'fed') && !v.dead) { const h = g.boundingBox.max.y, sp = g.userData.siren || [[-1, h + .5, -4.5, 4, 3, 7], [-1, h + .5, 4.5, 4, 3, 7]]; const r = new THREE.Mesh(new THREE.BoxGeometry(sp[0][3], sp[0][4], sp[0][5]), new THREE.MeshBasicMaterial({ color: 0x551111 })), bl = new THREE.Mesh(new THREE.BoxGeometry(sp[1][3], sp[1][4], sp[1][5]), new THREE.MeshBasicMaterial({ color: 0x111155 })); r.position.set(sp[0][0], sp[0][1], sp[0][2]); bl.position.set(sp[1][0], sp[1][1], sp[1][2]); m.add(r); m.add(bl); m.userData.sr = r; m.userData.sb = bl; }
@@ -7704,6 +7711,10 @@ function doorRotate84(v, m) {
   const angle = v.doorAnimStart ? doorAngle84(v) : 0;
   ud.doorNeg.rotation.y = v.doorSide === -1 ? -angle : 0;
   ud.doorPos.rotation.y = v.doorSide === 1 ? angle : 0;
+  if (ud.doorNeg2 && ud.doorPos2) {
+    ud.doorNeg2.rotation.y = v.doorSide === -1 ? -angle : 0;
+    ud.doorPos2.rotation.y = v.doorSide === 1 ? angle : 0;
+  }
 }
 function syncEntities(t, night) {
   // vehicles
@@ -8166,7 +8177,7 @@ G.draw3D = function (t, dt) {
   G.amb3.intensity = night * .3; glowMat.opacity = Math.min(1, night * 1.1) * (FX.toon ? .4 : .85); beamMat.opacity = .38 * night; glowMat.visible = glowMat.opacity > .004; if (streakMat) streakMat.visible = STRU.uAmt.value > .004;   // lamp glow and street streaks are invisible by day: skip their draw calls
   if (window.G3M && G3M.uEmi) { G3M.uEmi.value = .75 + night * 1.6; if (G3M.uNight) G3M.uNight.value = night; } if (carMat) carMat.reflectivity = FX.toon ? .06 : .3 - night * .2;
   if (seaTex) { seaTex.offset.x = t * .004; seaTex.offset.y = t * .0025; }
-  if (S.mi < 6 || S.mi > 20) for (const f of ferris) if (f.userData.wheel) f.userData.wheel.rotation.z = t * .15;   // the wheel stops turning when the Fair closes
+  if (S.mi < 6) for (const f of ferris) if (f.userData.wheel) f.userData.wheel.rotation.z = t * .15;   // the wheel stops turning when the Fair closes
   if (FX.toon && !FX.fail) fxFrame(t, dt, night, sk);
   { const sb = hot ? 1 + night * .7 : 1; if (sb !== FX.signB) { FX.signB = sb; for (const g of chunks.values()) if (g.userData.signs) for (const m of g.userData.signs) if (m.userData.sign) m.material.color.setScalar(sb); } FX.signNew = sb; }
   if (labelTex) { if (GPTLABEL.dirty) { GPTLABEL.dirty = false; labelTex.needsUpdate = true; } labelMat.color.setScalar(1 - night * .5); labelLit.color.setScalar((FX.signNew || 1) * (.8 + night * .25)); }

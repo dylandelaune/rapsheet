@@ -4305,12 +4305,25 @@ function lowerColor() {
  if (is('wagon') || luxury || pickup) return C.steel;
  return PAINT;
 }
-/* swinging driver's door (sedan only, for now): front-door shutline bounds, matching
- * the decal lines bodyExtras() draws for this body shape. The panel sits between the
- * two wheel arches where the cross-section is x-invariant, so a flat sub-span of the
- * main side skin can be lifted out whole and hinged without any seam at the cut. */
-const hasSwingDoor = is('sedan') && !low && !wreck;   // wrecks and the low-LOD body stay one solid panel: no live door mesh ever fills those, so never cut them
-const DOOR_LO = -0.45, DOOR_HI = 8.2;
+/* swinging doors: front-door (and, on 4-door-shaped bodies, rear-door) shutline bounds,
+ * matching the decal lines bodyExtras() draws for this body shape. The panel sits between
+ * the two wheel arches where the cross-section is x-invariant, so a flat sub-span of the
+ * main side skin can be lifted out whole and hinged without any seam at the cut.
+ * doorXs mirrors the seam coordinates bodyExtras() uses for the ink shutlines, so the
+ * live door mesh's edges line up with the painted seam: 3 points => front+rear door
+ * (B-pillar in the middle), 2 points => a single door (2-door bodies/pickups), fewer
+ * than 2 => no modelled hinge line (van/armored sliding-door seam, truck cab, float). */
+const doorXs = pickup ? (is('xcab') ? [-2.2,8.1] : [-2.1,8.0]) :
+ van ? [7.3] :
+ sport || is('coupe') ? [-4.1,8.1] :
+ is('truck') || is('float') ? [] :
+ [-7.9,-0.45,8.2];
+const hasSwingDoor = doorXs.length>=2 && !low && !wreck;   // wrecks and the low-LOD body stay one solid panel: no live door mesh ever fills those, so never cut them
+const hasRearDoor = doorXs.length>=3 && !low && !wreck;
+const DOOR_LO = hasSwingDoor ? doorXs[doorXs.length-2] : 0;
+const DOOR_HI = hasSwingDoor ? doorXs[doorXs.length-1] : 0;
+const REAR_DOOR_LO = hasRearDoor ? doorXs[0] : 0;
+const REAR_DOOR_HI = hasRearDoor ? doorXs[1] : 0;
 function doorSection(x,s) {
  const w=bodyW, h=beltY(x), d=deckY(x);
  return [
@@ -4321,17 +4334,17 @@ function doorSection(x,s) {
   [x,d,s*(w-0.73)]
  ];
 }
-function buildDoor(s) {
+function buildDoor(s,lo,hi) {
  doorTarget = makeBatch();
- const l=doorSection(DOOR_LO,s), r=doorSection(DOOR_HI,s);
+ const l=doorSection(lo,s), r=doorSection(hi,s);
  const out=[0,0,s], up=[0,1,s];
  quad(lowerColor(),l[0],r[0],r[1],l[1],out);
  quad(PAINT,l[1],r[1],r[2],l[2],out);
  if (!low) quad(PAINT,l[2],r[2],r[3],l[3],up);
  const j=low ? 2 : 3;
  quad(PAINT,l[j],r[j],r[4],l[4],Y);
- if (!low) quad(C.black,l[0],r[0],[DOOR_HI,r[0][1],s*insideW],[DOOR_LO,l[0][1],s*insideW],NY);
- const hingeX=DOOR_HI, hingeZ=s*bodyW, batch=doorTarget, pos=batch.positions;
+ if (!low) quad(C.black,l[0],r[0],[hi,r[0][1],s*insideW],[lo,l[0][1],s*insideW],NY);
+ const hingeX=hi, hingeZ=s*bodyW, batch=doorTarget, pos=batch.positions;
  for (let i=0;i<pos.length;i+=3) { pos[i]-=hingeX; pos[i+2]-=hingeZ; }
  const geometry=finishBatch(batch);
  geometry.userData.hingeX=hingeX; geometry.userData.hingeZ=hingeZ;
@@ -4379,7 +4392,7 @@ function body() {
   straight(x0,a0);
   straight(a0,cut);
   if (hasSwingDoor) {
-   straight(rear+archRadius,DOOR_LO);
+   straight(rear+archRadius,hasRearDoor ? REAR_DOOR_LO : DOOR_LO);
    straight(DOOR_HI,front-archRadius);
   } else {
    straight(rear+archRadius,front-archRadius);
@@ -6082,8 +6095,12 @@ result.sirenR=finishBatch(batches.sirenR);
 result.sirenB=finishBatch(batches.sirenB);
 }
 if (hasSwingDoor) {
-result.doorNeg=buildDoor(-1);
-result.doorPos=buildDoor(1);
+result.doorNeg=buildDoor(-1,DOOR_LO,DOOR_HI);
+result.doorPos=buildDoor(1,DOOR_LO,DOOR_HI);
+if (hasRearDoor) {
+result.doorNeg2=buildDoor(-1,REAR_DOOR_LO,REAR_DOOR_HI);
+result.doorPos2=buildDoor(1,REAR_DOOR_LO,REAR_DOOR_HI);
+}
 }
 return result;
 }
@@ -6173,6 +6190,10 @@ group.userData.sharedGeometry=true;
 if (model.doorNeg && model.doorPos) {
 group.userData.doorNeg=model.doorNeg;
 group.userData.doorPos=model.doorPos;
+}
+if (model.doorNeg2 && model.doorPos2) {
+group.userData.doorNeg2=model.doorNeg2;
+group.userData.doorPos2=model.doorPos2;
 }
 paint.castShadow=true;
 trim.castShadow=true;
