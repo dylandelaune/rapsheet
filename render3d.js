@@ -7416,8 +7416,8 @@ function rebuildCarDecalMesh(v, m) {
   if (!v._dmg || !v._dmg.length) return;
   const mat = dmgMaterial(); if (!mat) return;
   const B = { p: [], n: [], c: [], uv: [] };
-  for (const d of v._dmg) dmgQuad(B, dmgAtlas[d.k], d.lx, d.ly, d.lz, d.nx, d.nz, d.s, d.s, .1);
-  const g = batchGeo(B), dm = new THREE.Mesh(g, mat); dm.renderOrder = 2; m.add(dm); m.userData.dmgMesh = dm;
+  for (const d of v._dmg) dmgQuad(B, dmgAtlas[d.k], d.lx, d.ly, d.lz, d.nx, d.nz, d.s, d.s, 3.5);
+  const g = batchGeo(B), dm = new THREE.Mesh(g, mat); dm.renderOrder = 2; dm.frustumCulled = false; m.add(dm); m.userData.dmgMesh = dm;
 }
 G.carBulletHit84 = function (v, wx, wy) { // wx,wy: world-space impact (2D sim coords)
   if (!ensureDamageTex() || v.type === 'float' || v.type === 'streetcar') return;
@@ -7439,7 +7439,11 @@ G.carBulletHit84 = function (v, wx, wy) { // wx,wy: world-space impact (2D sim c
   }
   const glass = Math.abs(lx) < hl * .28 && Math.random() < .45;
   const ly = glass ? 8.6 + Math.random() * 1.1 : 3 + Math.random() * 4.4;
-  v._dmg.push({ lx, ly, lz, nx, nz, s: glass ? 5.2 : 2.5, k: glass ? 'crack' : 'hole' });
+  // the chase camera looks down at a steep angle, so a vertical decal on the
+  // front/rear bumper face (nx:+-1) is viewed almost edge-on and foreshortens
+  // hard; size it up well beyond the flank case (nz:+-1) to compensate.
+  const faceSize = nx !== 0 ? (glass ? 9 : 7) : (glass ? 6.2 : 4.2);
+  v._dmg.push({ lx, ly, lz, nx, nz, s: faceSize, k: glass ? 'crack' : 'hole' });
   if (v._dmg.length > CAR_DMG_CAP) v._dmg.shift();
   const m = vehMesh.get(v.id); if (m) rebuildCarDecalMesh(v, m);
 };
