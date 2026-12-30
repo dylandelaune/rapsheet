@@ -1709,7 +1709,7 @@ function enemyAI(p, dt) {
 }
 function playerAttack() {
   const w = WEAPON[S.cur]; if (P.cd > 0) return;
-  if (w.sic) { P.cd = .25; I.sic = true; return; }
+  if (w.sic) { P.cd = .25; if (!P._sicHeld) { I.sic = true; P._sicHeld = true; } return; }
   if (w.melee) {
     const hit = P._chainUntil > fightTime ? (P._chain || 0) + 1 : 1, big = hit === 3; P.cd = big ? .72 : hit === 1 ? .42 : .45; P.punchT = big ? .26 : .19;
     let best = null, score = Infinity; const reach = clamp(w.range + 13, 28, 36) + (big ? 3 : 0);
@@ -4049,7 +4049,7 @@ function stepPlayer(dt) {
     P.x = v.x; P.y = v.y; P.a = v.a; const spd = Math.hypot(v.vx, v.vy); S.stats.dist += spd * dt;
     try { AudioSys.engine(true, clamp(spd / v.spec.max, 0, 1), true); } catch (e) {}
     if (v.skid && spd > 60) { v.skT = (v.skT || 0) - dt; if (v.skT <= 0) { v.skT = .28; sfx('skid', { vol: .35 }); } const skx = v.x - Math.cos(v.a) * 18, sky = v.y - Math.sin(v.a) * 18; if (W.tileAt(Math.floor(skx / T), Math.floor(sky / T)) === TT.GRASS) puff(skx, sky, '#7a6a3a', 2); else part(skx, sky, 'dust'); }
-    if (I.fire) { if (S.cur !== 'fist' && S.wpn[S.cur] > 0) playerAttack(); else if (P.cd <= 0) { P.cd = .6; sfx('horn'); if (G.onHorn) G.onHorn(); cityHorn(P.x, P.y); } }
+    if (I.fire) { if (S.cur !== 'fist' && S.wpn[S.cur] > 0) playerAttack(); else if (P.cd <= 0) { P.cd = .6; sfx('horn'); if (G.onHorn) G.onHorn(); cityHorn(P.x, P.y); } } else P._sicHeld = false;
   } else {
     const px84 = P.x, py84 = P.y;
     const m = Math.hypot(I.mx, I.my); P.moving = false; let mvx = 0, mvy = 0, sp = 0; const slow = surface(P.x, P.y) < .6 ? .6 : 1;
@@ -4068,7 +4068,7 @@ function stepPlayer(dt) {
     const dist84 = projected84 > 0.0001 ? Math.min(Math.abs(sp) * dt, Math.hypot(dx84, dy84)) : 0;
     P.moving = dist84 > 0.0001;
     exertion84(P, dt, I.sprint84, dist84, sp < 0);
-    if (I.fire) playerAttack();
+    if (I.fire) playerAttack(); else P._sicHeld = false;
   }
 }
 

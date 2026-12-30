@@ -7425,11 +7425,21 @@ G.carBulletHit84 = function (v, wx, wy) { // wx,wy: world-space impact (2D sim c
   const c = Math.cos(v.a), s = Math.sin(v.a), dx = wx - v.x, dy = wy - v.y;
   const hl = v.spec.L / 2, hw = v.spec.Wd / 2;
   let lx = dx * c + dy * s, lz = -dx * s + dy * c;
-  lx = Math.max(-hl + 3, Math.min(hl - 3, lx));
-  const side = lz >= 0 ? 1 : -1; lz = side * Math.max(hw * .55, Math.min(hw - .3, Math.abs(lz)));
+  // snap to whichever face the impact point is actually nearest — a shot taken
+  // head-on or from behind must leave its mark on the bumper/hood face (nx:+-1),
+  // not always on a flank (nz:+-1), or the decal sits edge-on and invisible
+  // from the shooter's own point of view.
+  let nx, nz;
+  if (hl - Math.abs(lx) < hw - Math.abs(lz)) {
+    nx = lx >= 0 ? 1 : -1; nz = 0;
+    lx = nx * (hl - 3); lz = Math.max(-hw + .3, Math.min(hw - .3, lz));
+  } else {
+    nz = lz >= 0 ? 1 : -1; nx = 0;
+    lx = Math.max(-hl + 3, Math.min(hl - 3, lx)); lz = nz * Math.max(hw * .55, Math.min(hw - .3, Math.abs(lz)));
+  }
   const glass = Math.abs(lx) < hl * .28 && Math.random() < .45;
   const ly = glass ? 8.6 + Math.random() * 1.1 : 3 + Math.random() * 4.4;
-  v._dmg.push({ lx, ly, lz, nx: 0, nz: side, s: glass ? 5.2 : 2.5, k: glass ? 'crack' : 'hole' });
+  v._dmg.push({ lx, ly, lz, nx, nz, s: glass ? 5.2 : 2.5, k: glass ? 'crack' : 'hole' });
   if (v._dmg.length > CAR_DMG_CAP) v._dmg.shift();
   const m = vehMesh.get(v.id); if (m) rebuildCarDecalMesh(v, m);
 };
