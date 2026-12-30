@@ -420,6 +420,26 @@ G.buildColliders = function () {
     for (const q of points84) add(q.x, q.y, q.r);
   }
 
+  if (W.ELEV) { // I-10 bent columns were visual-only (baked static geometry in render3d.js with no
+    // matching collider), so cars could drive straight through them. Mirror render3d.js's exact bent
+    // placement math here so the collider lines up with what's actually drawn.
+    const E = W.ELEV, ex0 = E.x0 * T, ex1 = (E.x1 + 1) * T, ez0 = E.y0 * T, ez1 = (E.y1 + 1) * T, zc = (ez0 + ez1) / 2;
+    const mid = W.WPX / 2, pad = 96 * T;
+    const first = ex0 + 48, row = zc / T, bld = W.TT ? W.TT.BLD : 3;
+    const i10Clear = x => { if (x < 0 || x >= W.WPX) return true; const u = Math.floor(x / T); for (let v = row - 1; v <= row; v++) if (W.isRoad(u, v) || W.tileAt(u, v) === bld) return false; return true; };
+    for (let x = first - Math.floor((first + pad) / 160) * 160; x < W.WPX + pad; x += 160) {
+      if (x >= ex0 && x < ex1) continue;
+      const bx = [x, x - T, x + T].find(i10Clear);
+      if (bx === undefined) continue;
+      add(bx, zc, 5);
+    }
+    for (let x = ex0 + 48; x < ex1; x += 160) {
+      const tx = Math.floor(x / T);
+      if (W.isRoad(tx, E.y0) || W.isRoad(tx - 1, E.y0) || W.isRoad(tx + 1, E.y0)) continue;
+      add(x, ez0 + 22, 4); add(x, ez1 - 22, 4);
+    }
+  }
+
   if (!W.BRIDGE84) return;
   for (const p of W.BRIDGE84.bars) {
     if (!p.solid) continue;
