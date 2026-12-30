@@ -2,7 +2,7 @@
    An original story. All characters and businesses are fictional. */
 (function () {
 'use strict';
-const G = window.G, S = G.S, W = G.W, T = W.T, P = G.player;
+const G = window.G, S = G.S, W = G.W, T = W.T, P = G.player, K = T / 32;   // K: map scale against the 32-unit tile these scripts were laid out on
 const say = (...L) => ({ t: 'say', L });
 const card = (over, title, under, poster) => ({ t: 'card', over, title, under, poster });
 const node = (i, j) => ({ x: (W.VX[i] + 1) * T, y: (W.HY[j] + 1) * T });
@@ -82,19 +82,19 @@ say(['DIZZY',"East gate, you fight two watchmen and run from the cops. West corn
 
   for(let j=-17;j<=0;j++){
    for(let i=1;i<=16;i++){
-    const tx=Math.floor(w.x/32)+dir*i;
-    const ty=Math.floor(w.y/32)+j;
-    const x=tx*32+16,y=ty*32+16;
+    const tx=Math.floor(w.x/T)+dir*i;
+    const ty=Math.floor(w.y/T)+j;
+    const x=tx*T+T/2,y=ty*T+T/2;
 
     if(!W.isRoad(tx,ty)||W.solidPx(x,y)||
-     Math.hypot(x-w.x,y-w.y)<315||
-     Math.hypot(x-c.x,y-c.y)<125||
+     Math.hypot(x-w.x,y-w.y)<315*K||
+     Math.hypot(x-c.x,y-c.y)<125*K||
      (sites.length&&
-      Math.hypot(x-sites[0].x,y-sites[0].y)<260)){
+      Math.hypot(x-sites[0].x,y-sites[0].y)<260*K)){
      continue;
     }
 
-    const score=(x-w.x-dir*180)**2+(y-w.y+270)**2;
+    const score=(x-w.x-dir*180*K)**2+(y-w.y+270*K)**2;
     if(score<best){
      best=score;
      site={x,y};
@@ -142,10 +142,10 @@ say(['DIZZY', "Clerk's got a delivery slip made out to a car wash. Hundred dolla
 items: [{ at: 'wharf', label: 'DELIVERY SLIP' }] },
 { t: 'lose', txt: 'Make sure the police are off your back before starting the delivery.' },
 { t: 'enter', v: 'truck', txt: 'Take the cigarette truck. The watchmen have your paperwork.' },
-{ t: 'go', at: 'carwash@', veh: 'truck', keep: ['truck'], clean: true, time: 120, r: 75,
+{ t: 'go', at: 'carwash@', veh: 'truck', keep: ['truck'], clean: true, time: Math.round(120 * K), r: 75,
 txt: 'Drive past the car wash to establish the cover story. Keep your heat at zero.' },
 { t: 'do', f: () => { G.toast('Delivery logged. Take the load to Press End.', 3); } },
-{ t: 'go', at: 'fence@', veh: 'truck', keep: ['truck'], clean: true, time: 120, stop: true, r: 46,
+{ t: 'go', at: 'fence@', veh: 'truck', keep: ['truck'], clean: true, time: Math.round(120 * K), stop: true, r: 46,
 txt: 'Reach Press End Cold Storage before the clerk changes shifts. No police heat.' },
 { t: 'do', f: () => { G.giveMoney(100); G.toast('Clean delivery  +$100', 4); } },
 say(['DIZZY', "According to the paperwork, that truck's still getting washed."],
@@ -204,15 +204,15 @@ say(['DIZZY',"Lester's got four boys at that door. Or head west with me. The Hal
 
  for(let j=-9;j<=9;j++){
   for(let i=7;i<=18;i++){
-   const tx=Math.floor(a.cx/32)-i;
-   const ty=Math.floor(a.cy/32)+j;
-   const x=tx*32+16,y=ty*32+16;
+   const tx=Math.floor(a.cx/T)-i;
+   const ty=Math.floor(a.cy/T)+j;
+   const x=tx*T+T/2,y=ty*T+T/2;
 
    if(W.solidPx(x,y)||
-    Math.hypot(x-m.door.x,y-m.door.y)<260)continue;
+    Math.hypot(x-m.door.x,y-m.door.y)<260*K)continue;
 
-   const score=(x-a.cx+320)**2+(y-a.cy)**2+
-    (W.isRoad(tx,ty)?0:200000);
+   const score=(x-a.cx+320*K)**2+(y-a.cy)**2+
+    (W.isRoad(tx,ty)?0:200000*K*K);
 
    if(score<best){
     best=score;
@@ -244,7 +244,7 @@ yes: [
 say(['REMY', "Get back in the car."],
 ['DIZZY', "We just got out of the car."],
 ['REMY', "We're going to read something."]),
-{ t: 'go', at: 'bar@', r: 70, withP: 'dizzy', time: 90,
+{ t: 'go', at: 'bar@', r: 70, withP: 'dizzy', time: Math.round(90 * K),
 txt: 'Get Dizzy to the Half Shell Bar before the bartender locks up.' },
 { t: 'collect', txt: "Go inside and find Lester's signed marker.",
 items: [{ at: 'bar', label: 'SIGNED MARKER' }] },
@@ -303,7 +303,7 @@ say(['SIL', 'Lester paid in full. He also wants to know who my new collector is.
     { t: 'go', at: W.NODE.lake, veh: 'caddy', keep: ['caddy'], r: 110, txt: 'Drive the Cadillac toward the lake. The West Jetty is north-east. Follow the pink marker.' },
     { t: 'do', f: (m, A) => { const s = G.randomRoadNear(8, 12, false) || { x: G.player.x - 300, y: G.player.y, dir: 0 }; const v = A.V('tail', 'sedan', { x: s.x, y: s.y }, { color: '#6b6f78', tag: 'THE TAIL', ai: 'chase', a: s.dir * Math.PI / 2 }); v.driver = true; G.toast('A gray sedan has been behind you since the parish line.'); } },
     { t: 'shake', v: 'tail', dist: 600, hold: 3.5, keep: ['caddy'], txt: 'Shake the gray sedan. Outrun it and stay ahead for a few seconds.' },
-    { t: 'go', at: 'marina@', veh: 'caddy', keep: ['caddy'], stop: true, r: 60, time: 150, txt: 'Deliver the suitcase to the boat at the West Jetty Marina.' },
+    { t: 'go', at: 'marina@', veh: 'caddy', keep: ['caddy'], stop: true, r: 60, time: Math.round(150 * K), txt: 'Deliver the suitcase to the boat at the West Jetty Marina.' },
     say(['VO', 'A man in a fishing hat took the case and never looked up. That was the whole trick of it. Nobody ever looked up.'])
   ] },
 { id: 'm5', poster: 'heat', title: 'Dizzy Spell', blurb: 'Jamey goes shopping on Crown Street.', start: 'pelican', glyph: 'P', reward: 1200, time: 16,
@@ -339,11 +339,11 @@ say(['PROF',"Go straight to the car and you're on your own. Signal me from the c
  // Look southeast toward the jewellery pickup.
  for(let i=0;i<=13;i++){
   for(let j=0;j<=13;j++){
-   const tx=Math.floor(a.x/32)+i;
-   const ty=Math.floor(a.y/32)+j;
-   const x=tx*32+16,y=ty*32+16;
+   const tx=Math.floor(a.x/T)+i;
+   const ty=Math.floor(a.y/T)+j;
+   const x=tx*T+T/2,y=ty*T+T/2;
 
-   if(Math.hypot(x-m.carSide.x,y-m.carSide.y)<260||
+   if(Math.hypot(x-m.carSide.x,y-m.carSide.y)<260*K||
     W.solidPx(x,y))continue;
 
    // Prefer an approach that avoids walking through CAR.
@@ -357,9 +357,9 @@ say(['PROF',"Go straight to the car and you're on your own. Signal me from the c
     P.y+h*dy-m.carSide.y
    )<45;
 
-   const score=(x-a.x-224)**2+(y-a.y-192)**2+
-    (W.isRoad(tx,ty)?0:150000)+
-    (crosses?300000:0);
+   const score=(x-a.x-224*K)**2+(y-a.y-192*K)**2+
+    (W.isRoad(tx,ty)?0:150000*K*K)+
+    (crosses?300000*K*K:0);
 
    if(score<best){
     best=score;
@@ -391,7 +391,7 @@ yes: [
 say(['PROF', "There will be a gentleman at the ferry wearing Jamey's coat. He will board with a pillowcase."],
 ['REMY', "What's in it?"],
 ['PROF', "A pillow. You have seventy seconds to collect Jamey."]),
-{ t: 'go', at: 'jewel@', r: 80, veh: 'ride', keep: ['ride'], time: 70,
+{ t: 'go', at: 'jewel@', r: 80, veh: 'ride', keep: ['ride'], time: Math.round(70 * K),
 txt: 'Reach Delacroix Jewelers in the getaway car before the diversion starts.' }
 ],
 no: [
@@ -402,7 +402,7 @@ say(['DIZZY', 'Dalton! Tell me you left it running. It was just sitting there in
 { t: 'do', f: (m) => { m.p.dizzy.st = 'follow'; G.setHeat(2.4); S.maxCops = 3; } },
 { t: 'branch', f: () => S.flags.m5escape === 'ferry',
 yes: [
-{ t: 'go', at: 'ferryE', r: 85, veh: 'ride', withP: 'dizzy', keep: ['ride'], stop: true, time: 75,
+{ t: 'go', at: 'ferryE', r: 85, veh: 'ride', withP: 'dizzy', keep: ['ride'], stop: true, time: Math.round(75 * K),
 txt: 'Get Dizzy to the Crown Street ferry. Stop at the landing before the whistle.' },
 say(['DIZZY', "Dalton. That fella getting on the ferry's got my coat."],
 ['REMY', "Wave."],
@@ -432,7 +432,7 @@ River84.mission(G, say),
         ['CELESTE', "I told him in June the arithmetic would come for him. When this is over I'm taking him to Biloxi, whether he likes the Gulf or not. Take my car. Go."],
         ['VO', 'It was eleven minutes to sunup.']),
     { t: 'do', f: (m, A) => { A.V('cel', 'coupe', 'pelican@', { tag: "CELESTE'S COUPE", color: '#a84a3a' }); A.V('bomb', 'caddy', 'prof@', { tag: '', color: '#e9e4d6' }); m.v.bomb.locked = "Don't."; A.P('prof', 'civ', 'prof', { look: A.look('PROF'), st: 'idle', invuln: true, label: 'THE PROFESSOR' }); } },
-    { t: 'go', at: 'prof', r: 70, time: 80, txt: "Race Celeste's coupe to the Professor's house on the lakefront. Beat the clock." },
+    { t: 'go', at: 'prof', r: 70, time: Math.round(80 * K), txt: "Race Celeste's coupe to the Professor's house on the lakefront. Beat the clock." },
     say(['PROF', "Dalton? It is six in the morning. I was only going for the paper."], ['REMY', 'Walk away from the car, Professor. Right now. Slow.']),
     { t: 'do', f: (m) => { const p = m.p.prof, v = m.v.bomb; p.x = G.player.x + 20; p.y = G.player.y + 10; G.pushOut(p, 6); if (Math.hypot(G.player.x - v.x, G.player.y - v.y) < 120) { G.player.inv = 5; } v.hp = 0; v.fireT = 1.6; } },
     { t: 'wait', s: 3.6, txt: 'Back away from the Cadillac. Now.' },
@@ -465,10 +465,10 @@ say(['TIBOY',"River road past the ferry, we got all day. Four hard hits and I'm 
  // Calculate all three forks once, before the first choice.
  // Cache road tests across the six route searches.
  const cols=1+Math.floor(
-  Math.max(W.LOC.fence.x,W.LOC.fence.cx)/32
+  Math.max(W.LOC.fence.x,W.LOC.fence.cx)/T
  );
  const rows=1+Math.floor(
-  Math.max(W.LOC.camp.y,W.LOC.camp.cy)/32
+  Math.max(W.LOC.camp.y,W.LOC.camp.cy)/T
  );
  const size=cols*rows;
  const roads=new Uint8Array(size);
@@ -476,15 +476,15 @@ say(['TIBOY',"River road past the ferry, we got all day. Four hard hits and I'm 
  const queue=new Int32Array(size);
 
  const pt=i=>({
-  x:(i%cols)*32+16,
-  y:Math.floor(i/cols)*32+16
+  x:(i%cols)*T+T/2,
+  y:Math.floor(i/cols)*T+T/2
  });
 
  function road(i){
   if(!roads[i]){
    const x=i%cols,y=Math.floor(i/cols);
    roads[i]=W.isRoad(x,y)&&
-    !W.solidPx(x*32+16,y*32+16)?1:2;
+    !W.solidPx(x*T+T/2,y*T+T/2)?1:2;
   }
   return roads[i]===1;
  }
@@ -492,14 +492,14 @@ say(['TIBOY',"River road past the ferry, we got all day. Four hard hits and I'm 
  function path(from,to,dirs){
   const a=W.LOC[from],z=W.LOC[to];
   let root=-1,best=Infinity;
-  const ax=Math.floor(a.cx/32);
-  const ay=Math.floor(a.cy/32);
+  const ax=Math.floor(a.cx/T);
+  const ay=Math.floor(a.cy/T);
 
   // Find the closest usable tile to the starting kerb.
   for(let y=Math.max(0,ay-5);y<=Math.min(rows-1,ay+5);y++){
    for(let x=Math.max(0,ax-5);x<=Math.min(cols-1,ax+5);x++){
     const i=y*cols+x;
-    const d=(x*32+16-a.cx)**2+(y*32+16-a.cy)**2;
+    const d=(x*T+T/2-a.cx)**2+(y*T+T/2-a.cy)**2;
     if(d<best&&road(i)){
      best=d;
      root=i;
@@ -519,13 +519,13 @@ say(['TIBOY',"River road past the ferry, we got all day. Four hard hits and I'm 
   while(head<tail){
    const i=queue[head++];
    const x=i%cols,y=Math.floor(i/cols);
-   const d=(x*32+16-z.cx)**2+(y*32+16-z.cy)**2;
+   const d=(x*T+T/2-z.cx)**2+(y*T+T/2-z.cy)**2;
 
    if(d<best){
     best=d;
     end=i;
    }
-   if(d<=24*24)break;
+   if(d<=24*24*K*K)break;
 
    for(const dir of dirs){
     const j=i+dir;
@@ -556,12 +556,12 @@ say(['TIBOY',"River road past the ferry, we got all day. Four hard hits and I'm 
 
   const far=q=>Math.hypot(
    q.x-start.cx,q.y-start.cy
-  )>=224;
+  )>=224*K;
 
   // An approach must not trigger the opposite choice first.
   const clear=(q,line,n)=>{
    for(let k=0;k<=n;k++){
-    if(Math.hypot(q.x-line[k].x,q.y-line[k].y)<96){
+    if(Math.hypot(q.x-line[k].x,q.y-line[k].y)<96*K){
      return false;
     }
    }
@@ -575,7 +575,7 @@ say(['TIBOY',"River road past the ferry, we got all day. Four hard hits and I'm 
    const u=a[i],v=b[i];
 
    if(far(u)&&far(v)&&
-    Math.hypot(u.x-v.x,u.y-v.y)>=260&&
+    Math.hypot(u.x-v.x,u.y-v.y)>=260*K&&
     clear(u,b,i)&&clear(v,a,i)){
     if(i<28)return [u,v];
     later=[u,v];
@@ -590,8 +590,8 @@ say(['TIBOY',"River road past the ferry, we got all day. Four hard hits and I'm 
     const q=line[i];
     const dx=dir===1?1:dir===-1?-1:0;
     const dy=dir===cols?1:dir===-cols?-1:0;
-    const x=Math.floor(q.x/32);
-    const y=Math.floor(q.y/32);
+    const x=Math.floor(q.x/T);
+    const y=Math.floor(q.y/T);
 
     for(let n=1;n<=12;n++){
      const xx=x+n*dx,yy=y+n*dy;
@@ -601,7 +601,7 @@ say(['TIBOY',"River road past the ferry, we got all day. Four hard hits and I'm 
      const j=i+n,v=pt(yy*cols+xx);
 
      if(j<line.length&&far(v)&&far(line[j])&&
-      Math.hypot(v.x-line[j].x,v.y-line[j].y)>=260&&
+      Math.hypot(v.x-line[j].x,v.y-line[j].y)>=260*K&&
       clear(v,line,j)&&clear(line[j],line,i)){
       return [line[j],v];
      }
@@ -650,7 +650,7 @@ say(['TIBOY',"River road past the ferry, we got all day. Four hard hits and I'm 
  ]},
 { t: 'branch', f: () => S.flags.m7road === 'smooth',
 yes: [
-{ t: 'go', at: 'gym@', r: 85, withP: 'tiboy', sick: 7, time: 150,
+{ t: 'go', at: 'gym@', r: 85, withP: 'tiboy', sick: 7, time: Math.round(150 * K),
 txt: 'Take the paved route back past the gym before weigh-in. Keep Ti-Boy settled.' },
 say(['TIBOY', "That's a nice road."],
 ['REMY', "You had your eyes shut."],
@@ -705,7 +705,7 @@ say(['TIBOY', "You mind if I roll this window down?"],
 ] },
 { t: 'branch', f: () => S.flags.m7road === 'smooth',
 yes: [
-{ t: 'go', at: 'icehouse@', r: 70, withP: 'tiboy', sick: 7, stop: true, time: 90,
+{ t: 'go', at: 'icehouse@', r: 70, withP: 'tiboy', sick: 7, stop: true, time: Math.round(90 * K),
 txt: 'Get Ti-Boy to the Lock Street Icehouse before the opening bell. Stop inside the marker.' }
 ],
 no: [
@@ -761,7 +761,7 @@ say(['TIBOY', "That bridge, cher. Twenty years on a boat and never sick once. Pu
         ['VO', 'He was right about the score. Richard found me that same afternoon.'],
         ['COLE', 'You are the driver. The one who got the bookkeeper out of his driveway, and the one who caught my bakery van. I do not hold grudges. I hire them.'],
         ['COLE', "Castelar Savings holds the Carnival cash from every hotel on Crown Street, and Tuesday it's locked for the holiday. Full vault, one guard. Follow the armored truck today and learn its route. Don't let them make you."]),
-    { t: 'do', f: (m, A) => { A.V('ride', 'sedan', 'clotilde@', { tag: 'YOUR RIDE', color: '#565b66' }); const n = W.NODE.dome; const R = G.gridRoute(W.ROUTES.armored, { speed: 108, polite: true }); A.V('arm', 'armored', { x: n.x - 16, y: n.y + 16 }, { tag: 'ARMORED TRUCK', route: R, a: 0 }); } },
+    { t: 'do', f: (m, A) => { A.V('ride', 'sedan', 'clotilde@', { tag: 'YOUR RIDE', color: '#565b66' }); const n = W.NODE.dome; const R = G.gridRoute(W.ROUTES.armored, { speed: 108, polite: true }); A.V('arm', 'armored', { x: n.x - T / 2, y: n.y + T / 2 }, { tag: 'ARMORED TRUCK', route: R, a: 0 }); } },
     { t: 'go', at: W.NODE.dome, r: 150, txt: 'Take the car outside. The armored truck is parked behind the Pelican Dome. Drive there.' },
     { t: 'do', f: (m) => { m.v.arm.ai = 'route'; m.v.arm.driver = true; } },
     { t: 'tail', v: 'arm', near: 92, far: 470, txt: 'Follow the armored truck to the bank. Not too close, not too far.' },
@@ -809,7 +809,7 @@ say(['TIBOY', "That bridge, cher. Twenty years on a boat and never sick once. Pu
         ['DEACON', 'You were looking at the latches. My grandmother used to say: what you carry for another man weighs double once you know what it is.'],
         ['DEACON', 'Now look at my back seat. That boy bled like he was paid by the pint. We cannot drive through Carnival traffic like this. Suds-N-Shine, Shell Ridge. And Dalton, not one policeman.']),
     { t: 'do', f: () => { G.setHeat(0); } },
-    { t: 'go', at: 'carwash@', r: 60, veh: 'eldo', keep: ['eldo'], clean: true, stop: true, time: 170, txt: 'Drive the Eldorado to Suds-N-Shine in Shell Ridge before time runs out. Any police heat fails it.' },
+    { t: 'go', at: 'carwash@', r: 60, veh: 'eldo', keep: ['eldo'], clean: true, stop: true, time: Math.round(170 * K), txt: 'Drive the Eldorado to Suds-N-Shine in Shell Ridge before time runs out. Any police heat fails it.' },
     say(['EARL', "Mr. Batiste. I don't see nothing, I don't smell nothing, and it's forty dollars."],
         ['DEACON', "Take the case to Mr. Sil tonight. Me, I'm going to hear some music. Thirty years I marched the night before Mardi Gras and never once got to stand still and listen."],
         ['VO', 'I meant to take it straight to Mr. Sil. Then Dizzy called about Ti-Boy.'])

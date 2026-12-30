@@ -2665,7 +2665,7 @@ return result;
     const d = Math.hypot(dx, dy);
     const q = G.project(tg.x, tg.y, 30);
     const near = !!(q && q.vis && d < 900);
-    const yd = Math.round(d / W.T * 3);
+    const yd = Math.round(d / 32 * 3);   // yards per world unit, independent of the tile size
 
     if (nav.yd !== yd) {
       nav.yd = yd;

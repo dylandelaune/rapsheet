@@ -8,7 +8,7 @@
 (function () {
 'use strict';
 const G = window.G = window.G || {};
-const T = 32, MW = 416, MH = 190;
+const T = 48, MW = 416, MH = 190;   // tile size in world units. Was 32: raised 1.5x so every lot, house and block is wider and deeper beside the same-size people, cars and storeys.
 const SHIFT = MW - 368;
 const WEST_MEDIANS = SHIFT === 48 ? [['V', 22, 25, 22, 77, 'grove']] : [];
 // West bank, west to east: Bayou Lanterne (swamp) x0..LL_X0-1 | Last Light x LL_X0..LL_X1 | Chicory Bend | Couronne Point.
@@ -695,12 +695,12 @@ function planFair84(pads, clear) {
   }
 
   function planMonorail84(fairTiles, keep) {
-    if (T !== 32) return null;
+    const k = T / 32, q = v => v * k;   // the plan below was drawn at 32 units per tile; plan distances scale with the tile, the beam height does not
 
     const shiftPx = SHIFT * T;
-    const x0 = 4352 + shiftPx, x1 = 4780 + shiftPx, z0 = 4244, z1 = 4396;
-    const plazaX = 4592 + shiftPx, riverfrontX = 4624 + shiftPx;
-    const radius = 32, height = 64, margin = 12;
+    const x0 = q(4352) + shiftPx, x1 = q(4780) + shiftPx, z0 = q(4244), z1 = q(4396);
+    const plazaX = q(4592) + shiftPx, riverfrontX = q(4624) + shiftPx;
+    const radius = q(32), height = 64, margin = q(12);
     const west = x0 + radius, east = x1 - radius;
     const north = z0 + radius, south = z1 - radius;
     const run = east - west, side = south - north;
@@ -711,9 +711,10 @@ function planFair84(pads, clear) {
       [4372, 4244], [4528, 4244], [4656, 4244],
       [4780, 4276], [4760, 4396], [4688, 4396],
       [4560, 4396], [4480, 4396], [4372, 4396]
-    ].map(([x, z]) => ({ x: x + shiftPx, z }));
+    ].map(([x, z]) => ({ x: q(x) + shiftPx, z: q(z) }));
 
-    const half = 80, depth = 25;
+    const half = 80, depth = 25;   // the station is a fixed-size model (render3d buildMonorail84), like the cars it stands beside
+    for (const [i, sx, dx] of [[1, plazaX, -64], [2, plazaX, 64], [6, riverfrontX, -64], [5, riverfrontX, 64]]) piers[i].x = sx + dx;   // station support piers stay under the platform
     const stations = [
       { name: 'Centennial Plaza', x: plazaX, z: z0, dir: 1,
         s: plazaX - west, supports: [1, 2] },
@@ -1486,13 +1487,15 @@ if (SHIFT === 48) {
   if (MAPLABELS[0][0] === 184) for (const p of MAPLABELS) p[0] += SHIFT;
   MAPLABELS.push([24, 51, DN[28]], [(LL_X0 + LL_X1 + 1) / 2, 169, DN[29]], [138, 186, 'Tin Shed Crossing', '#cfe0c8'], [124, 168, 'Sugar Kettle', '#cfe0c8']);
 }
-const CS = 384, CSC = 2;               // world px per chunk, render scale
+const CS = 12 * T, CSC = 2;            // world units per chunk (12 tiles), render scale
+const TILE_ART = 32;                   // drawTile paints each tile in a 32-unit box; callers scale the canvas by T / TILE_ART
 const chunkCache = new Map(); let chunkTick = 0;
 const GROUND = { 0:'#1d5a6e', 1:'#3b3d44', 2:'#a8a69c', 3:'#55504a', 4:'#5f8f4e', 5:'#b9ad96', 6:'#7f9a66', 7:'#4b4f58', 8:'#8f7655', 9:'#4c6b45', 10:'#8b7350', 11:'#5f8f4e', 12:'#4a4c52', 13:'#6f9a55', 14:'#d9c9a0', 15:'#3f7f8a' };
 function h2(x, y) { let n = x * 374761393 + y * 668265263; n = (n ^ (n >> 13)) * 1274126177; return ((n ^ (n >> 16)) >>> 0) / 4294967296; }
 function shade(hex, k) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; if (k > 0) { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; } else { r *= 1 + k; g *= 1 + k; b *= 1 + k; } return 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')'; }
 
 function drawTile(c, tx, ty, flat) {
+  const T = TILE_ART;
   let t = tileAt(tx, ty); if (flat && t === TT.TOMB) t = (inb(tx, ty) && zone[idx(tx, ty)] === DZ.square) ? TT.PLAZA : TT.GRASS; if (flat && t === TT.BLD) t = TT.PLAZA;
   const  X = tx * T, Y = ty * T, n = h2(tx, ty), z = inb(tx, ty) ? zone[idx(tx, ty)] : 0;
   let col = GROUND[t] || '#444';
@@ -1638,9 +1641,10 @@ function drawDecor(c, d) {
 }
 function renderChunk(cx, cy) {
   const cv = document.createElement('canvas'); cv.width = cv.height = CS * CSC; const c = cv.getContext('2d');
-  c.scale(CSC, CSC); c.translate(-cx * CS, -cy * CS);
-  const tx0 = Math.floor(cx * CS / T), ty0 = Math.floor(cy * CS / T), tx1 = Math.floor(((cx + 1) * CS - 1) / T), ty1 = Math.floor(((cy + 1) * CS - 1) / T);
+  const q = T / TILE_ART; const tx0 = Math.floor(cx * CS / T), ty0 = Math.floor(cy * CS / T), tx1 = Math.floor(((cx + 1) * CS - 1) / T), ty1 = Math.floor(((cy + 1) * CS - 1) / T);
+  c.save(); c.scale(CSC * q, CSC * q); c.translate(-cx * CS / q, -cy * CS / q);
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) drawTile(c, tx, ty);
+  c.restore(); c.scale(CSC, CSC); c.translate(-cx * CS, -cy * CS);
   // river bank shading
   const seen = new Set(), list = [];
   for (let by = (ty0 - 8) >> 3; by <= (ty1 + 2) >> 3; by++) for (let bx = (tx0 - 8) >> 3; bx <= (tx1 + 2) >> 3; bx++) { const a = bIndex.get(by * 64 + bx); if (a) for (const n of a) if (!seen.has(n)) { seen.add(n); list.push(buildings[n]); } }
@@ -1652,10 +1656,11 @@ function renderChunk(cx, cy) {
   return cv;
 }
 function renderGround(cx, cy, px) { // ground only (no roofs): texture for the 3D view
-  const cv = document.createElement('canvas'); cv.width = cv.height = px; const c = cv.getContext('2d'), k = px / CS;
-  c.scale(k, k); c.translate(-cx * CS, -cy * CS);
+  const cv = document.createElement('canvas'); cv.width = cv.height = px; const c = cv.getContext('2d'), k = px / CS, q = T / TILE_ART;
   const tx0 = Math.floor(cx * CS / T), ty0 = Math.floor(cy * CS / T), tx1 = Math.floor(((cx + 1) * CS - 1) / T), ty1 = Math.floor(((cy + 1) * CS - 1) / T);
+  c.save(); c.scale(k * q, k * q); c.translate(-cx * CS / q, -cy * CS / q);
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) drawTile(c, tx, ty, true);
+  c.restore(); c.scale(k, k); c.translate(-cx * CS, -cy * CS);
   const x0 = cx * CS - 80, y0 = cy * CS - 80, x1 = (cx + 1) * CS + 80, y1 = (cy + 1) * CS + 80;
   for (const d of decor) if ((d.k === 'pool' || d.k === 'ring' || d.k === 'coaster') && d.x > x0 && d.x < x1 && d.y > y0 && d.y < y1) drawDecor(c, d);
   return cv;

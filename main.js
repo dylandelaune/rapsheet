@@ -7,6 +7,7 @@ const SAVE_KEY = 'lagniappe84.v1';
 G.PLOOK = { skin: '#bb8459', shirt: '#f2efe6', jacket: '#3a2a22', hair: '#362219', pomp: true, pants: '#303137', shoes: '#2b201b' };
 G.state = 'title';
 const M = G.M = { cur: null, armed: true, svcArmed: {} };
+const KERB_REACH = G.KERB_REACH = (T - 32) / 2;   // door markers sit half a sidewalk tile from the kerb; that half tile grew with T, so a car parked at the kerb gets the difference back
 let clock = 0;
 
 /* ---------------- helpers ---------------- */
@@ -64,7 +65,7 @@ function tickMission(dt) {
       if (s.withP) { const p = m.p[s.withP]; if (!(p.inCar || Math.hypot(p.x - P.x, p.y - P.y) < 110)) { ok = false; tgt = p; txt = 'Go back for ' + (p.label || 'him') + '.'; } }
       R.target = tgt; R.objective = txt; if (tgt === tp) M.stepMarkers.push({ x: tp.x, y: tp.y, r: Math.min(s.r || 34, 40), col: 'rgba(255,90,170,1)' });
       if (s.sick) { R.meter = { v: m.sick / s.sick, label: "TI-BOY'S STOMACH", col: '#8fc48a' }; if (m.sick >= s.sick) return fail('Ti-Boy got sick all over the truck. The fight is off.'); }
-      if (ok && Math.hypot(P.x - tp.x, P.y - tp.y) < (s.r || 34) && (!s.stop || spd < 55)) next(); break; }
+      if (ok && Math.hypot(P.x - tp.x, P.y - tp.y) < (s.r || 34) + (P.car && !tp.curb ? KERB_REACH : 0) && (!s.stop || spd < 55)) next(); break; }
     case 'pick': {
       const ready=!s.veh||(m.v[s.veh]&&P.car===m.v[s.veh]);
       const follower=s.withP&&m.p[s.withP];
@@ -228,8 +229,9 @@ function tickStart() {
   if (M.cur || S.mi >= G.MISSIONS.length || G.downing) return; const def = G.MISSIONS[S.mi], L = W.LOC[def.start], d = Math.hypot(P.x - L.x, P.y - L.y);
   if (!R.objective) { R.target = d > 200 ? L : null; }
   if (d > 70) M.armed = true; const spd = P.car ? Math.hypot(P.car.vx, P.car.vy) : 0;
-  if (M.armed && d < 28 && spd < 60 && G.heatLevel() < 2) { M.armed = false; if (P.car) G.enterExit(); startMission(def); }
-  else if (M.armed && d < 28 && G.heatLevel() >= 2) G.toast('Nobody will talk business while you are this hot.');
+  const ring = 28 + (P.car ? KERB_REACH : 0);   // a car at the kerb still reaches the door ring
+  if (M.armed && d < ring && spd < 60 && G.heatLevel() < 2) { M.armed = false; if (P.car) G.enterExit(); startMission(def); }
+  else if (M.armed && d < ring && G.heatLevel() >= 2) G.toast('Nobody will talk business while you are this hot.');
 }
 /* the world answers back: radio news, Dalton thinking out loud, the answering machine, the dog */
 let voT = 0, gumT = 60;
@@ -252,7 +254,7 @@ function tickFare(dt) {
   if (!fare) { if (cab && !M.cur && fareHint <= 0) { fareHint = 40; G.toast('Cab work: hit the horn to pick up a fare.', 4); } if (fareHint > 0) fareHint -= dt; return; }
   if (M.cur) return fareEnd(); fare.t += dt; if (!cab) { fare.out = (fare.out || 0) + dt; if (fare.out > 5) return fareEnd('The fare found another cab.'); } else fare.out = 0;
   if (G.heatLevel() >= 2) return fareEnd('Your fare bailed out. Too much police.'); const spd = P.car ? Math.hypot(P.car.vx, P.car.vy) : 0;
-  if (fare.st === 'pick') { R.objective = 'Pick up the fare.'; R.target = fare; M.fareMarkers = [{ x: fare.x, y: fare.y, r: 30, col: 'rgba(255,217,90,1)' }]; if (cab && Math.hypot(P.x - fare.x, P.y - fare.y) < 52 && spd < 45) { const ids = Object.keys(DEST).filter(k => W.LOC[k] && Math.hypot(W.LOC[k].cx - P.x, W.LOC[k].cy - P.y) > 20 * T && Math.hypot(W.LOC[k].cx - P.x, W.LOC[k].cy - P.y) < 75 * T); const id = ids.length ? U.pick(ids) : 'cab', L = W.LOC[id], d = Math.hypot(L.cx - P.x, L.cy - P.y); fare.st = 'drop'; fare.dest = { x: L.cx, y: L.cy }; fare.name = DEST[id]; fare.pay = Math.round(4 + d / T * .35); fare.left = fare.total = 22 + d / 120; fare.ped.inCar = true; fare.ped.st = 'follow'; fare.ped.label = null; U.sfx('door'); G.toast('"' + fare.text.hail + '"  To ' + fare.name + '.', 5); } }
+  if (fare.st === 'pick') { R.objective = 'Pick up the fare.'; R.target = fare; M.fareMarkers = [{ x: fare.x, y: fare.y, r: 30, col: 'rgba(255,217,90,1)' }]; if (cab && Math.hypot(P.x - fare.x, P.y - fare.y) < 52 && spd < 45) { const ids = Object.keys(DEST).filter(k => W.LOC[k] && Math.hypot(W.LOC[k].cx - P.x, W.LOC[k].cy - P.y) > 20 * T && Math.hypot(W.LOC[k].cx - P.x, W.LOC[k].cy - P.y) < 75 * T); const id = ids.length ? U.pick(ids) : 'cab', L = W.LOC[id], d = Math.hypot(L.cx - P.x, L.cy - P.y); fare.st = 'drop'; fare.dest = { x: L.cx, y: L.cy }; fare.name = DEST[id]; fare.pay = Math.round(4 + d / 32 * .35); fare.left = fare.total = 22 * T / 32 + d / 120; fare.ped.inCar = true; fare.ped.st = 'follow'; fare.ped.label = null; U.sfx('door'); G.toast('"' + fare.text.hail + '"  To ' + fare.name + '.', 5); } }
   else { fare.left -= dt; R.objective = 'Drive the fare to ' + fare.name + '.'; R.target = fare.dest; R.timer = fare.left; M.fareMarkers = [{ x: fare.dest.x, y: fare.dest.y, r: 32, col: 'rgba(255,90,170,1)' }]; if (!fare.chatted && fare.left < fare.total * .6) { fare.chatted = true; G.toast('"' + fare.text.chat + '"', 6); }
     if (fare.left <= 0) return fareEnd('"I could have walked it faster." No fare.');
     if (cab && Math.hypot(P.x - fare.dest.x, P.y - fare.dest.y) < 56 && spd < 45) { const tip = Math.round(fare.pay * U.clamp(fare.left / fare.total, 0, .35)); G.giveMoney(fare.pay + tip); S.stats.fares = (S.stats.fares || 0) + 1; const line = fare.text.tip; fareEnd('"' + line + '"  Fare $' + fare.pay + (tip ? ' + $' + tip + ' tip' : '') + '. Horn for another.'); G.save(); } }

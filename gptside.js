@@ -48,7 +48,8 @@ return {t: 'choice',key: key,title: title,text: text,opts: opts};
 }
 function secondsBetween(from,to,speed){return Math.ceil(roadLen(from,to)/(16*speed));}
 function deadline(from, to, grace) {
-return Math.max(25, secondsBetween(from,to,7)+grace+15);
+var k = W.T / 32; // the fixed allowances scale with the map, like the driving time does
+return Math.max(Math.round(25*k), secondsBetween(from,to,7)+Math.round((grace+15)*k));
 }
 function race(id, title, blurb, start, car, reward, route) {
 var previous = start;

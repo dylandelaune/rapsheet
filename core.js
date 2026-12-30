@@ -591,7 +591,7 @@ function routeAI(v, dt) {
   stepVehicle(v, dt, thr, steer, false);
 }
 /* route from grid intersections [[i,j],...] -> lane-correct waypoints */
-G.gridRoute = function (nodes, o) { const pts = []; for (let n = 0; n < nodes.length; n++) { const c = { x: (W.VX[nodes[n][0]] + 1) * T, y: (W.HY[nodes[n][1]] + 1) * T }; const nx = nodes[Math.min(nodes.length - 1, n + 1)], pv = nodes[Math.max(0, n - 1)]; const a = n < nodes.length - 1 ? [nx[0] - nodes[n][0], nx[1] - nodes[n][1]] : [nodes[n][0] - pv[0], nodes[n][1] - pv[1]]; const l = Math.hypot(a[0], a[1]) || 1; const dx = a[0] / l, dy = a[1] / l; pts.push({ x: c.x - dy * 16, y: c.y + dx * 16 }); } return Object.assign({ pts }, o || {}); };
+G.gridRoute = function (nodes, o) { const pts = []; for (let n = 0; n < nodes.length; n++) { const c = { x: (W.VX[nodes[n][0]] + 1) * T, y: (W.HY[nodes[n][1]] + 1) * T }; const nx = nodes[Math.min(nodes.length - 1, n + 1)], pv = nodes[Math.max(0, n - 1)]; const a = n < nodes.length - 1 ? [nx[0] - nodes[n][0], nx[1] - nodes[n][1]] : [nodes[n][0] - pv[0], nodes[n][1] - pv[1]]; const l = Math.hypot(a[0], a[1]) || 1; const dx = a[0] / l, dy = a[1] / l; pts.push({ x: c.x - dy * T / 2, y: c.y + dx * T / 2 }); } return Object.assign({ pts }, o || {}); };
 
 /* ---------------- pedestrians ---------------- */
 const SKIN = ['#f0c9a0','#e0ac80','#c68b5e','#9c6a43','#7a4f30','#5c3a22','#f2d3b4'];
@@ -1124,7 +1124,7 @@ G.addHeat = addHeat; G.setHeat = n => { S.heat = n; S.heatT = n ? 9 + n * 4 : 0;
 function copNear(x, y, rad) { for (const p of G.peds) if (p.kind === 'cop' && p.st !== 'dead' && Math.hypot(p.x - x, p.y - y) < rad) return true; for (const v of G.vehicles) if ((v.type === 'cop' || v.type === 'fed') && v.driver && Math.hypot(v.x - x, v.y - y) < rad) return true; return false; }
 G.copNear = copNear;
 function randomRoadNear(minT, maxT, needHidden, good) {
-  for (let n = 0; n < 30; n++) { const a = rand(0, TAU), d = rand(minT, maxT), tx = Math.floor(P.x / T + Math.cos(a) * d), ty = Math.floor(P.y / T + Math.sin(a) * d); const dirs = W.laneDir(tx, ty); if (!dirs.length) continue; if (W.tileAt(tx, ty) === TT.BRIDGE) continue; if (good && !W.goodEdge(tx, ty)) continue; const x = (tx + .5) * T, y = (ty + .5) * T; if (needHidden && G.onScreen(x, y, 60)) continue; let clear = true; for (const v of G.vehicles) if (Math.abs(v.x - x) < 70 && Math.abs(v.y - y) < 70) { clear = false; break; } if (!clear) continue; return { x, y, dir: pick(dirs) }; }
+  for (let n = 0; n < 30; n++) { const a = rand(0, TAU), d = rand(minT, maxT) * 32 / T, tx = Math.floor(P.x / T + Math.cos(a) * d), ty = Math.floor(P.y / T + Math.sin(a) * d); const dirs = W.laneDir(tx, ty); if (!dirs.length) continue; if (W.tileAt(tx, ty) === TT.BRIDGE) continue; if (good && !W.goodEdge(tx, ty)) continue; const x = (tx + .5) * T, y = (ty + .5) * T; if (needHidden && G.onScreen(x, y, 60)) continue; let clear = true; for (const v of G.vehicles) if (Math.abs(v.x - x) < 70 && Math.abs(v.y - y) < 70) { clear = false; break; } if (!clear) continue; return { x, y, dir: pick(dirs) }; }
   return null;
 }
 G.randomRoadNear = randomRoadNear;
@@ -1813,7 +1813,7 @@ G.giveMoney = function (n) { S.money += n; if (n > 0) sfx('cash'); G.moneyFx = {
 function stepPickups(dt) {
   for (let i = G.pickups.length - 1; i >= 0; i--) { const k = G.pickups[i]; k.t += dt; if (k.k === 'cash' && k.t > 40) { G.pickups.splice(i, 1); continue; }
     if (G.streetcarRide84) continue;
-    const d = Math.hypot(k.x - P.x, k.y - P.y); if (d > (P.car ? 30 : 18)) continue; if (P.car && !k.car && k.k !== 'dbl') continue;
+    const d = Math.hypot(k.x - P.x, k.y - P.y); if (d > (P.car ? 30 + (T - 32) / 2 : 18)) continue;   // from a car: the kerb is half a sidewalk tile from the door, and that grew with T if (P.car && !k.car && k.k !== 'dbl') continue;
     if (k.k === 'health' && P.hp >= 100) continue;
     G.pickups.splice(i, 1);
     if (k.k === 'cash') G.giveMoney(k.v);
@@ -1859,7 +1859,7 @@ const ambBusy=new Int32Array(4);
 let ambCBD=false, ambParkN=0;
 const ambSizes=Object.create(null);
 const ambParkList=[];
-const ambKerbOpen=31, ambKerbTight=36.5, ambWalkLead=42;
+const ambKerbOpen=31*T/32, ambKerbTight=36.5*T/32, ambWalkLead=42;   // kerb bays are painted per tile, so their offset from the lane centre scales with the tile
 let ambGridCars=-1, ambGridPeds=-1;
 const ambCarHead=new Int32Array(256), ambCarNext=[], ambCars=[];
 const ambPedHead=new Int32Array(256), ambPedNext=[], ambPeople=[];
@@ -4083,12 +4083,12 @@ G.ferry = null; let ferryArmed = true;
 // the two river crossings: [East Bank landing, West Bank landing]. Both behave the same; G.ferry.r is the route index.
 const FERRY_ROUTES = [['ferryE', 'ferryW'], ['ferryJackson', 'ferryGretna']];
 function stepFerry(dt) {
-  const L = W.LOC; if (G.ferry) { const f = G.ferry; f.t += dt; if (f.t > 1.1 && !f.moved) { f.moved = true; const R = FERRY_ROUTES[f.r || 0], LE = L[R[0]], LW = L[R[1]], to = f.to === 'W' ? { x: LW.x, y: LW.y + 64, a: PI / 2 } : { x: LE.x, y: LE.y - 70, a: -PI / 2 };
+  const L = W.LOC; if (G.ferry) { const f = G.ferry; f.t += dt; if (f.t > 1.1 && !f.moved) { f.moved = true; const R = FERRY_ROUTES[f.r || 0], LE = L[R[0]], LW = L[R[1]], to = f.to === 'W' ? { x: LW.x, y: LW.y + 64 * T / 32, a: PI / 2 } : { x: LE.x, y: LE.y - 70 * T / 32, a: -PI / 2 };
       if (P.car) { P.car.x = to.x; P.car.y = to.y; P.car.a = to.a; P.car.vx = P.car.vy = 0; } P.x = to.x; P.y = to.y; P.a = to.a; G.cam.x = P.x; G.cam.y = P.y; S.time = (S.time + .4) % 24; for (const p of G.peds) if (p.st === 'follow' && !p.inCar) { if (p === G.gumbo) G.cancelGumboSic(); p.x = P.x + 14; p.y = P.y; } if (G.onFerry) G.onFerry(f.to, f.r || 0); }
     if (f.t > 2.6) { G.ferry = null; ferryArmed = false; } return; }
   let near = Infinity, r = 0, to = 'W';
   for (let k = 0; k < FERRY_ROUTES.length; k++) { const LE = L[FERRY_ROUTES[k][0]], LW = L[FERRY_ROUTES[k][1]]; if (!LE || !LW) continue; const dE = Math.hypot(P.x - LE.x, P.y - LE.y), dW = Math.hypot(P.x - LW.x, P.y - LW.y), d = Math.min(dE, dW); if (d < near) { near = d; r = k; to = dE < dW ? 'W' : 'E'; } }
-  if (near > 80) ferryArmed = true;
+  if (near > 80 * T / 32) ferryArmed = true;
   if (ferryArmed && near < 34 && !S.noFerry) { if (heatLevel() >= 3) { G.toast('The ferry won\'t board anybody this hot.'); return; } const spd = P.car ? Math.hypot(P.car.vx, P.car.vy) : 0; if (spd > 160) return; G.ferry = { t: 0, to, r }; sfx('shiphorn'); }
 }
 

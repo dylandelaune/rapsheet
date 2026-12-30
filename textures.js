@@ -2233,13 +2233,13 @@ function groundDecor(cv, cx, cy, W) {
         junction(core[p]);
 
       } else if (t===T.ROAD) {
-        const z=W.districtAt(tx*32+16,ty*32+16);
+        const z=W.districtAt((tx+.5)*W.T,(ty+.5)*W.T);
         asphalt(p,tx,ty,z===D.quarter,z===D.cbd);
 
       } else if (t===T.WALK || t===T.PLAZA) {
         if (t===T.WALK)
           walk(p,tx,ty,
-            W.districtAt(tx*32+16,ty*32+16)===D.quarter);
+            W.districtAt((tx+.5)*W.T,(ty+.5)*W.T)===D.quarter);
 
         walls(p);
 
@@ -2314,8 +2314,9 @@ function groundDecor(cv, cx, cy, W) {
   for (const tree of W.trees || []) {
     if (tree.k!==0 || !(tree.r>0)) continue;
 
-    const r=tree.r*1.6;
-    const x=tree.x+r*.24, y=tree.y+r*.3;
+    // this pass paints in a 32-per-tile space; trees are in world units and keep their real size
+    const q=(W.T||32)/32, r=tree.r*1.6/q;
+    const x=tree.x/q+r*.24, y=tree.y/q+r*.3;
 
     if (Math.abs(x-X*32-192)>200+r*1.1 ||
         Math.abs(y-Y*32-192)>200+r*1.1)
@@ -2324,8 +2325,8 @@ function groundDecor(cv, cx, cy, W) {
     shade=true;
 
     seed=hash(
-      Math.round(tree.x*4),
-      Math.round(tree.y*4)
+      Math.round(tree.x/q*4),
+      Math.round(tree.y/q*4)
     )||1;
 
     // Separated canopy lobes leave crisp patches of sunlight.

@@ -26,6 +26,12 @@ function flags(){
  if(!Array.isArray(v[k]))v[k]=[];
  }
  if(!v.races||typeof v.races!=='object'||Array.isArray(v.races))v.races={};
+ // Best lap times were set on a map of scale v.mapK (1 = the old 32-unit tile); restate them for this map.
+ const mapK=T/32,was=Number.isFinite(v.mapK)&&v.mapK>0?v.mapK:1;
+ if(was!==mapK){
+ for(let k in v.races){let r=v.races[k];if(r&&Number.isFinite(r.t))r.t=r.t*mapK/was;}
+ v.mapK=mapK;
+ }
  return v;
 }
 function best(id){
@@ -84,13 +90,13 @@ const roadPath=(a,b)=>route(a,b).p;
 const roadLen=(a,b)=>route(a,b).n;
 
 function spot(id,dx=0,dy=0){
- let a=loc(id),goal={x:a.x+dx,y:a.y+dy};
+ let a=loc(id),goal={x:a.x+dx*T/32,y:a.y+dy*T/32};
  let s=Math.floor(a.y/T)*W.MW+Math.floor(a.x/T);
  let q=[[s,0]],seen=new Set([s]),c=[];
  let good=['WALK','PLAZA','WHARF','SAND','GRASS','DIRT','LOT','LEVEE'].map(k=>W.TT[k]);
  for(let h=0;h<q.length;h++){
  let [i,n]=q[h],x=i%W.MW,y=Math.floor(i/W.MW),p=point(i);
- if(!W.solidAt(x,y)&&good.includes(W.tileAt(x,y))&&used.every(b=>dist(p,b)>=72))c.push(p);
+ if(!W.solidAt(x,y)&&good.includes(W.tileAt(x,y))&&used.every(b=>dist(p,b)>=72*T/32))c.push(p);
  if(n>=9)continue;
  for(let j of neighbors(i)){
  let x=j%W.MW,y=Math.floor(j/W.MW);
@@ -117,7 +123,7 @@ function init(){
  });
  data.races.forEach((d,i)=>{
  d.side='race';d.need=[1,2,4,6,8,10][i];
- if(PAR[d.id])[d.gold,d.silver,d.bronze]=PAR[d.id];
+ if(PAR[d.id])[d.gold,d.silver,d.bronze]=PAR[d.id].map(v=>Math.round(v*T/32));
  });
  all=data.jobs.concat(data.races);
  all.forEach(d=>Object.assign(d,spot(d.start)));
@@ -1622,11 +1628,11 @@ function spawn(){
  let pool=data.encounters.filter(e=>!flags().enc.includes(e.id)&&dog(e)&&
  !(e.where==='fair'&&S.mi>=6)&&(e.where==='any'||(dist(loc(e.where))>=190&&dist(loc(e.where))<=750)));
  for(let k=0;k<100&&pool.length;k++){
- let e=U.pick(pool),any=e.where==='any',a=any?P:loc(e.where),r=any?17:3;
+ let e=U.pick(pool),any=e.where==='any',a=any?P:loc(e.where),r=any?17*32/T:3;
  let x=Math.floor(a.x/T+U.rand(-r,r)),y=Math.floor(a.y/T+U.rand(-r,r));
  if(x<0||y<0||x>=W.MW||y>=W.MH)continue;
  let p=point(y*W.MW+x),n=dist(p);
- if((any&&(n<9*T||n>17*T))||W.solidAt(x,y)||G.onScreen(p.x,p.y,0))continue;
+ if((any&&(n<9*32||n>17*32))||W.solidAt(x,y)||G.onScreen(p.x,p.y,0))continue;   // 288..544 units, as on the 32-unit map: sight and the 550-unit give-up range below did not grow with the tile
  if(![W.TT.WALK,W.TT.PLAZA].includes(W.tileAt(x,y)))continue;
  let ped=G.makePed('civ',p.x,p.y,{st:'idle',mission:true,label:e.who});
  ped.invuln=ped.keep=true;
@@ -1722,7 +1728,7 @@ function tick(dt){
  for(let d of locks)if(dist(d)>=60)locks.delete(d);
  let speed=P.car?Math.hypot(P.car.vx,P.car.vy):0;
  if(speed<60&&!G.heatLevel()){
- for(let d of offers)if(!locks.has(d)&&dist(d)<=30){prompt(d);return}
+ for(let d of offers)if(!locks.has(d)&&dist(d)<=30+(P.car?(T-32)/2:0)){prompt(d);return}
  }
  street(dt);
 }

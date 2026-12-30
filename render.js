@@ -116,7 +116,7 @@ function drawHUD(t, dt) {
   if (R.district.t > 0 && (R.objective || short)) R.district.t -= dt;
   else if (R.district.t > 0) { R.district.t -= dt; c.globalAlpha = Math.min(1, R.district.t, (3.6 - R.district.t) * 3); c.font = 'italic 700 ' + (sm ? 30 : 38) + 'px ' + SCRIPT; c.textAlign = 'center'; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillText(R.district.name, cw / 2 + 2, ch * .3 + 2); c.fillStyle = '#fffbed'; c.fillText(R.district.name, cw / 2, ch * .3); c.globalAlpha = 1; }
   // target arrow at screen edge
-  const tg = ownLabels && R.target; if (tg) { const dm = Math.hypot(tg.x - P.x, tg.y - P.y), q = G.project(tg.x, tg.y, 30); const yd = Math.round(dm / T * 3);
+  const tg = ownLabels && R.target; if (tg) { const dm = Math.hypot(tg.x - P.x, tg.y - P.y), q = G.project(tg.x, tg.y, 30); const yd = Math.round(dm / 32 * 3);
     if (q.vis && dm < 900) { c.font = '700 12px ' + FONT; c.textAlign = 'center'; c.fillStyle = '#ee896c'; c.beginPath(); c.moveTo(q.x, q.y - 4); c.lineTo(q.x - 8, q.y - 18); c.lineTo(q.x + 8, q.y - 18); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.fillText(yd + ' yd', q.x, q.y - 22); }
     else { const rel = Math.atan2(tg.y - P.y, tg.x - P.x) - (G.camYaw || 0), a = rel - PI / 2, rad = Math.min(cw, ch) * .33, ax = cw / 2 + Math.cos(a) * rad, ay = ch * .46 + Math.sin(a) * rad * .8; c.save(); c.translate(ax, ay); c.rotate(a); c.fillStyle = '#ee896c'; c.strokeStyle = '#092b25'; c.lineWidth = 2; c.beginPath(); c.moveTo(15, 0); c.lineTo(-9, -10); c.lineTo(-3, 0); c.lineTo(-9, 10); c.closePath(); c.fill(); c.stroke(); c.restore(); c.font = '700 12px ' + FONT; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(yd + ' yd', cw / 2 + Math.cos(a) * (rad - 24), ch * .46 + Math.sin(a) * (rad - 24) * .8 + 4); } }
   // toasts
