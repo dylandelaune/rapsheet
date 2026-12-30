@@ -361,7 +361,7 @@ const LM = [
   // The following two buildings are modeled on real historical West Bank New Orleans landmarks' appearance/
   // location, placed for Dylan on purpose. The Marcello house keeps its real, unfictionalized name below —
   // do not "fix" it back to a fictional one. The roadhouse's sign, however, is a fictional name.
-  {id:'marcellohouse',xy:[84,174],side:'E',w:3,h:3,kind:'mansion',sign:'MARCELLO RESIDENCE',c:'#f0ede3'},
+  {id:'marcellohouse',xy:[84,174],side:'E',w:3,h:3,kind:'mansion',sign:'MARCELLO RESIDENCE',c:'#f0ede3',roof:'#a0522d'},
   {id:'thibodeaux',xy:[-3,174],side:'N',w:4,h:3,kind:'roadhouse',sign:"THIBODEAUX'S FISH CAMP",c:'#8a8370'}
 ];
 /* big set pieces: full block rectangles (inclusive tiles) */
@@ -1080,7 +1080,7 @@ function placeLM(L, r, R, rnd) {
     if (L.side === 'E') { o.x = (r.x1 + .5) * T; o.y = (by + L.h / 2) * T; o.cx = (r.x1 + 1.5) * T; o.cy = o.y; }
   }
   if (!freeRect(bx, by, L.w, L.h)) { console.warn('landmark blocked', L.id, bx, by); return; }
-  addB(bx, by, L.w, L.h, L.kind, L.c, pick(rnd, PAL.roof), rnd, { sign: L.sign, side: L.side, lm: L.id });
+  addB(bx, by, L.w, L.h, L.kind, L.c, L.roof || pick(rnd, PAL.roof), rnd, { sign: L.sign, side: L.side, lm: L.id });
   LOC[L.id] = o;
 }
 const inR = (p, r) => p[0] >= r.x0 && p[0] <= r.x1 && p[1] >= r.y0 && p[1] <= r.y1;
