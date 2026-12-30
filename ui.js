@@ -481,7 +481,7 @@ reserveCircle(p.x, p.y, 15);
 
 // Stable priority sorting keeps labels deterministic.
 const labels = (W.MAPLABELS || []).map((item, i) => {
-const text = item[2];
+const text = item[2] === "World's Fair" && G.era93 && G.era93() ? 'Convention Center' : item[2];
 return {
 tx: item[0],
 ty: item[1],

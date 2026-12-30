@@ -2702,14 +2702,16 @@ function addBuilding(get, b, props, near) {
         const y = peak + 38 - 4 * tower;
         band(6, 4, peak - 7, 2.5, y, 0x17475b); band(6, 2.5, y, 9, y + 7, [paint, gold]); band(6, 9, y + 7, 9, y + 10, -0xffcf77); band(6, 9, y + 10, 0, y + 20, [cream, paint]);
         peak = y + 19;
-        if (tower === 1) sign(0, 'FAIR 84', 18, d + .55, .65);
+        if (tower === 1) sign(0, G.era93 && G.era93() ? 'CONVENTION CTR' : 'FAIR 84', 18, d + .55, .65);
       }
       const f = face(0);
       f(cream, -.55, .55, peak - 2, peak + 16, 0);
       quad(tower ? 0xf45847 : gold, [0, peak + 9, 0], [8, peak + 8, 2], [8, peak + 15, 2], [0, peak + 16, 0]);
       tri(accent, [8, peak + 8, 2], [16, peak + 12, 0], [8, peak + 15, 2]);
     });
-    if (b.expoPlaza) {
+    if (b.expoPlaza && !(G.era93 && G.era93())) {
+      // By Stage Two (1993) this plaza is the Convention Center's grounds, not the Fair's old
+      // wheel hub, so skip the baked wheel-base ring on the new map only.
       const expoWheel84 = G.W.decor.find(d => d.k === 'wheel');
       if (expoWheel84) bake84(props, expoWheel84.x, expoWheel84.y, 0, ({ band }) => {
         const R = .96 * T;
@@ -7122,7 +7124,7 @@ function buildChunk(cx, cy) {
     }
     const tx0 = Math.floor(x0 / T), ty0 = Math.floor(z0 / T);
     for (let ty = ty0; ty < ty0 + CS / T; ty++) for (let tx = tx0; tx < tx0 + CS / T; tx++) if (W.tileAt(tx, ty) === TT.TOMB) { try { bake(W.zone[W.idx(tx, ty)] === W.DZ.square ? M.statue() : M.tomb(), props, at((tx + .5) * T, 0, (ty + .5) * T, W.zone[W.idx(tx, ty)] === W.DZ.square ? 0 : ((tx + ty) % 2) * PI / 2)); } catch (e) {} }
-    for (const d of W.decor) if (d.x >= x0 && d.x < x1 && d.y >= z0 && d.y < z1) { try { if (d.k === 'boat') bake(M.boat(d.c), props, at(d.x, -1, d.y, PI / 2)); else if (d.k === 'steamboat') bake(M.steamboat(), props, at(d.x, -1, d.y, d.a || 0)); else if (d.k === 'chair') bake(M.chair(), props, at(d.x, 0, d.y, .6)); else if (d.k === 'wheel') { const f = M.ferris(); f.position.set(d.x, 0, d.y); f.rotation.y = .5; toonTree(f); grp.add(f); ferris.push(f); grp.userData.ferris = f; } } catch (e) {} }
+    for (const d of W.decor) if (d.x >= x0 && d.x < x1 && d.y >= z0 && d.y < z1) { try { if (d.k === 'boat') bake(M.boat(d.c), props, at(d.x, -1, d.y, PI / 2)); else if (d.k === 'steamboat') bake(M.steamboat(), props, at(d.x, -1, d.y, d.a || 0)); else if (d.k === 'chair') bake(M.chair(), props, at(d.x, 0, d.y, .6)); else if (d.k === 'wheel' && !(G.era93 && G.era93())) { const f = M.ferris(); f.position.set(d.x, 0, d.y); f.rotation.y = .5; toonTree(f); grp.add(f); ferris.push(f); grp.userData.ferris = f; } } catch (e) {} }
   }
   try { if (typeof streetDressing === 'function') { const sdEnv = { label: LB ? (text, style, bl, br, tr, tl, seed) => labelQuad(LB, text, style, bl, br, tr, tl, seed) : null, streetAt: (x, z) => W.streetAt(x, z), signs: (window.FLAVOR && FLAVOR.signs) || {}, short: (t, n) => (window.GPTLABEL ? GPTLABEL.short(t, n) : String(t).toUpperCase().slice(0, n || 7)), x0, z0, x1, z1, T, low: !!G.lowSpec, tileAt: (a, b) => W.tileAt(a, b), districtAt: (a, b) => W.districtAt(a, b), RAIL: W.RAIL, lamps: W.lamps.filter(l => l.x >= x0 - 40 && l.x < x1 + 40 && l.y >= z0 - 40 && l.y < z1 + 40), buildings: W.buildings.filter(b => { if (b.kind === 'dome') return false; const bx = (b.x + b.w / 2) * T, bz = (b.y + b.h / 2) * T; return bx >= x0 && bx < x1 && bz >= z0 && bz < z1; }).map(b => { const bh = bHeight(b); return Object.assign({}, b, { H: bh.h, roofY: bh.h + (b.kind === 'tower' && (b.seed >>> 0) % 5 === 0 ? 8 : 0), flat: !bh.K.pitch && b.kind !== 'pavilion' && b.kind !== 'cathedral' }); }) };
 sdEnv.tryProp84 = (id,kind,x,y,run) => {

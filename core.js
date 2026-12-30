@@ -14,6 +14,11 @@ G.util = { clamp, angd, dist2, rand, pick, sfx, sfxAt };
 
 /* ---------------- state ---------------- */
 const S = G.S = { money: 40, heat: 0, heatT: 0, mi: 0, flags: {}, dbl: [], time: 9, timeLock: null, parade: false, wpn: { fist: 1, pistol: 0, shotgun: 0, smg: 0 }, cur: 'fist', stats: { cars: 0, dist: 0 } };
+// Stage Two is set in 1993, years after the World's Fair closed and its grounds became the
+// Ernest N. Morial Convention Center; this flips map-facing labels/decor without touching the
+// shared geometry, and only on Stage Two's map (the 1984-85 Act One/Two map is unaffected).
+G._m29i = -1;
+G.era93 = function () { if (G._m29i < 0 && G.MISSIONS) G._m29i = G.MISSIONS.findIndex(d => d.id === 'm29'); return G._m29i >= 0 && S.mi >= G._m29i; };
 const P = G.player = { x: 0, y: 0, a: 0, r: 7, hp: 100, car: null, cd: 0, anim: 0, punchT: 0, moving: false, inv: 0, dead: false };
 
 function resetExertion84(p) {
