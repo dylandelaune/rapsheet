@@ -4401,6 +4401,17 @@ function body() {
   if (hasSwingDoor) {
    straight(rear+archRadius,hasRearDoor ? REAR_DOOR_LO : DOOR_LO);
    straight(DOOR_HI,front-archRadius);
+   if (!low) {
+    // The door panel(s) are cut whole out of the main skin (see straight()
+    // calls above), so the body alone has no rocker wall or floor under that
+    // span -- both live only on the door mesh and swing away with it. Without
+    // something fixed to the body, an open door exposes a sightline straight
+    // through the cabin and out underneath the car to whatever is behind it.
+    const doorLo=hasRearDoor ? REAR_DOOR_LO : DOOR_LO;
+    const l=section(doorLo), r=section(DOOR_HI);
+    quad(lowerColor(),l[0],r[0],r[1],l[1],out);   // stationary rocker: blocks the low, near-horizontal sightline under the open door
+    quad(C.black,l[0],r[0],[DOOR_HI,r[0][1],s*insideW],[doorLo,l[0][1],s*insideW],NY);   // stationary floor cap: blocks the view looking down through the gap
+   }
   } else {
    straight(rear+archRadius,front-archRadius);
   }
