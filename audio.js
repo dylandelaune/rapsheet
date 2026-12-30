@@ -1649,6 +1649,11 @@ var recordings84 = (function () {
     shiphorn: function (t, r) {
       tone({ t: t, f: 98 * r, dur: 1.7, v: 0.32, type: 'sawtooth', lp: 520, a: 0.25, r: 0.4 });
       tone({ t: t, f: 147.5 * r, dur: 1.7, v: 0.2, type: 'sawtooth', lp: 620, a: 0.3, r: 0.4 }); return 2.3;
+    },
+    gull: function (t, r) {   // a pair of wheeling cries over the dock
+      tone({ t: t, f: 1800 * r, f2: 2600 * r, dur: 0.18, v: 0.14, type: 'sawtooth', lp: 3400, a: 0.01, r: 0.08, vib: [38, 60, 0] });
+      tone({ t: t + 0.22, f: 2000 * r, f2: 1500 * r, dur: 0.16, v: 0.11, type: 'sawtooth', lp: 3200, a: 0.01, r: 0.07, vib: [45, 70, 0] });
+      noise({ t: t, dur: 0.3, v: 0.02, type: 'bandpass', fc: 2600 * r, q: 5, a: 0.01 }); return 0.45;
     }
   };
   var SFX_GAP = { step: 0.07, skid: 0.14, crash: 0.07, crowd: 0.3, shiphorn: 0.5 };
@@ -1755,7 +1760,7 @@ var recordings84 = (function () {
     OUT = ambFar;
     if (recordings84.event(t)) return;
     if (ambKind === 'day') { SFX.streetcar(t, rnd(0.95, 1.05)); ambNext = t + rnd(14, 28); }
-    else if (ambKind === 'river') { SFX.shiphorn(t, rnd(0.85, 1.0)); ambNext = t + rnd(20, 40); }
+    else if (ambKind === 'river') { if (Math.random() < 0.55) SFX.shiphorn(t, rnd(0.85, 1.0)); else SFX.gull(t, rnd(0.9, 1.1)); ambNext = t + rnd(14, 30); }
     else if (ambKind === 'night') {       // a lonely horn somewhere down the block, improvised each time
       var i = Math.floor(rnd(2, 6)), n = 3 + Math.floor(rnd(0, 3)), tt = t;
       for (var k = 0; k < n; k++) {
