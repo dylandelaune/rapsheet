@@ -22,6 +22,11 @@ if (G.CAST) {
   if (!G.CAST.REYES) G.CAST.REYES = { name: 'Supt. Walker Reyes', skin: '#caa074', hair: '#4a4a4a', style: 'sides', top: '#1a2230', collar: '#f2efe6', tie: '#2a3a4a', bg: '#10141c' };
   if (!G.CAST.YVETTE) G.CAST.YVETTE = { name: 'Yvette Prudhomme', skin: '#9a6a44', hair: '#1a1410', style: 'wrap', top: '#8a3a3a', collar: '#efe6d0', bg: '#241414' };
   if (!G.CAST.DOUCETTE) G.CAST.DOUCETTE = { name: 'Agent Marcus Doucette', skin: '#d8ab80', hair: '#2a2420', style: 'sides', top: '#2a2a2a', collar: '#f2efe6', tie: '#3a3a3a', bg: '#14141a' };
+  // Two generic, unnamed Stage Two speaker keys used directly in say() (no proper-noun CAST entry
+  // above matches them), so without these they fell through to CAST.REMY's portrait/color and showed
+  // Dalton Degas' own face in their dialogue box.
+  if (!G.CAST['SHIFT SGT.']) G.CAST['SHIFT SGT.'] = { name: 'Shift Sgt.', skin: '#caa074', hair: '#5a5a5a', style: 'crop', top: '#1f2a3a', collar: '#f2efe6', tie: '#2a2a2a', stache: '#5a5a5a', bg: '#1a2230' };
+  if (!G.CAST.WITNESS) G.CAST.WITNESS = { name: 'Tenant', skin: '#9a6a44', hair: '#2a2016', style: 'curls', top: '#5a5a4a', collar: '#efe6d0', bg: '#241e14' };
 }
 
 /* ================= places (A2 helpers; see missions_15_28.js for the lookup machinery) =================
