@@ -38,13 +38,16 @@ function planBridge84() {
   while (first <= last && junction(first)) first++;
   while (last >= first && junction(last)) last--;
   if (last <= first) return null;
-  // Extra clearance at the near-shore (entrance) end only: the first BRIDGE tile row sits
-  // just ~2 tiles past the Lafourche St / La Beauvent Dr intersection, so the junction trim
-  // above isn't enough to keep the truss tower clear of the approach. Push the truss/tower
-  // extent (z0) further from the entrance without moving the deck/roadway tiles themselves,
-  // which are placed independently by V('bridge', ...) in realmap.js and unaffected by this.
+  // Extra clearance at each shore (entrance) end: the first/last BRIDGE tile row sits
+  // just ~1-2 tiles past the cross-street intersection there (Lafourche St / La Beauvent Dr
+  // at the near/north end, the West Bank Expressway at the south end), so the junction trim
+  // above isn't enough to keep the truss tower clear of either approach. Push the truss/tower
+  // extent (z0/z1) further from both entrances without moving the deck/roadway tiles
+  // themselves, which are placed independently by V('bridge', ...) in realmap.js and
+  // unaffected by this.
   const NEAR_SETBACK = 3;
   first = Math.min(last - 1, first + NEAR_SETBACK);
+  last = Math.max(first + 1, last - NEAR_SETBACK);
   const z0 = first * T + 4, z1 = (last + 1) * T - 4;
   const n = 4 * Math.max(2, Math.round((z1 - z0) / 240));
   const rampN = Math.max(1, Math.round(n * .08)); // nodes over which the deck tapers down to grade at each landing
