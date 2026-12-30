@@ -350,7 +350,11 @@ const LM = [
   {id:'snoball',at:[46,131],side:'N',w:2,h:1,kind:'store',sign:'SNO-BLIZ SNOBALLS',c:'#e86f8a'},
   {id:'barber',at:[82,124],side:'N',w:2,h:2,kind:'store',sign:"NAPOLEON'S BARBER",c:'#7d9bd1'},
   {id:'pool',at:[244,74],side:'S',w:3,h:2,kind:'store',sign:'CUE & BREW POOL HALL',c:'#3d6b5a'},
-  {id:'wbdock',at:[186,160],side:'N',w:3,h:2,kind:'shed',sign:'BELLE RIVE IRON WORKS',c:'#6f7f76'}
+  {id:'wbdock',at:[186,160],side:'N',w:3,h:2,kind:'shed',sign:'BELLE RIVE IRON WORKS',c:'#6f7f76'},
+  // The following two are real historical West Bank New Orleans landmarks, named for Dylan on purpose — unlike
+  // every other sign above, these are NOT fictional business names. Do not "fix" them back to fictional ones.
+  {id:'marcellohouse',xy:[50,174],side:'W',w:3,h:3,kind:'mansion',sign:'MARCELLO RESIDENCE',c:'#f0ede3'},
+  {id:'moscas',xy:[-3,174],side:'N',w:4,h:3,kind:'roadhouse',sign:"MOSCA'S RESTAURANT",c:'#e8e6de'}
 ];
 /* big set pieces: full block rectangles (inclusive tiles) */
 const SPECIAL = [
