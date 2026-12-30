@@ -358,10 +358,11 @@ const LM = [
   {id:'barber',at:[82,124],side:'N',w:2,h:2,kind:'store',sign:"NAPOLEON'S BARBER",c:'#7d9bd1'},
   {id:'pool',at:[244,74],side:'S',w:3,h:2,kind:'store',sign:'CUE & BREW POOL HALL',c:'#3d6b5a'},
   {id:'wbdock',at:[186,160],side:'N',w:3,h:2,kind:'shed',sign:'BELLE RIVE IRON WORKS',c:'#6f7f76'},
-  // The following two are real historical West Bank New Orleans landmarks, named for Dylan on purpose — unlike
-  // every other sign above, these are NOT fictional business names. Do not "fix" them back to fictional ones.
+  // The following two buildings are modeled on real historical West Bank New Orleans landmarks' appearance/
+  // location, placed for Dylan on purpose. The Marcello house keeps its real, unfictionalized name below —
+  // do not "fix" it back to a fictional one. The roadhouse's sign, however, is a fictional name.
   {id:'marcellohouse',xy:[84,174],side:'E',w:3,h:3,kind:'mansion',sign:'MARCELLO RESIDENCE',c:'#f0ede3'},
-  {id:'moscas',xy:[-3,174],side:'N',w:4,h:3,kind:'roadhouse',sign:"MOSCA'S RESTAURANT",c:'#e8e6de'}
+  {id:'thibodeaux',xy:[-3,174],side:'N',w:4,h:3,kind:'roadhouse',sign:"THIBODEAUX'S FISH CAMP",c:'#8a8370'}
 ];
 /* big set pieces: full block rectangles (inclusive tiles) */
 const SPECIAL = [
