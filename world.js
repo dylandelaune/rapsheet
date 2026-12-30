@@ -421,6 +421,23 @@ function addB(x, y, w, h, kind, c1, c2, rnd, extra) {
   const o = Object.assign({ x, y, w, h, kind, c1, c2, seed: (rnd() * 1e9) | 0, sign: '', side: 'S' }, extra || {});
   buildings.push(o); return o;
 }
+// MAMA'S HOUSE: a fixed landmark shotgun in Couronne Point, north side of Troullier Avenue, front door facing south.
+// Pinned to its own tile with its own colours and seed, after block fill, with no rnd() draws: it used to be a tag on
+// whichever random house the shared stream happened to build on this lot, so any upstream change to the stream lost it.
+function placeMomHouse84() {
+  const x = 216 + SHIFT, y = 153, w = 1, h = 2;
+  const spec = { x, y, w, h, kind: 'shotgun', c1: '#7d9bd1', c2: '#6b6f78', seed: 979652047, sign: "MAMA'S HOUSE", side: 'S', momHouse84: true };
+  if (!inb(x, y) || !inb(x, y + h)) return;
+  const hit = buildings.filter(b => b.kind !== 'dome' && b.x < x + w && b.x + b.w > x && b.y < y + h && b.y + b.h > y);
+  if (hit.length === 1 && hit[0].x === x && hit[0].y === y && hit[0].w === w && hit[0].h === h && !hit[0].lm && !hit[0].sign) {
+    const o = hit[0]; for (const k in o) delete o[k]; Object.assign(o, spec); return; // an ordinary house already stands on the lot: it becomes Mama's
+  }
+  let free = !hit.length && tiles[idx(x, y + h)] === TT.WALK;
+  for (let b = 0; b < h; b++) { const t = tiles[idx(x, y + b)]; if (t !== TT.GRASS && t !== TT.FREE) free = false; }
+  if (!free) { console.warn("MAMA'S HOUSE lot blocked", x, y); return; }
+  for (let b = 0; b < h; b++) tiles[idx(x, y + b)] = TT.BLD;
+  buildings.push(spec);
+}
 function churchLot84(x, y, w, h, side) {
   if (side !== 'N' && side !== 'S') return false;
   if (w < 2 || w > 3 || h < w || h > 5) return false;
@@ -997,6 +1014,7 @@ function generate() {
     fillBand(0, SHIFT, westRnd);
   }
   for (let k = 0; k < tiles.length; k++) if (tiles[k] === TT.FREE) tiles[k] = TT.GRASS;
+  placeMomHouse84();
   parkSites84();
   for (const L of LM) if (!LOC[L.id]) console.warn('landmark not placed', L.id);
   for (let k = trees.length - 1; k >= 0; k--) { const t = tileAt(Math.floor(trees[k].x / T), Math.floor(trees[k].y / T)); if (t === TT.WATER || t === TT.ROAD || t === TT.BRIDGE || t === TT.WHARF || t === TT.BLD || t === TT.TRACK) trees.splice(k, 1); }
@@ -1321,7 +1339,7 @@ function genCell(r, type, rnd) {
         const corner = lx === R.x0 || lx === R.x1;
         if (corner && rnd() < .35 && freeRect(lx, by, 1, Math.min(2, h))) { addB(lx, side === 'N' ? by : by + h - Math.min(2, h), 1, Math.min(2, h), 'store', pick(rnd, PAL.store), pick(rnd, PAL.roof), rnd, { side, sign: signFor(type, rnd) }); return; }
         if (rnd() < bigP && lx + 1 <= R.x1 && freeRect(lx, by, 2, h)) { addB(lx, by, 2, h, rnd() < .5 ? 'shed' : 'store', pick(rnd, PAL.shed), pick(rnd, PAL.roof), rnd, { side }); return; }
-        if (freeRect(lx, by, w, h)) addB(lx, by, w, h, 'shotgun', pick(rnd, PAL.shot), pick(rnd, PAL.roof), rnd, lx === 216 + SHIFT && by === 153 && w === 1 && h === 2 && side === 'S' ? { side, momHouse84: true, sign: "MAMA'S HOUSE" } : { side });
+        if (freeRect(lx, by, w, h)) addB(lx, by, w, h, 'shotgun', pick(rnd, PAL.shot), pick(rnd, PAL.roof), rnd, { side });
       });
       pairChurchLots84(first84, type);
       if (rnd() < .6) tree((R.x0 + rnd() * W) * T, (r.y0 + .5) * T, 22 + rnd() * 10, 0);
