@@ -163,10 +163,12 @@ function pass() {
   if (silent) { M.armed = true; return; }
   S.mi++; if (def.reward) G.giveMoney(def.reward); P.hp = Math.min(100, P.hp + 40);
   UI.banner('JOB DONE', def.title + (def.reward ? '  \u00b7  +$' + def.reward.toLocaleString('en-US') : ''), false, 3600); try { AudioSys.sting('pass'); } catch (e) {}
-  const mn = +def.id.slice(1), X = G.X2 || {}; if (X.radio_news && X.radio_news[mn]) M.news = X.radio_news[mn]; { const ch = { 3: 1, 6: 2, 9: 3, 11: 4, 13: 5 }[mn]; if (ch && X.reflections) M.reflect = X.reflections[ch]; }
+  const mn = +def.id.slice(1), X = G.X2 || {}; if (X.radio_news && X.radio_news[mn]) M.news = X.radio_news[mn]; { const ch = { 3: 1, 6: 2, 9: 3, 11: 4, 13: 5, 18: 6, 23: 7, 26: 8 }[mn]; if (ch && X.reflections) M.reflect = X.reflections[ch]; }
   const H = G.HEADLINES && G.HEADLINES[def.id.slice(1)]; if (H) setTimeout(() => { if (G.state === 'play') { G.toast('THE CRESCENT COURIER: ' + H[0], 8); if (H[1]) G.toast('ALSO TODAY: ' + H[1], 8); } }, 4200);
+  if (def.id === 'm14' && G.MISSIONS[S.mi]) { S.flags.a2told = 1; setTimeout(() => { if (G.state === 'play') G.toast(ACT2_HINT, 10); }, 12500); }   // Act One is over, the game is not: point at job 15
   G.save();
 }
+const ACT2_HINT = "ACT TWO \u00b7 HURRICANE SEASON. Jamey is asking for you at Clotilde's All-Nite. Walk into the gold ring there when you are ready.";
 function fail(reason, noPrompt) {
   const m = M.cur; if (!m) return; const def = m.def; if (def.side) reason = G.SIDE.failText(reason); /* SIDE */ cleanupMission(false);
   UI.banner('JOB BLOWN', reason, true, 2800); try { AudioSys.sting('fail'); } catch (e) {}
@@ -237,12 +239,12 @@ function tickStart() {
 let voT = 0, gumT = 60;
 function tickVoices(dt) {
   if (M.cur || G.state !== 'play') { voT = 0; return; }
-  if (P.car) { voT += dt; if (M.news && voT > 7) { G.toast('RADIO NEWS: ' + M.news, 9); M.news = null; voT = 0; } else if (M.reflect && voT > 20) { G.toast('EDDIE: ' + M.reflect, 11); M.reflect = null; voT = 0; }
-    const g = G.gumbo; if (g && g.inCar) { gumT -= dt; if (gumT <= 0) { gumT = U.rand(70, 130); const a = G.X2 && G.X2.gumbo; if (a) G.toast('EDDIE: ' + U.pick(a), 6); } } }
+  if (P.car) { voT += dt; if (M.news && voT > 7) { G.toast('RADIO NEWS: ' + M.news, 9); M.news = null; voT = 0; } else if (M.reflect && voT > 20) { G.toast('DALTON: ' + M.reflect, 11); M.reflect = null; voT = 0; }
+    const g = G.gumbo; if (g && g.inCar) { gumT -= dt; if (gumT <= 0) { gumT = U.rand(70, 130); const a = G.X2 && G.X2.gumbo; if (a) G.toast('DALTON: ' + U.pick(a), 6); } } }
 }
-function machine() { const X = G.X2 && G.X2.stlouis; if (!X) return false; const due = [4, 6, 9, 11, 13].filter(n => S.mi >= n).length, heard = S.flags.stl | 0; if (heard >= due || heard >= X.length) return false; S.flags.stl = heard + 1; UI.dialog([['VO', 'The light on the answering machine was blinking.'], ['STL', X[heard]]], () => G.save()); return true; }
+function machine() { const X = G.X2 && G.X2.stlouis; if (!X) return false; const due = [4, 6, 9, 11, 13, 17, 25, 28].filter(n => S.mi >= n).length, heard = S.flags.stl | 0; if (heard >= due || heard >= X.length) return false; S.flags.stl = heard + 1; UI.dialog([['VO', 'The light on the answering machine was blinking.'], ['STL', X[heard]]], () => G.save()); return true; }
 /* cab work: fares between jobs */
-const DEST = { cab: 'the Crescent Cab stand', social: 'the Fontenelli Social Club', clotilde: "Clotilde's All-Nite", gym: 'St. Elmo Athletic', icehouse: 'the Lock Street Icehouse', bakery: "H\u00e9bert's Bakery", bank: 'Castelar Savings', jewel: 'Delacroix Jewelers', police: 'Cypress Avenue Central', hospital: 'Providence General', fair: "the World's Fair gate", wbdock: 'Belle Rive Iron Works', marina: 'the West Jetty Marina', apts: 'the Rosier Arms', pool: 'the Cue & Brew', bar: 'the Half Shell Bar', snoball: 'Sno-Bliz', barber: "Tee-Lou's Barber Shop", pawn1: 'Bayou Pawn & Tackle', carwash: 'the Suds-N-Shine' };
+const DEST = { cab: 'the Crescent Cab stand', social: 'the Fontenelli Social Club', clotilde: "Clotilde's All-Nite", gym: 'St. Elmo Athletic', icehouse: 'the Lock Street Icehouse', bakery: "H\u00e9bert's Bakery", bank: 'Castelar Savings', jewel: 'Delacroix Jewelers', police: 'Cypress Avenue Central', hospital: 'Providence General', fair: "the World's Fair gate", wbdock: 'Belle Rive Iron Works', marina: 'the West Jetty Marina', apts: 'the Rosier Arms', pool: 'the Cue & Brew', bar: 'the Half Shell Bar', snoball: 'Sno-Bliz', barber: "Napoleon's Barber", pawn1: 'Bayou Pawn & Tackle', carwash: 'the Suds-N-Shine' };
 let fare = null, fareHint = 0, fareIdx = (Math.random() * 24) | 0;
 function fareEnd(msg) { if (!fare) return; if (fare.ped) { const p = fare.ped; p.mission = false; p.keep = false; p.label = null; if (p.inCar && P.car) { p.inCar = false; p.x = P.car.x - Math.sin(P.car.a) * 22; p.y = P.car.y + Math.cos(P.car.a) * 22; G.pushOut(p, 6); } p.st = 'walk'; G.pedPick(p); } fare = null; R.objective = ''; R.target = null; R.timer = null; M.fareMarkers = null; if (msg) G.toast(msg, 4); }
 function fareStart() { for (let n = 0; n < 8 && !fare; n++) fareTry(); }
@@ -285,6 +287,7 @@ function populateStatic() {
   G.pickups.push({ x: W.LOC.home.x + 26, y: W.LOC.home.y, k: 'health', t: 0 });
   G.initStreetcar();
   { const h = W.LOC.home, g = G.gumbo = G.makePed('civ', h.x + 22, h.y, { st: 'idle', look: { dog: true, skin: '#8f4c22', shirt: '#8f4c22', hair: '#2a1a12', pants: '#8f4c22' }, label: 'GUMBO', speed: 60 }); g.pet = true; g.invuln = true; g.keep = true; }
+  if (S.flags && S.flags.a2end === 'cab') { const c = W.LOC.cab; G.makeVehicle('taxi', c.cx + 56, c.cy, SIDE_A[c.side] || 0, { ai: 'parked' }); }   // cab number nine, bought at the end of Act Two, waits at the stand
   G.chair = { x: W.LOC.camp.x + 78, y: W.LOC.camp.y + 46 };
   if (!W.decor.some(d => d.k === 'chair')) W.decor.push({ k: 'chair', x: G.chair.x, y: G.chair.y });
 }
@@ -408,7 +411,15 @@ function enterPlay() { $('title').classList.remove('on'); UI.dropPoster($('title
 G.newGame = function () {
   if (G.resetProps84) G.resetProps84();
   if (M.cur) cleanupMission(false); S.mi = 0; S.money = 40; S.dbl = []; S.wpn = { fist: 1, pistol: 0, shotgun: 0, smg: 0 }; S.cur = 'fist'; S.flags = {}; S.stats.hurt = 0; S.stats.fares = 0; S.heat = 0; S.timeLock = null; S.time = 9; S.parade = false;
-  populateStatic(); placePlayer('cab'); P.x += 60; P.a = PI; enterPlay(); G.save();
+  populateStatic();
+  /* dev/debug save point for Stage Two (missions_29_43.js): ?stage2 in the URL skips straight to its opening
+     mission instead of replaying Act One/Two, the same convention as the existing ?nofx/?noshadow flags. */
+  if (G.jumpStage2 && /[?&]stage2\b/.test(location.search)) {
+    placePlayer('police'); G.jumpStage2(); enterPlay(); G.save();
+    G.toast('DEV SKIP: Stage Two \u2014 "Rookie Blue". Walk into the gold ring to take the job.', 6);
+    return;
+  }
+  placePlayer('cab'); P.x += 60; P.a = PI; enterPlay(); G.save();
   G.hidePlayer = true; G.camOverride = { x: W.LOC.clotilde.x - 40, y: W.LOC.clotilde.y }; S.timeLock = 5.9; S.time = 5.9;
   startMission({ id: 'intro', title: 'Prologue', steps: [G.PROLOGUE[0], G.PROLOGUE[1], { t: 'do', f: () => { G.hidePlayer = false; G.camOverride = null; G.cam3.init = false; G.cam.x = P.x; G.cam.y = P.y; S.timeLock = 9; S.time = 9; } }, G.PROLOGUE[2]].concat([{ t: 'do', f: () => { G.toast('Walk into the gold ring at the Crescent Cab stand to take your first job.', 6); } }]) }, { silent: true });
 };
@@ -427,10 +438,13 @@ G.continueGame = function (chosen) {
   P.y += 30;
   M.svcArmed.home = false;
   enterPlay();
+  { const d = G.MISSIONS[S.mi]; if (d && d.id === 'm15' && !S.flags.a2told) { S.flags.a2told = 1; setTimeout(() => { if (G.state === 'play') G.toast(ACT2_HINT, 10); }, 2500); } }   // a save that finished Act One on the old build
 };
 
 function boot() {
   W.generate(); G.buildColliders();
+  // Signs that disagreed with the story text. world.js is the source of these two strings; they are corrected here, after generation, because world.js was frozen for another change (see MERGE notes).
+  { const FIX = { "EDDIE'S": 'DEGAS', 'ELYSIAN ARMS APTS': 'ROSIER ARMS APTS' }; for (const b of W.buildings) if (b.sign && FIX[b.sign]) b.sign = FIX[b.sign]; }
   const cv = $('cv'); G.init3D(cv); G.initRender($('hud')); G.bindInput(cv); initServices();
   populateStatic();
   // attract mode: the Quarter at night
@@ -483,6 +497,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 G.debug = { startMission, next, fail, pass, M, pos, tickMission };
+G.failMission = fail;   // public handle for story data that has to blow its own job (Act Two, job 26)
 titlePoster();
 if (document.fonts && document.fonts.ready) { let done = false; const start = () => { if (!done) { done = true; requestAnimationFrame(() => setTimeout(boot, 30)); } }; document.fonts.ready.then(start); setTimeout(start, 1800); } else boot();
 })();
