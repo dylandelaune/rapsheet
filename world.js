@@ -40,15 +40,19 @@ function planBridge84() {
   if (last <= first) return null;
   const z0 = first * T + 4, z1 = (last + 1) * T - 4;
   const n = 4 * Math.max(2, Math.round((z1 - z0) / 240));
+  const rampN = Math.max(1, Math.round(n * .08)); // nodes over which the deck tapers down to grade at each landing
   const nodes = [];
   for (let i = 0; i <= n; i++) {
     const u = Math.min(i, n - i) / n;
     const k = Math.max(0, 1 - 5 * Math.abs(u - .25));
+    let h = 66 + 168 * k * k * k; // v2: cubed (not squared) falloff reads as a defined tower peak
+                                  // rather than a smooth gentle hump; taller peak (236 vs prior 150)
+                                  // gives the cantilever towers real visual dominance over the deck.
+    const edge = Math.min(i, n - i); // ramp the last few nodes at each end down to the street instead
+    if (edge < rampN) h = 3 + (h - 3) * (edge / rampN); // of letting the deck float in at a flat 66 floor
     nodes.push({
       z: z0 + (z1 - z0) * i / n,
-      h: 66 + 168 * k * k * k, // v2: cubed (not squared) falloff reads as a defined tower peak
-                               // rather than a smooth gentle hump; taller peak (236 vs prior 150)
-                               // gives the cantilever towers real visual dominance over the deck.
+      h,
       tower: 4 * i === n || 4 * i === 3 * n
     });
   }

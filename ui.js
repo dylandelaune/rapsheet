@@ -12,13 +12,13 @@ const CAST = G.CAST = {
   REMY: { name: 'Dalton Degas', skin: '#b37646', hair: '#362219', style: 'pomp', top: '#3a2a22', collar: '#f2efe6', bg: '#3b2450' },
   VO: { name: 'Dalton \u00b7 looking back', skin: '#e0ac80', hair: '#1a1410', style: 'pomp', top: '#3a2a22', collar: '#f2efe6', bg: '#1f3a40', vo: true },
   SIL: { name: 'Mr. Sil Fontenelli', skin: '#e8c4a0', hair: '#c9c9c9', style: 'slick', top: '#1f1f26', collar: '#f2efe6', glasses: 'tint', cigar: true, bg: '#40202a' },
-  DIZZY: { name: 'Jamey "Dizzy" Comeaux', skin: '#d9a47a', hair: '#0f0c0a', style: 'slick', top: '#b3262e', chain: true, scar: true, bg: '#4a2a1a' },
+  DIZZY: { name: 'Jamey "Dizzy" Perque', skin: '#d9a47a', hair: '#0f0c0a', style: 'slick', top: '#b3262e', chain: true, scar: true, bg: '#4a2a1a' },
   PROF: { name: 'The Professor', skin: '#f0d0b0', hair: '#d8d0bf', style: 'sides', top: '#9fb6bd', bowtie: '#7a3fb0', glasses: 'round', bg: '#22384a' },
-  TIBOY: { name: 'Chad "Ti-Boy" Comeaux', skin: '#d99a70', hair: '#4b2a21', style: 'shag', top: '#191b23', beard: '#28191b', glasses: 'shades', bg: '#2f4a30' },
+  TIBOY: { name: 'Chad "Ti-Boy" Perque', skin: '#d99a70', hair: '#4b2a21', style: 'shag', top: '#191b23', beard: '#28191b', glasses: 'shades', bg: '#2f4a30' },
   MAWMAW: { name: 'Maw-Maw Comeaux', skin: '#e3b898', hair: '#e6e6e6', style: 'curls', top: '#32669a', glasses: 'round', bg: '#2f4a30' },
   BOUCH: { name: 'Clement "Boucherie" Dufrene', skin: '#e6b89a', hair: '#3a2a1c', style: 'bald', top: '#f2efe6', beard: '#3a2a1c', apron: true, bg: '#4a1f1f' },
-  GUS: { name: 'Lt. Luke Fontenot, N.C.P.D.', skin: '#7a4f30', hair: '#1a1410', style: 'crop', top: '#b9a888', collar: '#f2efe6', tie: '#3d4f7a', stache: '#1a1410', bg: '#26324a' },
-  COLE: { name: 'Steve Richard', skin: '#e3bd9c', hair: '#b9bcc2', style: 'crop', top: '#16161a', glasses: 'shades', bg: '#1c2228' },
+  GUS: { name: 'Lt. Luke Troullier, N.C.P.D.', skin: '#7a4f30', hair: '#1a1410', style: 'crop', top: '#b9a888', collar: '#f2efe6', tie: '#3d4f7a', stache: '#1a1410', bg: '#26324a' },
+  COLE: { name: 'Steve Matherne', skin: '#e3bd9c', hair: '#b9bcc2', style: 'crop', top: '#16161a', glasses: 'shades', bg: '#1c2228' },
   DEACON: { name: 'Peter "Deacon" Batiste', skin: '#8a5a3a', hair: '#1a1410', style: 'hat', hatC: '#5a2a5a', top: '#5a2a5a', collar: '#f2efe6', stache: '#1a1410', thin: true, bg: '#3a2a14' },
   CLO: { name: 'Clotilde', skin: '#7a4f30', hair: '#f2c230', style: 'wrap', top: '#2f8f83', earrings: true, bg: '#402a14' },
   ODESSA: { name: 'Miss Odessa H\u00e9bert', skin: '#9c6a43', hair: '#bdbdbd', style: 'curls', top: '#e39ab0', apron: true, glasses: 'round', bg: '#4a2a3a' },
@@ -30,6 +30,8 @@ const CAST = G.CAST = {
   STL: { name: 'Answering machine \u00b7 St. Louis', skin: '#e8c8b0', hair: '#6b6b6b', style: 'slick', top: '#55585e', collar: '#f2efe6', tie: '#222', bg: '#22262c' },
   COP: { name: 'N.C.P.D.', skin: '#e0ac80', hair: '#1a1a22', style: 'hat', hatC: '#1f2f5a', top: '#3a5fa8', bg: '#1a2a4a' },
   RADIO: { name: 'On the radio', skin: '#555', hair: '#333', style: 'bald', top: '#333', bg: '#101820', radio: true },
+  ROYCE: { name: 'Royce Hollander', skin: '#e6b89a', hair: '#d9d2c2', style: 'hat', hatC: '#e8e2d0', top: '#c9b48a', collar: '#f2efe6', tie: '#7a2f2f', bg: '#3a2a14' },
+  VACHON: { name: 'Capt. Dudley Vachon, N.C.P.D. Vice', skin: '#e8c4a0', hair: '#6b6b6b', style: 'sides', top: '#2f3a4f', collar: '#f2efe6', tie: '#55585e', glasses: 'round', bg: '#1a2a4a' },
   GOON: { name: 'Dufrene\'s man', skin: '#d9a47a', hair: '#2a1a10', style: 'crop', top: '#5a5a3a', scar: true, bg: '#3a1a1a' }
 };
 /* Inked portraits by GPT-6.3 Astra (gptface.js, gptface2.js). face() returns the painter that knows this key; anything unknown falls through to the simple drawing below. */
@@ -204,18 +206,18 @@ const priorities = new Map([
 ["The Irish Cut", 3],
 ["The Exchange", 4],
 ["Faubourg Tambour", 5],
-["Faubourg Rosier", 6],
-["World's Fair", 7],
-["Couronne Point", 8],
-["Bayou Lanterne", 9],
-["Oleander Place", 20],
-["Press End", 21],
+["World's Fair", 6],
+["Couronne Point", 7],
+["Bayou Lanterne", 8],
+["Chicory Bend", 9],
+["Faubourg Rosier", 20],
+["Oleander Place", 21],
+["Press End", 22],
 ["Shell Ridge", 22],
 ["Lakeshore", 23],
 ["Mercy Ward", 24],
 ["Cotton Row", 25],
 ["Bellefleur", 26],
-["Chicory Bend", 27],
 ["Tin Shed Crossing", 32],
 ["Sugar Kettle", 33],
 ["Last Light", 34],
@@ -488,7 +490,7 @@ col: item[3] || "#fff",
 priority: priorities.has(text) ? priorities.get(text) : 15,
 order: i
 };
-}).filter(item => zoomed || item.priority <= 9);
+}).filter(item => zoomed || item.priority <= 10);
 
 labels.sort((a, b) =>
 a.priority - b.priority || a.order - b.order
@@ -652,7 +654,7 @@ if (attempt(q)) return;
 
 // Important overview labels get one final search through the
 // gaps between compass rays, especially around clustered blips.
-if (!zoomed && item.priority <= 9) {
+if (!zoomed && item.priority <= 10) {
   const radius = 130;
   const rows = [];
   candidates.length = 0;
@@ -1018,7 +1020,7 @@ instance.reset();
 })();
 UI.pause = function () { if (G.state !== 'play') return; G.state = 'pause'; UI.playChrome(false); show('pause', true); UI.bigMap($('mapcv')); try { AudioSys.duck(.8); AudioSys.engine(false); AudioSys.siren(false, 0); } catch (e) {}
   const st = $('pStory'); st.innerHTML = ''; const M = G.MISSIONS || []; const h = document.createElement('h3'); h.textContent = 'Jobs done: ' + Math.min(S.mi, M.length) + ' of ' + M.length + ' \u00b7 Doubloons: ' + S.dbl.length + ' of ' + (G.DBL ? G.DBL.length : 30); st.appendChild(h);
-  M.forEach((m, i) => { const p = document.createElement('p'); p.textContent = (i < S.mi ? '\u2713 ' : i === S.mi ? '\u25b8 ' : '\u00b7 ') + (i <= S.mi ? m.title + ' \u2014 ' + m.blurb : '???'); p.style.color = i < S.mi ? '#b8f0a8' : i === S.mi ? '#ffd95a' : '#777'; st.appendChild(p); });
+  M.forEach((m, i) => { if (m.id === 'm1' || m.id === 'm15') { const a = document.createElement('p'); a.textContent = m.id === 'm1' ? 'ACT ONE \u00b7 1984\u201385' : 'ACT TWO \u00b7 HURRICANE SEASON \u00b7 1985'; a.style.cssText = 'color:#ffd95a;letter-spacing:.08em;margin-top:10px;opacity:.85'; st.appendChild(a); } const p = document.createElement('p'); p.textContent = (i < S.mi ? '\u2713 ' : i === S.mi ? '\u25b8 ' : '\u00b7 ') + (i <= S.mi ? m.title + ' \u2014 ' + m.blurb : '???'); p.style.color = i < S.mi ? '#b8f0a8' : i === S.mi ? '#ffd95a' : '#777'; st.appendChild(p); });
   const gl = $('pGloss'); if (!gl.firstChild && window.FLAVOR) { const dl = document.createElement('dl'); FLAVOR.glossary.forEach(g => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = g.term; dd.textContent = g.meaning; dl.appendChild(dt); dl.appendChild(dd); }); gl.appendChild(dl); const h3 = document.createElement('h3'); h3.textContent = 'The Crescent Courier'; gl.appendChild(h3); FLAVOR.news.forEach(n => { const p = document.createElement('p'); p.textContent = n; gl.appendChild(p); }); } };
 UI.resume = function () { if (G.state !== 'pause') return; show('pause', false); G.state = 'play'; UI.playChrome(true); try { AudioSys.duck(0); } catch (e) {} };
 const case84 = $('case84');
