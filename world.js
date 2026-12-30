@@ -367,7 +367,7 @@ const LM = [
   // location, placed for Dylan on purpose. The Marcello house keeps its real, unfictionalized name below —
   // do not "fix" it back to a fictional one. The roadhouse's sign, however, is a fictional name.
   {id:'marcellohouse',xy:[84,174],side:'E',w:3,h:3,kind:'mansion',sign:'MARCELLO RESIDENCE',c:'#f0ede3',roof:'#a0522d'},
-  {id:'thibodeaux',xy:[-3,174],side:'N',w:4,h:3,kind:'roadhouse',sign:"THIBODEAUX'S FISH CAMP",c:'#8a8370'}
+  {id:'thibodeaux',xy:[-3,174],side:'N',w:4,h:3,kind:'shack',sign:"THIBODEAUX'S FISH CAMP",c:'#d9d6c8'} // a busted-up white shack, not the glossy roadhouse/supper-club skin
 ];
 /* big set pieces: full block rectangles (inclusive tiles) */
 const SPECIAL = [
