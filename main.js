@@ -415,13 +415,22 @@ G.newGame = function () {
   /* dev/debug save point for Stage Two (missions_29_43.js): ?stage2 in the URL skips straight to its opening
      mission instead of replaying Act One/Two, the same convention as the existing ?nofx/?noshadow flags. */
   if (G.jumpStage2 && /[?&]stage2\b/.test(location.search)) {
-    placePlayer('police'); G.jumpStage2(); enterPlay(); G.save();
-    G.toast('DEV SKIP: Stage Two \u2014 "Rookie Blue". Walk into the gold ring to take the job.', 6);
-    return;
+    G.newGameStage2(); return;
   }
   placePlayer('cab'); P.x += 60; P.a = PI; enterPlay(); G.save();
   G.hidePlayer = true; G.camOverride = { x: W.LOC.clotilde.x - 40, y: W.LOC.clotilde.y }; S.timeLock = 5.9; S.time = 5.9;
   startMission({ id: 'intro', title: 'Prologue', steps: [G.PROLOGUE[0], G.PROLOGUE[1], { t: 'do', f: () => { G.hidePlayer = false; G.camOverride = null; G.cam3.init = false; G.cam.x = P.x; G.cam.y = P.y; S.timeLock = 9; S.time = 9; } }, G.PROLOGUE[2]].concat([{ t: 'do', f: () => { G.toast('Walk into the gold ring at the Crescent Cab stand to take your first job.', 6); } }]) }, { silent: true });
+};
+// Dev/debug save point for Stage Two, callable directly (title-screen button) or via the ?stage2
+// URL flag above; resets to a fresh save seated at Stage Two's opening mission rather than replaying
+// Act One/Two first.
+G.newGameStage2 = function () {
+  if (G.resetProps84) G.resetProps84();
+  if (M.cur) cleanupMission(false); S.mi = 0; S.money = 40; S.dbl = []; S.wpn = { fist: 1, pistol: 0, shotgun: 0, smg: 0 }; S.cur = 'fist'; S.flags = {}; S.stats.hurt = 0; S.stats.fares = 0; S.heat = 0; S.timeLock = null; S.time = 9; S.parade = false;
+  populateStatic();
+  if (!G.jumpStage2) { G.toast('Stage Two content not loaded.', 4); placePlayer('cab'); enterPlay(); G.save(); return; }
+  placePlayer('police'); G.jumpStage2(); enterPlay(); G.save();
+  G.toast('DEV SKIP: Stage Two \u2014 "Rookie Blue". Walk into the gold ring to take the job.', 6);
 };
 G.continueGame = function (chosen) {
   const o = chosen || loadObj();
@@ -454,6 +463,7 @@ function boot() {
   const go = fn => () => { try { AudioSys.init(); AudioSys.theme && AudioSys.theme(false); AudioSys.setStation(Math.floor(Math.random() * AudioSys.stations.length)); AudioSys.radio(false); } catch (e) {} U.sfx('select'); fn(); };
   $('title').addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button')) return; try { AudioSys.init(); AudioSys.theme && AudioSys.theme(true); } catch (err) {} });
   $('tStart').addEventListener('click', go(G.newGame)); $('tCont').addEventListener('click', go(G.continueGame));
+  if ($('tStage2')) $('tStage2').addEventListener('click', go(G.newGameStage2));
   $('title').classList.remove('loading');
 
   G.files84.start = data => go(() => {
