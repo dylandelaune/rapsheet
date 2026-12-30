@@ -59,7 +59,7 @@ function planBridge84() {
                                   // rather than a smooth gentle hump; taller peak (236 vs prior 150)
                                   // gives the cantilever towers real visual dominance over the deck.
     const edge = Math.min(i, n - i); // ramp the last few nodes at each end down toward the street, but
-    const LANDING_FLOOR = 26; // keep a real floor (not ~0) so the near-road truss members read as
+    const LANDING_FLOOR = 52; // doubled clearance floor so a box truck reads as clearing the opening
                                // overhead clearance from the low driving camera, not a wall across the road
     if (edge < rampN) h = LANDING_FLOOR + (h - LANDING_FLOOR) * (edge / rampN);
     nodes.push({
