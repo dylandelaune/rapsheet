@@ -439,7 +439,7 @@ G.damageVehicle = damageVehicle;
 function explode(v) {
   v.fireT = 0; v.dead = true; v.ai = 'parked'; v.driver = false; v.siren = false; v.vx = v.vy = 0;
   sfxAt('explode', v.x, v.y, 1); G.cam.shake = 14; for (let i = 0; i < 26; i++) part(v.x + rand(-14, 14), v.y + rand(-14, 14), i % 3 ? 'fire' : 'smoke', rand(-80, 80), rand(-80, 80));
-  if (P.car === v) { P.car = null; hurtPlayer(200, 'fire'); }
+  if (P.car === v) { console.log('[DEBUG audio] player car exploded under them; P.car nulled without AudioSys.engine/radio stop', { carType: v.type }); P.car = null; try { AudioSys.engine(false); AudioSys.radio(false); } catch (e) {} hurtPlayer(200, 'fire'); }
   if (!P.car && Math.hypot(P.x - v.x, P.y - v.y) < 85) hurtPlayer(70, 'fire');
   for (const p of G.peds) if (p.st !== 'dead' && Math.hypot(p.x - v.x, p.y - v.y) < 85) hurtPed(p, 200, null, v.x, v.y);
   for (const o of G.vehicles) if (o !== v && !o.dead && Math.hypot(o.x - v.x, o.y - v.y) < 95) { damageVehicle(o, 60); const d = Math.hypot(o.x - v.x, o.y - v.y) || 1; o.vx += (o.x - v.x) / d * 120; o.vy += (o.y - v.y) / d * 120; }
@@ -3889,7 +3889,7 @@ if (G.streetcarRide84) return;
     const o = v.spec.Wd / 2 + 11, A = [v.x + s * o, v.y - c * o], B = [v.x - s * o, v.y + c * o], tg = G.R && G.R.target, sc = q => W.solidPx(q[0], q[1]) ? 1e9 : (tg ? Math.hypot(q[0] - tg.x, q[1] - tg.y) : (W.roadLike(W.tileAt(Math.floor(q[0] / T), Math.floor(q[1] / T))) ? 1 : 0)); const best = sc(A) <= sc(B) ? A : B; let ex = best[0], ey = best[1];
     if (W.solidPx(ex, ey)) { ex = v.x - c * (v.spec.L / 2 + 10); ey = v.y - s * (v.spec.L / 2 + 10); }
     v.doorAnimStart = performance.now(); v.doorSide = (-(ex - v.x) * s + (ey - v.y) * c) >= 0 ? 1 : -1;
-    P.x = ex; P.y = ey; P.car = null; v.driver = false; v.ai = 'parked'; v.used = true; G.lastCar = v; sfx('door'); try { AudioSys.engine(false); AudioSys.radio(false); } catch (e) {}
+    P.x = ex; P.y = ey; P.car = null; v.driver = false; v.ai = 'parked'; v.used = true; G.lastCar = v; sfx('door'); console.log('[DEBUG audio] normal car exit: door sfx + engine/radio off', { carType: v.type }); try { AudioSys.engine(false); AudioSys.radio(false); } catch (e) {}
     for (const p of G.peds) if (p.inCar) { p.inCar = false; p.x = v.x + s * (v.spec.Wd / 2 + 10); p.y = v.y - c * (v.spec.Wd / 2 + 10); pushOut(p, 6); }
     if (G.onExitCar) G.onExitCar(v); return; }
   const v = nearestVehicle(P.x, P.y, 46 * T / 32); if (!v) return; if (v.locked) { G.toast(v.locked); return; }

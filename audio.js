@@ -1913,9 +1913,9 @@ var recordings84 = (function () {
     radio: function (on) {
       on = !!on;
       if (on === radioOn) return;
-      radioOn = on;
       try {
-        if (!wake()) return;
+        if (!wake()) { console.log('[DEBUG audio] radio(' + on + ') wake() failed (no ctx yet) — radioOn NOT updated so this call will be retried next time'); return; }
+        radioOn = on;
         applyLevels();
         if (on) retune(); else recordings84.sync(false);   // fresh fade-in with a tuning crackle; off just fades radioG
       } catch (e) {}
@@ -2029,8 +2029,10 @@ var recordings84 = (function () {
     ambient: function (kind) {
       if (kind !== 'day' && kind !== 'night' && kind !== 'parade' && kind !== 'river' && kind !== 'none') return;
       if (kind === ambKind) return;
-      ambKind = kind;
-      try { if (wake()) startBed(kind); } catch (e) {}
+      // DEBUG: temporary logging to help diagnose car-exit/ambience reports
+      var awake = false;
+      try { awake = wake(); if (awake) { ambKind = kind; startBed(kind); } } catch (e) {}
+      if (!awake) console.log('[DEBUG audio] ambient("' + kind + '") wake() failed (no ctx yet) — ambKind NOT updated so this kind will be retried next time');
     },
 
     sting: function (name) {
