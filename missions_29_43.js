@@ -107,7 +107,7 @@ const STAGE2 = [
     say(['VO', "I signed the papers six months after they forced my uncle out for refusing to look away from a precinct shakedown. The 9th District was the worst house in the city, which is exactly why Reyes's office wanted me in it."],
         ['SHIFT SGT.', "Out here, 'by the book' is a suggestion, not a title. You'll learn the difference, or you'll transfer, or you'll get hurt. Pick one."],
         ['VO', "I picked a fourth thing. I didn't tell him about it."]),
-    { t: 'do', f: (m, A) => { A.V('cruiser', 'cruiser', 'police@', { tag: 'PATROL CRUISER' }); } },
+    { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); } },
     { t: 'enter', v: 'cruiser', txt: 'Take the cruiser out on patrol.' },
     { t: 'go', at: PATROL_LOOP, r: 110, veh: 'cruiser', keep: ['cruiser'], txt: 'Run the patrol loop: Cypress Avenue into Pierce Avenue, into the 9th District.' },
     { t: 'choice', key: 'a3cred', title: 'A credibility check', text: "The shift sergeant is on the radio, asking how you want to log a loitering stop that could go either way.", opts: [
@@ -184,7 +184,7 @@ const STAGE2 = [
 /* ---- m35 Whisper Campaign ---- */
 { id: 'm35', poster: 'quarter', title: 'Whisper Campaign', blurb: 'Picou starts building a case to discredit her.', start: 'police', glyph: 'T', reward: 400, time: 21,
   steps: [
-    { t: 'do', f: (m, A) => { A.V('cruiser', 'cruiser', 'police@', { tag: 'PATROL CRUISER' }); } },
+    { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); } },
     { t: 'enter', v: 'cruiser', txt: 'Drive the Seawall Boulevard / Shoreline Drive corridor.' },
     { t: 'go', at: CORRIDOR, r: 120, veh: 'cruiser', keep: ['cruiser'], txt: 'Patrol Seawall Boulevard and Shoreline Drive, then head back to the station house.' },
     { t: 'go', at: kerb(TCH), r: 110, veh: 'cruiser', keep: ['cruiser'], txt: 'Return to the Tchoupitoulas House.' },
