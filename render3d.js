@@ -7517,7 +7517,9 @@ function carMesh(v) {
 const PFRAMES = [{ moving: false }, { moving: true, phase: 0 }, { moving: true, phase: PI / 2 }, { moving: true, phase: PI }, { moving: true, phase: PI * 1.5 }, { moving: false, punch: 1 }, { moving: false, gun: true }, { down: true }];
 const HFRAMES = [{ moving: false }]; for (let k = 0; k < 8; k++) HFRAMES.push({ moving: true, phase: k * PI / 4 }); for (let k = 0; k < 8; k++) HFRAMES.push({ moving: true, run: true, phase: k * PI / 4 }); HFRAMES.push({ wind: 1 }, { punch: 1 }, { gun: true }, { down: true });   // hero flip-book: idle, 8 walk, 8 run, wind-up, punch, gun, down
 HFRAMES.push({ moving: true, phase: 0, bridge: true }, { moving: true, phase: PI, bridge: true });   // idle<->walk/run transition poses: 21 left-lead, 22 right-lead
+HFRAMES.push({ punch: .4 });   // 23: strike recoiling back toward guard, bridges the punch pose back to idle instead of snapping
 PFRAMES.push({ moving: true, phase: 0, bridge: true }, { moving: true, phase: PI, bridge: true });   // 8 left-lead, 9 right-lead
+PFRAMES.push({ moving: false, punch: .4 });   // 10: same recoil pose for peds, so their punch doesn't pop straight back to idle
 function dogGroup(ph, lying) { if (window.G3M && G3M.dog) { try { return G3M.dog(ph, lying, G.lowSpec ? 0 : 1); } catch (e) {} } const g = new THREE.Group(), o = new THREE.Mesh(new THREE.BoxGeometry(14, 6, 6), new THREE.MeshLambertMaterial({ color: 0x8a5a2a })); o.position.y = lying ? 3 : 7; g.add(o); return g; }
 function bakeDog() { const fr = []; for (const st of [[0, 0], [.001, 0], [1.57, 0], [3.14, 0], [4.71, 0], [0, 0], [0, 0], [0, 1]]) { const b = newBatch(), g = dogGroup(st[0], st[1]); bake(g, b, null); g.traverse(o => o.geometry && o.geometry.dispose()); fr.push(batchGeo(b)); } /* Dog gait transitions: 8 left lead, 9 right lead */ fr.push(fr[1], fr[3]); return fr; }
 function bakePed(look, busk, hero, far) {
@@ -7758,13 +7760,13 @@ function gaitFrame(p, hero, moving, now) {
 }
 function heroFrame(p) {
   if (p.st === 'dead' || p.st === 'down') { heroGaits.delete(p); return 20; }
-  if (p.punchT > 0) { heroGaits.delete(p); return p.punchT > .13 ? 17 : 18; }
+  if (p.punchT > 0) { heroGaits.delete(p); return p.punchT > .14 ? 17 : p.punchT > .05 ? 18 : 23; }
   if (!p.moving && S.cur !== 'fist') { heroGaits.delete(p); return 19; }
   return gaitFrame(p, true, !!p.moving, performance.now());
 }
 function pedFrame(p, isPlayer) {
   if (p.st === 'dead' || p.st === 'down') { pedGaits.delete(p); return 7; }
-  if (p.punchT > 0) { pedGaits.delete(p); return 5; }
+  if (p.punchT > 0) { pedGaits.delete(p); return p.punchT > .08 ? 5 : 10; }
   const moving = isPlayer ? p.moving : (Math.abs(p.vx) + Math.abs(p.vy) > 4);
   if (!moving) { const gun = isPlayer ? S.cur !== 'fist' : (p.wpn && p.wpn !== 'fist' && (p.kind === 'goon' || p.hostile || (p.kind === 'cop' && G.heatLevel() > 1))); if (gun) { pedGaits.delete(p); return 6; } }
   return gaitFrame(p, false, moving, performance.now());
