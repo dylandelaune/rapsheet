@@ -2028,8 +2028,11 @@ var recordings84 = (function () {
 
     ambient: function (kind) {
       if (kind !== 'day' && kind !== 'night' && kind !== 'parade' && kind !== 'river' && kind !== 'none') return;
+      // Nudge a suspended context every time this is called (every ~1.5s on foot), not only on a
+      // kind change: engine() does this every frame while driving, which is why sound recovers as
+      // soon as you get in a car but not while walking/idle/in dialogue with the same ambient kind.
+      try { wake(); } catch (e) {}
       if (kind === ambKind) return;
-      // DEBUG: temporary logging to help diagnose car-exit/ambience reports
       var awake = false;
       try { awake = wake(); if (awake) { ambKind = kind; startBed(kind); } } catch (e) {}
       if (!awake) console.log('[DEBUG audio] ambient("' + kind + '") wake() failed (no ctx yet) — ambKind NOT updated so this kind will be retried next time');
