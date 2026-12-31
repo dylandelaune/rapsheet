@@ -137,7 +137,7 @@ const STAGE2 = [
 /* ---- m31 Quiet Word ---- */
 { id: 'm31', poster: 'quarter', title: 'Quiet Word', blurb: "A witness who needs convincing not to see what she saw.", start: 'police', glyph: 'T', reward: 350, time: 21.5,
   steps: [
-    { t: 'do', f: (m, A) => { A.P('witness', 'civ', GARDENS('m31'), { look: A.look('YVETTE'), st: 'idle', invuln: true, label: 'TENANT' }); } },
+    { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); A.P('witness', 'civ', GARDENS('m31'), { look: A.look('YVETTE'), st: 'idle', invuln: true, label: 'TENANT' }); } },
     { t: 'go', at: kerb(() => GARDENS('m31')), r: 120, veh: 'cruiser', keep: ['cruiser'], txt: 'Drive to a tenant\u2019s unit at Gentilly Gardens, reached via Lock Street.' },
     afoot(() => GARDENS('m31'), 'Go talk to the tenant alone.'),
     { t: 'choice', key: 'a3quiet', title: 'Quiet word', text: 'Picou wants this witness to recant. There\u2019s a line between convincing and something Theo won\u2019t cross.', opts: [
@@ -151,7 +151,7 @@ const STAGE2 = [
 /* ---- m32 The Gardens Run ---- */
 { id: 'm32', poster: 'pelican', title: 'The Gardens Run', blurb: "A ride-along with a man who thinks zoning is a kind of honesty.", start: 'police', glyph: 'T', reward: 250, time: 22,
   steps: [
-    { t: 'do', f: (m, A) => { A.P('picou2', 'civ', 'police', { look: A.look('PICOU'), st: 'follow', invuln: true, label: 'SGT. PICOU' }); } },
+    { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); A.P('picou2', 'civ', 'police', { look: A.look('PICOU'), st: 'follow', invuln: true, label: 'SGT. PICOU' }); } },
     { t: 'go', at: kerb(() => GARDENS('m32')), r: 160, veh: 'cruiser', keep: ['cruiser'], withP: 'picou2', txt: 'Drive Picou on a guided loop through Gentilly Gardens, past Castelar Street, ending at Maurepas\u2019s numbers window.' },
     say(['PICOU', "Every building you see, somebody in my building gets paid. That's not corruption, rook. That's zoning."]),
     { t: 'choice', key: 'a3gardens', title: 'Riding along', text: 'A small dialogue choice \u2014 nothing here fails the mission.', opts: [
@@ -162,7 +162,7 @@ const STAGE2 = [
 /* ---- m33 Paper Trail ---- */
 { id: 'm33', poster: 'quarter', title: 'Paper Trail', blurb: 'The evidence room, after hours.', start: 'police', glyph: 'T', reward: 500, time: 23.5,
   steps: [
-    { t: 'do', f: () => { S.flags.suspicion33 = 0; } },
+    { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); S.flags.suspicion33 = 0; } },
     afoot(TCH, 'Walk into the Tchoupitoulas House \u2014 the 9th District\u2019s own satellite station house, apart from Cypress Avenue Central.'),
     say(['VO93', "The evidence room introduces a new kind of fear: not getting caught holding a gun, but getting caught holding a camera."]),
     { t: 'collect', keep: ['cruiser'], clean: true, txt: 'Photograph the ledger pages before the suspicion meter maxes.', items: [
@@ -223,7 +223,7 @@ const STAGE2 = [
 /* ---- m37 The Diner Job ---- */
 { id: 'm37', poster: 'pelican', title: 'The Diner Job', blurb: 'A 911 call, and the worst scene of the campaign.', start: 'police', glyph: 'T', reward: 400, time: 2,
   steps: [
-    { t: 'do', f: (m, A) => { A.P('landry', 'civ', DINER, { look: A.look('LANDRY'), st: 'idle', invuln: true, label: 'CAPT. LANDRY' }); } },
+    { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); A.P('landry', 'civ', DINER, { look: A.look('LANDRY'), st: 'idle', invuln: true, label: 'CAPT. LANDRY' }); } },
     { t: 'go', at: kerb(DINER), r: 120, veh: 'cruiser', keep: ['cruiser'], txt: 'Respond to the 911 call at the 24-hour diner on Crown Street, near the Crown Street Ferry landing.' },
     afoot(DINER, 'Walk into the diner.'),
     say(['VO93', "Suggs and a civilian associate had robbed the place and it had spiraled into a triple homicide \u2014 one of them an off-duty officer who'd been working security and recognized him."],
@@ -251,7 +251,7 @@ const STAGE2 = [
 /* ---- m39 The Hit ---- */
 { id: 'm39', poster: 'pelican', title: 'The Hit', blurb: "Picou orders Yvette's murder to kill the complaint for good.", start: 'police', glyph: 'T', reward: 600, time: 4,
   steps: [
-    { t: 'do', f: (m, A) => { A.P('yvette2', 'civ', GARDENS('m39'), { look: A.look('YVETTE'), st: 'idle', invuln: true, label: 'YVETTE PRUDHOMME' }); S.flags.hitRace = 0; } },
+    { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); A.P('yvette2', 'civ', GARDENS('m39'), { look: A.look('YVETTE'), st: 'idle', invuln: true, label: 'YVETTE PRUDHOMME' }); S.flags.hitRace = 0; } },
     say(['PICOU', "This was never about her. It's about everybody watching what happens to people who talk."]),
     { t: 'choice', key: 'a3hit', title: "Race or fight", text: "Yvette's apartment at Gentilly Gardens is the scene. Race Doucette's extraction team there along Lock Street and Cypress Avenue, or go in yourself.", opts: [
         { k: 'race', label: 'Race to Cypress Avenue Central and call it in', sub: 'Fastest if the roads are clear.' },
@@ -268,7 +268,7 @@ const STAGE2 = [
 /* ---- m40 What's Left of Her ---- */
 { id: 'm40', poster: 'quarter', title: "What's Left of Her", blurb: 'The handover decision.', start: 'police', glyph: 'T', reward: 300, time: 7,
   steps: [
-    { t: 'do', f: (m, A) => { A.P('reyes', 'civ', HQ, { look: A.look('REYES'), st: 'idle', invuln: true, label: 'SUPT. REYES' }); } },
+    { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); A.P('reyes', 'civ', HQ, { look: A.look('REYES'), st: 'idle', invuln: true, label: 'SUPT. REYES' }); } },
     { t: 'go', at: kerb(HQ), r: 120, veh: 'cruiser', keep: ['cruiser'], txt: "Drive to Cypress Avenue Central \u2014 Reyes's office, NCPD HQ." },
     afoot(HQ, "Walk up to Reyes's office."),
     say(['REYES', "I didn't come here to make friends in that building. I came here to make sure there's a building left worth saving."]),
@@ -303,7 +303,7 @@ const STAGE2 = [
 /* ---- m42 Thin Blue Line ---- */
 { id: 'm42', poster: 'quarter', title: 'Thin Blue Line', blurb: 'Picou goes rogue rather than be arrested.', start: 'police', glyph: 'T', reward: 1200, time: 1,
   steps: [
-    { t: 'do', f: (m, A) => { A.V('picouCar', 'sedan', TCH, { tag: "PICOU'S SEDAN", color: '#2a2a2a', ai: 'chase' }); A.P('picou5', 'goon', TCH, { wpn: 'pistol', label: 'SGT. PICOU', group: 'picouFinal', hostile: true, hp: 130 }); } },
+    { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); A.V('picouCar', 'sedan', TCH, { tag: "PICOU'S SEDAN", color: '#2a2a2a', ai: 'chase' }); A.P('picou5', 'goon', TCH, { wpn: 'pistol', label: 'SGT. PICOU', group: 'picouFinal', hostile: true, hp: 130 }); } },
     say(['PICOU', "This was never about her."]),
     { t: 'go', at: CORRIDOR, r: 150, veh: 'cruiser', keep: ['cruiser'], txt: 'Chase Picou along the Seawall Boulevard / Shoreline Drive corridor toward the levee.' },
     { t: 'go', at: kerb(LEVEE), r: 120, veh: 'cruiser', keep: ['cruiser'], txt: 'Run him down to the levee near Front Levee Street for the final standoff.' },
