@@ -8,7 +8,7 @@
   'use strict';
 
   // ------------------------------------------------------------------ state
-  var ctx = null, master, comp, outGain, musicBus, duckG, radioG, sfxBus, ambBus, ambFar, stingBus, revSend;
+  var ctx = null, master, comp, outGain, musicBus, duckG, radioG, sfxBus, ambBus, ambDuckG, ambFar, stingBus, revSend;
   var mSend, tSend, themeVol, distCurve = null;
   var noiseBuf = null, waves = {};
   var OUT = null;                       // current destination for instrument helpers
@@ -1836,11 +1836,12 @@ var recordings84 = (function () {
   // ---------------------------------------------------------- setup / misc
   function applyLevels() {
     if (!ctx) return;
-    var now = ctx.currentTime, mv = musicVol * 0.8, dk = 1 - 0.88 * duckAmt;
+    var now = ctx.currentTime, mv = musicVol * 0.8, dk = 1 - 0.88 * duckAmt, ambDk = 1 - 0.55 * duckAmt;
     master.gain.setTargetAtTime(muted ? 0 : 0.8, now, 0.03);
     musicBus.gain.setTargetAtTime(mv, now, 0.05);
     sfxBus.gain.setTargetAtTime(sfxVol * 0.75, now, 0.05);
     duckG.gain.setTargetAtTime(dk, now, 0.12);
+    ambDuckG.gain.setTargetAtTime(ambDk, now, 0.12);
     radioG.gain.setTargetAtTime(radioOn ? 1 : 0, now, 0.13);
     mSend.gain.setTargetAtTime(radioOn ? mv * dk : 0, now, 0.12);   // music reverb send follows the radio faders
     themeVol.gain.setTargetAtTime(mv, now, 0.05);
@@ -1896,7 +1897,8 @@ var recordings84 = (function () {
     duckG = ctx.createGain(); duckG.connect(radioG);
     musicBus = ctx.createGain(); musicBus.connect(duckG);
     themeVol = ctx.createGain(); themeVol.connect(master);          // the title theme bypasses the radio faders
-    ambBus = ctx.createGain(); ambBus.gain.value = 0.9; ambBus.connect(sfxBus);
+    ambDuckG = ctx.createGain(); ambDuckG.connect(sfxBus);
+    ambBus = ctx.createGain(); ambBus.gain.value = 0.9; ambBus.connect(ambDuckG);
     ambFar = ctx.createBiquadFilter(); ambFar.type = 'lowpass'; ambFar.frequency.value = 1400;
     var farG = ctx.createGain(); farG.gain.value = 0.22; ambFar.connect(farG); farG.connect(ambBus);
     stingBus = ctx.createGain(); stingBus.gain.value = 0.85; stingBus.connect(sfxBus);

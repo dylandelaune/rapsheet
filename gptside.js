@@ -653,6 +653,149 @@ say(
 ['DIZZY', 'She used to be an insurance adjuster. Precision is a professional courtesy.']
 )
 ]
+},
+{
+id: 'side_two_cars',title: 'Two Cars Back',giver: 'RAY',start: 'fair',reward: 700,
+blurb: 'A nervous Fair purchasing clerk has an envelope full of contract fraud and a brown sedan following him. Losing the sedan is easy. Figuring out who replaced it is the job.',
+steps: [
+say(
+['RAY', 'You working?'],
+['REMY', 'Depends.'],
+['RAY', 'I need a ride downtown. You see that brown Ford across the street? I had breakfast with that automobile this morning.'],
+['REMY', 'What are you carrying?'],
+['RAY', 'Paper. The kind eleven different contractors would pay a considerable amount of money to get back. I can give you six hundred dollars.'],
+['REMY', 'That is not what I asked you.'],
+['RAY', 'It is what I have got.']
+),
+vehicle('rayEnvelope', 'sedan', 'fair', 'Ray\'s brown-Ford tail'),
+go('fair', 'Get Ray in the car. Keep the envelope down.'),
+say(
+['REMY', 'What is in the envelope?'],
+['RAY', 'The original bids. Eleven contracts. Same company got every one, by exactly one dollar.'],
+['REMY', 'They are very good.']
+),
+heat(0, 'The brown sedan peels off at the next light. Something else picks up the tail.'),
+say(
+['REMY', 'There. He turned off.'],
+['RAY', 'Who is that behind us now?'],
+['REMY', 'How long has he been there?'],
+['RAY', 'I was hoping you knew.']
+),
+lose('Circle the block, pull over or double back to pick out both tails, then lose them clean for ten seconds.'),
+go('wharf', 'Take Ray to the old freight office in the Warehouse District.', deadline('fair', 'wharf', 25)),
+say(
+['RAY', 'Keep going.'],
+['REMY', 'Who is that?'],
+['RAY', 'Frank Voss. He signs the contracts.']
+),
+choice(
+'side_two_cars_ending',
+'Nine hundred dollars',
+'Voss offers nine hundred for the envelope and a quiet drive home for everybody. Ray already paid you six.',
+[
+['carbon', 'Drive away with Ray.'],
+['supper', 'Hand Voss the envelope.']
+]
+),
+say(
+['VOSS', 'How\'d that upstairs addition turn out, Ray?'],
+['REMY', 'Get me out of here.']
+)
+]
+},
+{
+id: 'side_everybody_down',title: 'Everybody Down',giver: 'LEON',start: 'bar',reward: 150,
+blurb: 'A terrified kid comes out of a neighborhood grocery with a pistol and a handful of cash. An off-duty cop draws down. Dalton is standing directly between them.',
+steps: [
+say(
+['BEA', 'Leon! You get your ass back in here!'],
+['LEON', 'Stay inside, Miss Bea!'],
+['LANDRY', 'POLICE! DROP IT! EVERYBODY DOWN! GET ON THE GODDAMN GROUND!'],
+['LEON', 'Mister. Please don\'t get down. Please.']
+),
+say(
+['REMY', 'Hey. What\'s your name?'],
+['LEON', 'Leon.'],
+['REMY', 'All right, Leon. Look at me. You keep pointing that thing at him, he might shoot.'],
+['LEON', 'I didn\'t shoot anybody.'],
+['BEA', 'He didn\'t, Al!'],
+['LANDRY', 'I can see the goddamn gun, Beatrice!']
+),
+say(
+['REMY', 'How much you get?'],
+['BEA', 'Twenty-eight dollars. He left the tens underneath the tray.'],
+['BEA', 'Your mama\'s been buying groceries in here since before you were born. You could\'ve asked me for twenty-eight dollars.'],
+['LEON', 'I know.']
+),
+choice(
+'side_everybody_down_handoff',
+'Keep everybody alive',
+'Leon lowers the weapon. Landry wants a clear shot. Dalton is still the only thing in the way.',
+[
+['talk', 'Walk him down. Take the gun yourself.'],
+['clear', 'Clear the line and let Landry take it from here.']
+]
+),
+say(
+['REMY', 'Give it to me.'],
+['LEON', 'He\'s gonna shoot me when I move.'],
+['REMY', 'Al. He\'s giving it to me.'],
+['LANDRY', 'Then let him.']
+),
+say(
+['BEA', 'Hundred and fifty dollars.'],
+['REMY', 'You just told me there was twenty-eight in the register.'],
+['BEA', 'I told you what he got out of it.']
+)
+]
+},
+{
+id: 'side_four_ten',title: 'The Four-Ten',giver: 'VINCE',start: 'cab',reward: 200,
+blurb: 'A well-dressed stranger on the streetcar offers two hundred dollars to say they\'ve been riding together for twenty minutes. He has rehearsed everything except the one detail Dalton heard while boarding.',
+steps: [
+say(
+['MOTORMAN', 'Keep your change, folks. Fare box\'s been jammed since lunch. Just get on.']
+),
+say(
+['VINCE', 'You interested in making two hundred dollars? Couple of gentlemen are gonna get on this car in a minute. They\'re gonna ask you about me.'],
+['REMY', 'Where were you?'],
+['VINCE', 'Sitting here. With you. We caught the four-ten downtown. You were a dime short, I put one in for you. Then I told you about my divorce.']
+),
+choice(
+'side_four_ten_alibi',
+'The rehearsal',
+'Vince\'s story has the fare box taking a dime that was never collected — the motorman said it\'s been broken since lunch.',
+[
+['correct', 'Tell him the fare box is broken.'],
+['silent', 'Keep what you heard to yourself.']
+]
+),
+say(
+['KEENE', 'Afternoon, Vincent.'],
+['VINCE', 'Walter. How\'s your wife?'],
+['KEENE', 'How long you been sitting with Mr. Marino?'],
+['KEENE', 'Who paid your fare?']
+),
+choice(
+'side_four_ten_testimony',
+'Three questions',
+'Keene wants it straight: who paid the fare, and how long has Dalton really been sitting here.',
+[
+['alibi', 'Since downtown. Nobody paid, the box is busted.'],
+['truth', 'About a minute ago. I don\'t know him.'],
+['bribe', 'He offered me two hundred dollars.']
+]
+),
+say(
+['KEENE', 'You know a fellow named Louis D\'Amico? Somebody walked in and broke every finger on his right hand. Then they did the left.'],
+['KEENE', 'You still comfortable with what you told me?']
+),
+say(
+['VINCE', 'Pleasure doing business with you.'],
+['REMY', 'D\'Amico. You break his hands?'],
+['VINCE', 'Three months ago, my sister had to learn how to eat with her left hand. She didn\'t care for it.']
+)
+]
 }
 ];
 var collectibles = {
