@@ -2821,7 +2821,10 @@ const SIGN93 = { cab: 'CRESCENT CAB CO. (CLOSED)', clotilde: "CLOTILDE'S (SPACE 
 function addSign(grp, b) {
   if (!b.sign) return; const big = !!b.lm, mom = b.momHouse84 === true; let s;
   let signText = b.sign;
-  if (!mom && b.lm && G.era93 && G.era93() && SIGN93[b.lm]) signText = SIGN93[b.lm];
+  if (!mom && G.era93 && G.era93()) {
+    if (b.lm && SIGN93[b.lm]) signText = SIGN93[b.lm];
+    else { const t93 = window.FLAVOR && FLAVOR.O93 && FLAVOR.O93.signsText; if (t93 && t93[signText]) signText = t93[signText]; }
+  }
   if (mom) {
     try { s = momPlate84(b.sign); }
     catch (e) { console.warn("418 plaque", e); }

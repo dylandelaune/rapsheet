@@ -28,6 +28,14 @@ var F = [
 ["Would you mind turning the radio down a little?","My son moved to Houston for work. His room's still exactly how he left it.","Thank you for the company."]
 ];
 G.FARES = F.map(function (a) { return { hail: a[0], chat: a[1], tip: a[2] }; });
+/* 1993 overrides for fares whose chat line framed the 1984 Fair or an oil-bust layoff as
+ * breaking news; same sparse index->text idea as flavor.js's O93. Picked at use in main.js. */
+var FARE_O93 = {
+  1: "Twenty years designing oil platforms. They still can't decide if they're hiring or firing out there.",
+  2: "My casino boat paycheck bounced. Apparently the house always wins, even against payroll.",
+  20: "Casino visitors leave towels all over the floor. At least Texans leave tips."
+};
+G.FARES93 = G.FARES.map(function (f, i) { return FARE_O93[i] != null ? { hail: f.hail, chat: FARE_O93[i], tip: f.tip } : f; });
 G.ENDX = {
   witness_clean: "I told them everything I knew. For once, the people paying for what I did were the people who had asked me to do it. Nobody ever answered for the Evangeline. The file closed unsolved, and I let it stay that way.",
   witness_dirty: "They called me a cooperating witness. I could name every man I worked for, but not every innocent person I hurt. That distinction never sat right with me. The Evangeline stayed unsolved too, filed in with everybody I couldn't name.",

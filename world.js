@@ -500,6 +500,10 @@ const PAL = {
   store: ['#c96f5a','#5d7a9a','#d9a05b','#7fa88c','#a8687e','#8a7ab5']
 };
 function signFor(d, rnd) { const F = window.FLAVOR && window.FLAVOR.signs; const m = { quarter:'quarter', market:'quarter', cbd:'cbd', uptown:'uptown', irish:'uptown', central:'midcity', treme:'treme', marigny:'marigny', bywater:'marigny', midcity:'midcity', gentilly:'midcity', carrollton:'uptown', lake:'lakefront', east:'lakefront', metairie:'lakefront', algiers:'westbank', gretna:'westbank', warehouse:'warehouse', industrial:'warehouse', wharf:'warehouse' }; const a = F && F[m[d]]; return a && a.length ? String(pick(rnd, a)).toUpperCase().slice(0, 22) : ''; }
+/* NOTE: signFor() only runs once at world-gen time (city is built before any mission/era is
+ * reached), so an era93 check here would never fire. The handful of decorative warehouse-district
+ * signs that name the 1984 Fair ("Fair Gate Parking $5" etc.) are instead swapped by exact text at
+ * render time in render3d.js's addSign(), alongside the SIGN93 landmark-sign override. */
 const tree = (tx, ty, rad, k) => trees.push({ x: tx, y: ty, r: rad, k: k || 0 });
 /* a tower whose height follows the share of tall buildings the map data shows on this block (render3d reads the seed) */
 function towerSeed(rnd, f) { f = Math.max(0, Math.min(.999, f)); return (((((rnd() * 900) | 0) * 1000 + ((f * 1000) | 0)) << 3) | ((rnd() * 8) | 0)) >>> 0; }

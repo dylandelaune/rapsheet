@@ -523,5 +523,86 @@ window.FLAVOR = {
     "BAYOU FIGHTER DRAWS CROWD AT WEST BANK SMOKER; PROMOTER DECLINES COMMENT",
     "TERMITE SWARMS RETURN WITH MAY HEAT; LIGHTS OUT, NEIGHBORS ADVISE",
     "OIL SERVICE FIRM SHUTS FACTORS STREET OFFICE; 200 JOBS BOUND FOR HOUSTON"
-  ]
+  ],
+
+  /* 1993 ("Stage Two") overrides for lines/signs that were time-bound to the 1984 Fair or
+   * framed oil-bust layoffs as breaking news. Sparse: index -> replacement text, applied
+   * over the 1984 pool above the same way core.js's SHIRT/SHIRT93 picks a 93 palette.
+   * Everything not listed here still reads fine nine years on and is left alone. */
+  O93: {
+    barks: {
+      idle: {
+        7: "That old Fair ground's still just weeds and a busted fence, nine years running.",
+        8: "That old Sky Ferry cable's still hanging there, rusting over the river.",
+        9: "My cousin's still waiting on them rigs to hire back. Nine years now.",
+        10: "Oil patch never did come back the way they promised.",
+        36: "That Marvel Wall's still standing out there, rusting pretty in the weeds.",
+        53: "Riverboat casino's packed with tourists these days, not the Fair."
+      },
+      cop: {
+        13: "I got a detail at the casino boat in an hour. Give up!"
+      },
+      bayou: {
+        12: "Half of Laforge still waiting on them rigs to hire back, cher."
+      },
+      quarter: {
+        2: "Is this the way to the riverboat casino, y'all?",
+        12: "We drove in from Houston for the casino boat."
+      },
+      uptown: {
+        13: "Is the casino worth it? Daddy's lost his shirt there twice."
+      }
+    },
+    signs: {
+      warehouse: {
+        2: "Boat Dock Parking $5",
+        3: "Marvel Wall Scrap Co.",
+        6: "Harborview Lounge",
+        10: "Levee Hot Dogs & Beer"
+      }
+    },
+    /* Decorative warehouse-district signs are baked onto buildings once at world-gen time
+     * (before any era is reached), so they can't be swapped by pool index like the barks/radio
+     * above. render3d.js's addSign() instead looks up the exact baked sign text here at render
+     * time, the same way it already swaps the three SIGN93 landmark signs. */
+    signsText: {
+      "Fair Gate Parking $5": "Boat Dock Parking $5",
+      "Marvel Wall Souvenirs": "Marvel Wall Scrap Co.",
+      "Sky Ferry View Lounge": "Harborview Lounge",
+      "Expo Hot Dogs & Beer": "Levee Hot Dogs & Beer"
+    },
+    radio: {
+      wbrz: {
+        7: "Going to the boat? Park across Factors Street and walk. Ya wallet done suffered enough at the gate."
+      },
+      funk: {
+        5: "Rent's still due and the rigs still ain't hiring. We can't pay it, but we can make you dance.",
+        8: "Casino boat's lit up tonight. Watch them lights from the levee for free. That's lagniappe."
+      },
+      zyde: {
+        5: "Oil's still down, mes amis, same as it's been. Lache pas la patate.",
+        8: "Y'all going to the casino boat in town? C'est cher, yeah. Pack a sandwich."
+      },
+      neon: {
+        0: "Broadcasting live from the Harbor Gate studio, this is Neon Nights, New Crescent.",
+        1: "Neon Nights on your FM dial. All synthesizers, all night. Nine years on and the drum machine's still the future.",
+        3: "Caller nine wins two passes to the casino boat. Wave at Couronne Point on your way down the river."
+      },
+      blue: {
+        4: "For the fellas still waiting on the rigs to hire back, a slow one. Things turn around. They always do.",
+        7: "Marvel Wall's dark and rusting out there. Just you, me, and the river."
+      }
+    }
+  }
+};
+
+/* Apply an O93 override set to an array, only when G.era93() is true. Sparse index -> text,
+ * same minimal-diff idea as core.js's SHIRT/SHIRT93 palette swap. Never mutates the source array. */
+window.FLAVOR.pick93 = function (section, key, arr) {
+  const G = window.G;
+  const ov = G && G.era93 && G.era93() && window.FLAVOR.O93[section] && window.FLAVOR.O93[section][key];
+  if (!ov || !arr) return arr;
+  const out = arr.slice();
+  for (const i in ov) out[i] = ov[i];
+  return out;
 };
