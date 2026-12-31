@@ -1859,8 +1859,8 @@ var recordings84 = (function () {
   function onVisibility() {
     if (!ctx) return;
     hidden = !!document.hidden;
+    try { if (hidden) recordings84.detach(true); else recordings84.recover(false); } catch (e) {}
     try {
-      if (hidden) recordings84.detach(true); else recordings84.recover(false);
       if (hidden) { stopTimer(); var p = ctx.suspend(); if (p && p.catch) p.catch(function () {}); }
       else { lastResume = 0; wake(); startTimer(); }
     } catch (e) {}
