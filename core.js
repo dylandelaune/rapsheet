@@ -1059,6 +1059,15 @@ function civAI(p,dt) {
           gy=g.y;
         }
       }
+      if (p === G.gumbo && !P.car) {
+        if (p._gfD == null || d < p._gfD - 4) { p._gfD = d; p._gfStuckT = 0; }
+        else { p._gfStuckT = (p._gfStuckT || 0) + dt; }
+        if (p._gfStuckT > 3.5) {
+          let qx = P.x, qy = P.y;
+          for (let r = 1; r < 7 && W.solidPx(qx, qy); r++) for (let a = 0; a < 8; a++) { const tx = P.x + Math.cos(a * Math.PI / 4) * r * 22, ty = P.y + Math.sin(a * Math.PI / 4) * r * 22; if (!W.solidPx(tx, ty)) { qx = tx; qy = ty; break; } }
+          p.x = qx; p.y = qy; p._gfStuckT = 0; p._gfD = null;
+        }
+      }
       if (p === G.gumbo && p.sicCD > 0 && !P.car && gx === P.x && gy === P.y) {
         if (!gumboSteer(p, P, dt, false)) p.sicNav = null;
       } else {
