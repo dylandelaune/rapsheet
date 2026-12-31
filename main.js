@@ -18,13 +18,30 @@ function pos(at, m) {
 }
 function freeSpot(p) { if (!p) return { x: P.x, y: P.y }; if (!W.solidPx(p.x, p.y)) return p; for (let r = 1; r < 5; r++) for (let a = 0; a < 8; a++) { const x = p.x + Math.cos(a * PI / 4) * r * 20, y = p.y + Math.sin(a * PI / 4) * r * 20; if (!W.solidPx(x, y)) return { x, y }; } return p; }
 const SIDE_A = { S: PI, N: 0, W: -PI / 2, E: PI / 2 };
+// Maps CAST keys (ui.js) to their matching NAMED_CAST_ART entry (core.js), by first name
+// (e.g. CAST.REMY is "Dalton" -> NAMED_CAST_ART.DALTON). CAST keys with no matching
+// NAMED_CAST_ART entry are left out and keep the plain CAST-derived look below.
+const CAST_NAMED_ART = { REMY: 'DALTON', GUS: 'LUKE', DIZZY: 'DIZZY', TIBOY: 'TIBOY', COLE: 'STEVE' };
 function api(m) {
   return {
     V(name, type, at, o) { o = o || {}; const p = pos(at, m); const a = o.a != null ? o.a : (p.curb && p.side ? SIDE_A[p.side] : 0);
       for (let i = G.vehicles.length - 1; i >= 0; i--) { const v = G.vehicles[i]; if (v !== P.car && !v.mission && v.type !== 'streetcar' && Math.hypot(v.x - p.x, v.y - p.y) < 70) G.vehicles.splice(i, 1); }
       const v = G.makeVehicle(type, p.x, p.y, a, { mission: true, name, color: o.color, ai: o.ai || 'parked', route: o.route }); v.tag = o.tag || ''; if (o.max) v.spec = Object.assign({}, v.spec, { max: o.max }); m.v[name] = v; return v; },
     P(name, kind, at, o) { o = o || {}; const p = freeSpot(pos(at, m)); const e = G.makePed(kind, p.x, p.y, Object.assign({ mission: true, name }, o)); if (o.invuln) e.invuln = true; e.keep = true; m.p[name] = e; return e; },
-    look(key) { const d = G.CAST[key]; return { skin: d.skin, shirt: d.top, hair: d.hair, hat: d.style === 'hat' ? d.hatC : (d.style === 'wrap' ? d.hair : null), pants: '#2b2b33', pomp: d.style === 'pomp' }; }
+    look(key) {
+      const d = G.CAST[key]; const base = { skin: d.skin, shirt: d.top, hair: d.hair, hat: d.style === 'hat' ? d.hatC : (d.style === 'wrap' ? d.hair : null), pants: '#2b2b33', pomp: d.style === 'pomp' };
+      const art = G.NAMED_CAST_ART && G.NAMED_CAST_ART[CAST_NAMED_ART[key]];
+      if (!art) return base;
+      const pal = art.palette;
+      if (pal.skin) base.skin = pal.skin;
+      if (pal.hair) base.hair = pal.hair;
+      if (pal.jacket || pal.suit) base.jacket = pal.jacket || pal.suit;
+      if (pal.shirt) base.shirt = pal.shirt;
+      if (pal.pants || pal.denim) base.pants = pal.pants || pal.denim;
+      if (pal.shoes) base.shoes = pal.shoes;
+      if (pal.glasses) base.glasses = pal.glasses;
+      return base;
+    }
   };
 }
 
