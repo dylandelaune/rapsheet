@@ -7007,26 +7007,26 @@ global.GPTCARS=Object.freeze({car,TYPES});
           for (i = 0; i < st.length; i++) { var x = st[i][0], w = st[i][1], h = st[i][2]; rings.push([[x, y0, -w], [x, y0 + h * .55, -w * 1.06], [x, y0 + h, -w * .55], [x, y0 + h, w * .55], [x, y0 + h * .55, w * 1.06], [x, y0, w]]); }
           b.m(.5, 0); b.skin(rings, W, true); b.fan(W, rings[0], [-1.4, y0 + .4, 0], [-1, 0, 0]); b.fan(W, rings[5], [3.4, y0 + .2, 0], [1, 0, 0]);
           break;
-        case 'pelvis': b.tube([0xc8c8c8, 0xd8d8d8, W, W, W], [0, 11.9, 0], [0, 15.5, 0], [[-.04, 0], [0, 1.9], [.35, 2.72], [.75, 2.62], [1, 2.46]], sg + 2, .62, 1); break;
-        case 'belt': b.m(.4, 0); b.tube(W, [0, 15.15, 0], [0, 15.85, 0], [[0, 2.5], [1, 2.52]], sg + 2, .64, 1); b.m(1.5, 0); b.rx(0xd8c9a0, 1.66, 15.2, 15.8, -.45, .45, 1); break;
-        case 'torso': b.tube([0xc8c8c8, 0xe6e6e6, W, W, 0xe8e8e8, 0xf0f0f0], [0, 15.5, 0], [0, 21.65, 0], [[0, 2.44], [.25, 2.52], [.6, 3.02], [.84, 3.12], [.94, 2.3], [1, .9]], sg + 2, .64, 1); break;
+        case 'pelvis': b.tube([0xc8c8c8, 0xd8d8d8, W, W, W], [0, 11.9, 0], [0, 15.5, 0], [[-.04, 0], [0, 1.9], [.35, 2.72], [.75, 2.5], [1, 2.1]], sg + 2, .62, 1); break;
+        case 'belt': b.m(.4, 0); b.tube(W, [0, 15.15, 0], [0, 15.85, 0], [[0, 2.14], [1, 2.16]], sg + 2, .64, 1); b.m(1.5, 0); b.rx(0xd8c9a0, 1.66, 15.2, 15.8, -.45, .45, 1); break;
+        case 'torso': b.tube([0xc8c8c8, 0xe6e6e6, W, W, 0xe8e8e8, 0xf0f0f0], [0, 15.5, 0], [0, 21.65, 0], [[0, 2.08], [.25, 2.3], [.6, 3.12], [.84, 3.3], [.94, 2.3], [1, .9]], sg + 2, .64, 1); break;
         case 'jacket':
-          b.tube([0xd0d0d0, 0xe6e6e6, W, W, W, 0xf0f0f0], [0, 14.2, 0], [0, 21.7, 0], [[0, 2.78], [.2, 2.8], [.62, 3.32], [.86, 3.42], [.95, 2.6], [1, 1.3]], sg + 2, .68, 1, .3, 6.2832 - .3);
+          b.tube([0xd0d0d0, 0xe6e6e6, W, W, W, 0xf0f0f0], [0, 14.2, 0], [0, 21.7, 0], [[0, 2.4], [.2, 2.62], [.62, 3.42], [.86, 3.6], [.95, 2.6], [1, 1.3]], sg + 2, .68, 1, .3, 6.2832 - .3);
           for (s = -1; s <= 1; s += 2) b.tube(0xc8c8c8, [1.95, 21.2, s * .95], [2.25, 17.2, s * .5], [[0, .5], [1, .28]], 4, .3, 1);   // lapel rolls
           break;
         case 'neck': b.tube(0xe4e4e4, [0, 21.2, 0], [0, 22.75, 0], [[0, .86], [1, .8]], sg, .95, 1); break;
         case 'collar': b.tube(W, [0, 21.35, 0], [0, 22.0, 0], [[0, 1.25], [1, 1.02]], sg, .98, 1, .45, 6.2832 - .45); break;
         case 'head':
-          b.ball(function (i, j, y) { return y < -.55 ? 0xdcdcdc : W; }, .12, 1.85, 0, 1.6, 1.95, 1.45, sg + 2, Math.max(5, sg - 2), function (p, sy) { if (sy < 0) { p[2] *= 1 - .24 * sy * sy; if (p[0] < 0) p[0] *= 1 - .2 * sy * sy; else p[0] += .12 * sy * sy; } });
-          if (q > 0) { b.tube(0xececec, [1.5, 1.95, 0], [1.98, 1.5, 0], [[0, .26], [1, .3], [1.25, 0]], 4, 1, 1); for (s = -1; s <= 1; s += 2) b.ball(0xe8e8e8, .1, 1.9, s * 1.42, .32, .5, .2, 5, 3); }
+          b.ball(function (i, j, y) { return y < -.55 ? 0xdcdcdc : W; }, .12, 1.85, 0, 1.79, 2.18, 1.62, sg + 2, Math.max(5, sg - 2), function (p, sy) { if (sy < 0) { p[2] *= 1 - .24 * sy * sy; if (p[0] < 0) p[0] *= 1 - .2 * sy * sy; else p[0] += .12 * sy * sy; } });
+          if (q > 0) { b.tube(0xececec, [1.68, 2.18, 0], [2.22, 1.68, 0], [[0, .26], [1, .3], [1.25, 0]], 4, 1, 1); for (s = -1; s <= 1; s += 2) b.ball(0xe8e8e8, .1, 1.9, s * 1.59, .36, .56, .22, 5, 3); }
           break;
-        case 'eyes': for (s = -1; s <= 1; s += 2) { b.rx(W, 1.6, 2.08, 2.34, s * .58 - .2, s * .58 + .2, 1); b.rx(W, 1.52, 2.5, 2.62, s * .6 - .3, s * .6 + .3, 1); } break;
-        case 'hair': b.ball(function (i, j, y) { return y > .5 ? W : 0xd8d8d8; }, -.17, 2.3, 0, 1.72, 1.85, 1.58, sg + 2, Math.max(4, sg - 3), null, HP, -.5); break;
-        case 'pomp': b.ball(W, .78, 3.5, 0, 1.15, .78, 1.22, sg, 4); break;
-        case 'brim': b.tube([0xb8b8b8, W, W], [0, 3.15, 0], [0, 3.5, 0], [[0, 1.5], [.02, 3.05], [1, 1.6]], sg + 2, 1.06, 1); break;
-        case 'crown': b.tube([W, W, W, W], [0, 3.4, 0], [0, 5.25, 0], [[0, 1.66], [.7, 1.6], [.94, 1.3], [1, 0]], sg + 2, 1.1, .95); b.tube(0x555555, [0, 3.45, 0], [0, 3.95, 0], [[0, 1.7], [1, 1.69]], sg + 2, 1.1, .95); break;
-        case 'uarm': b.tube([0xe0e0e0, 0xf0f0f0, W, W, 0xe8e8e8], [0, .1, 0], [0, -ELB, 0], [[-.2, 0], [-.12, .82], [0, 1.2], [.22, 1.24], [1.03, .98]], sg, 1, 1); break;
-        case 'farm': b.tube([0xe4e4e4, W, W, 0xe4e4e4], [0, 0, 0], [0, -4.4, 0], [[-.06, .8], [.05, 1.0], [.32, 1.02], [1, .72]], sg, 1, 1); break;
+        case 'eyes': for (s = -1; s <= 1; s += 2) { b.rx(W, 1.78, 2.11, 2.40, s * .65 - .22, s * .65 + .22, 1); b.rx(W, 1.69, 2.58, 2.71, s * .67 - .34, s * .67 + .34, 1); } break;
+        case 'hair': b.ball(function (i, j, y) { return y > .5 ? W : 0xd8d8d8; }, -.20, 2.35, 0, 1.93, 2.07, 1.77, sg + 2, Math.max(4, sg - 3), null, HP, -.5); break;
+        case 'pomp': b.ball(W, .86, 3.70, 0, 1.29, .87, 1.37, sg, 4); break;
+        case 'brim': b.tube([0xb8b8b8, W, W], [0, 3.31, 0], [0, 3.70, 0], [[0, 1.68], [.02, 3.42], [1, 1.79]], sg + 2, 1.06, 1); break;
+        case 'crown': b.tube([W, W, W, W], [0, 3.59, 0], [0, 5.66, 0], [[0, 1.86], [.7, 1.79], [.94, 1.46], [1, 0]], sg + 2, 1.1, .95); b.tube(0x555555, [0, 3.64, 0], [0, 4.20, 0], [[0, 1.90], [1, 1.89]], sg + 2, 1.1, .95); break;
+        case 'uarm': b.tube([0xe0e0e0, 0xf0f0f0, W, W, 0xe8e8e8], [0, .1, 0], [0, -ELB, 0], [[-.2, 0], [-.12, .86], [0, 1.28], [.22, 1.32], [1.03, .88]], sg, 1, 1); break;
+        case 'farm': b.tube([0xe4e4e4, W, W, 0xe4e4e4], [0, 0, 0], [0, -4.4, 0], [[-.06, .82], [.05, 1.04], [.32, 1.06], [1, .62]], sg, 1, 1); break;
         case 'hand': b.ball(W, .15, -5.25, 0, .8, 1.05, .55, 6, 3); break;
         case 'beads': b.m(1, 0); b.tube(W, [0, 19.9, 0], [0, 19.2, 0], [[0, 3.06], [1, 3.14]], sg + 2, .7, 1); b.tube(0xcccccc, [0, 20.9, 0], [0, 20.3, 0], [[0, 2.5], [1, 3.0]], sg + 2, .7, 1); break;
         case 'gun': b.m(.8, 0); b.box(W, .45, 1.25, -8.7, -4.9, -.36, .36); b.box(0xb0b0b0, -.55, .5, -5.9, -4.9, -.34, .34); break;
@@ -7044,7 +7044,7 @@ global.GPTCARS=Object.freeze({car,TYPES});
     var legL = new T.Object3D(), legR = new T.Object3D(), armL = new T.Object3D(), armR = new T.Object3D(), head = new T.Object3D();
     var kneeL = new T.Object3D(), kneeR = new T.Object3D(), elbL = new T.Object3D(), elbR = new T.Object3D();
     legL.position.set(0, HIP, -1.3); legR.position.set(0, HIP, 1.3);
-    armL.position.set(0, SHO, -3.55); armR.position.set(0, SHO, 3.55);
+    armL.position.set(0, SHO, -3.85); armR.position.set(0, SHO, 3.85);
     kneeL.position.set(0, -KNEE, 0); kneeR.position.set(0, -KNEE, 0); elbL.position.set(0, -ELB, 0); elbR.position.set(0, -ELB, 0);
     head.position.set(0, 22.3, 0);
     rig.add(legL, legR, armL, armR, head); legL.add(kneeL); legR.add(kneeR); armL.add(elbL); armR.add(elbR);

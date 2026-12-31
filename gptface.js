@@ -974,7 +974,7 @@ hatch(200, 356, 13, 4, -.5, -2, 9, K, 1.4);
 }
 return;
 }
-const dark = butcher ? "#312027" : "#28191b";
+const dark = butcher ? "#312027" : "#100908";
 const hair = butcher ? "#503139" : "#45251f";
 const lit = butcher ? "#89604a" : "#784029";
 warp = true;
@@ -1005,7 +1005,7 @@ p(base, "M171 295 Q194 275 225 283 L257 289 267 305 241 325 207 334 180 319Z");
 }
 function moustache() {
 if (is("TIBOY","BOUCH")) {
-const col = key === "TIBOY" ? "#39201d" : "#38232a";
+const col = key === "TIBOY" ? "#120a08" : "#38232a";
 p(col,
 "M202 273 Q190 266 174 279 L153 298 155 314 Q164 302 180 299 L200 291 209 285 224 293 Q249 294 271 310 L264 290 Q245 274 222 272 L210 275Z", K, 3.5);
 p("#75412c",
