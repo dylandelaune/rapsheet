@@ -25,10 +25,10 @@ reflections: {
 4: "There was more money in that vault than number nine could earn in a lifetime. Funny thing was, I couldn't remember the last honest fare I'd enjoyed.",
 5: "That Monday night, I sat behind the wheel of number nine. I'd spent nine months trying to buy a cab and somehow managed to sell myself." },
 stlouis: [
-"Good evening, Mr. Degas. I'm calling from St. Louis on behalf of some mutual acquaintances. We appreciate your discretion. Enjoy your evening.",
-"Mr. Degas, thank you for your recent assistance. Our records are quite particular, and yours have been satisfactory. Please continue as before.",
-"Good evening. We've received some rather disappointing figures from Louisiana. Naturally, we'd prefer not to trouble Mr. Fontenelli with small discrepancies.",
-"Mr. Degas, we've taken the liberty of learning a little more about your circumstances. Your father sounds like a very respectable man.",
+"Good evening, Mr. Dalton. I'm calling from St. Louis on behalf of some mutual acquaintances. We appreciate your discretion. Enjoy your evening.",
+"Mr. Dalton, thank you for your recent assistance. Our records are quite particular, and yours have been satisfactory. Please continue as before.",
+"Good evening. We've received some rather disappointing figures from Louisiana. Naturally, we'd prefer not to trouble Mr. Sil with small discrepancies.",
+"Mr. Dalton, we've taken the liberty of learning a little more about your circumstances. Your father sounds like a very respectable man.",
 "Good evening, Dalton. We understand you have several decisions ahead of you. Our office will be open Ash Wednesday. We look forward to hearing which." ],
 street: {
 ch1: ["Fifteen dollars to get into the Fair. That's before lunch.", "That diamond's worth more than my whole neighborhood.", "It's May and I'm already tired of sweating.", "Somebody stole a whole truck of cigarettes?", "I heard three shots. My husband insists it was four.", "The King's Ward smells especially expensive today.", "They paved around that pothole.", "Houston can keep its oil people. I'll miss the jobs."],

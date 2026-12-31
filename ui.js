@@ -9,20 +9,20 @@ const TAU = Math.PI * 2;
 
 /* ---------- cast ---------- */
 const CAST = G.CAST = {
-  REMY: { name: 'Dalton Degas', skin: '#b37646', hair: '#362219', style: 'pomp', top: '#4f3426', collar: '#f2efe6', bg: '#3b2450' },
+  REMY: { name: 'Dalton', skin: '#b37646', hair: '#362219', style: 'pomp', top: '#4f3426', collar: '#f2efe6', bg: '#3b2450' },
   VO: { name: 'Dalton \u00b7 looking back', skin: '#e0ac80', hair: '#1a1410', style: 'pomp', top: '#4f3426', collar: '#f2efe6', bg: '#1f3a40', vo: true },
-  SIL: { name: 'Mr. Sil Fontenelli', skin: '#e8c4a0', hair: '#c9c9c9', style: 'slick', top: '#1f1f26', collar: '#f2efe6', glasses: 'tint', cigar: true, bg: '#40202a' },
-  DIZZY: { name: 'Jamey "Dizzy" Perque', skin: '#d9a47a', hair: '#0f0c0a', style: 'slick', top: '#b3262e', chain: true, scar: true, bg: '#4a2a1a' },
+  SIL: { name: 'Mr. Sil', skin: '#e8c4a0', hair: '#c9c9c9', style: 'slick', top: '#1f1f26', collar: '#f2efe6', glasses: 'tint', cigar: true, bg: '#40202a' },
+  DIZZY: { name: 'Jamey "Dizzy"', skin: '#d9a47a', hair: '#0f0c0a', style: 'slick', top: '#b3262e', chain: true, scar: true, bg: '#4a2a1a' },
   PROF: { name: 'The Professor', skin: '#f0d0b0', hair: '#d8d0bf', style: 'sides', top: '#9fb6bd', bowtie: '#7a3fb0', glasses: 'round', bg: '#22384a' },
-  TIBOY: { name: 'Chad "Ti-Boy" Perque', skin: '#d99a70', hair: '#583721', style: 'shag', top: '#252831', beard: '#39261e', glasses: 'shades', shoes: '#65442f', bg: '#2f4a30' },
-  MAWMAW: { name: 'Maw-Maw Comeaux', skin: '#e3b898', hair: '#e6e6e6', style: 'curls', top: '#32669a', glasses: 'round', bg: '#2f4a30' },
-  BOUCH: { name: 'Clement "Boucherie" Dufrene', skin: '#e6b89a', hair: '#3a2a1c', style: 'bald', top: '#f2efe6', beard: '#3a2a1c', apron: true, bg: '#4a1f1f' },
-  GUS: { name: 'Lt. Luke Troullier, N.C.P.D.', skin: '#7a4f30', hair: '#1a1410', style: 'crop', top: '#b9a888', collar: '#f2efe6', tie: '#3d4f7a', stache: '#1a1410', bg: '#26324a' },
-  COLE: { name: 'Steve Matherne', skin: '#e3bd9c', hair: '#b9bcc2', style: 'crop', top: '#16161a', glasses: 'shades', bg: '#1c2228' },
-  DEACON: { name: 'Peter "Deacon" Batiste', skin: '#8a5a3a', hair: '#1a1410', style: 'hat', hatC: '#5a2a5a', top: '#5a2a5a', collar: '#f2efe6', stache: '#1a1410', thin: true, bg: '#3a2a14' },
+  TIBOY: { name: 'Chad "Ti-Boy"', skin: '#d99a70', hair: '#583721', style: 'shag', top: '#252831', beard: '#39261e', glasses: 'shades', shoes: '#65442f', bg: '#2f4a30' },
+  MAWMAW: { name: 'Maw-Maw', skin: '#e3b898', hair: '#e6e6e6', style: 'curls', top: '#32669a', glasses: 'round', bg: '#2f4a30' },
+  BOUCH: { name: 'Clement "Boucherie"', skin: '#e6b89a', hair: '#3a2a1c', style: 'bald', top: '#f2efe6', beard: '#3a2a1c', apron: true, bg: '#4a1f1f' },
+  GUS: { name: 'Lt. Luke, N.C.P.D.', skin: '#7a4f30', hair: '#1a1410', style: 'crop', top: '#b9a888', collar: '#f2efe6', tie: '#3d4f7a', stache: '#1a1410', bg: '#26324a' },
+  COLE: { name: 'Steve', skin: '#e3bd9c', hair: '#b9bcc2', style: 'crop', top: '#16161a', glasses: 'shades', bg: '#1c2228' },
+  DEACON: { name: 'Peter "Deacon"', skin: '#8a5a3a', hair: '#1a1410', style: 'hat', hatC: '#5a2a5a', top: '#5a2a5a', collar: '#f2efe6', stache: '#1a1410', thin: true, bg: '#3a2a14' },
   CLO: { name: 'Clotilde', skin: '#7a4f30', hair: '#f2c230', style: 'wrap', top: '#2f8f83', earrings: true, bg: '#402a14' },
-  ODESSA: { name: 'Miss Odessa H\u00e9bert', skin: '#9c6a43', hair: '#bdbdbd', style: 'curls', top: '#e39ab0', apron: true, glasses: 'round', bg: '#4a2a3a' },
-  CELESTE: { name: 'Celeste Arnaud', skin: '#c68b5e', hair: '#1a1014', style: 'big', top: '#7a1f4a', lips: '#c2264a', earrings: true, bg: '#3a1430' },
+  ODESSA: { name: 'Miss Odessa', skin: '#9c6a43', hair: '#bdbdbd', style: 'curls', top: '#e39ab0', apron: true, glasses: 'round', bg: '#4a2a3a' },
+  CELESTE: { name: 'Celeste', skin: '#c68b5e', hair: '#1a1014', style: 'big', top: '#7a1f4a', lips: '#c2264a', earrings: true, bg: '#3a1430' },
   TOOKIE: { name: 'Tookie', skin: '#b66b42', hair: '#1a1410', style: 'crop', top: '#e8c24a', bg: '#2a3a2a' },
   JOLENE: { name: 'Jolene', skin: '#f0c9a0', hair: '#b08a4a', style: 'big', top: '#4f8fd9', lips: '#c2264a', bg: '#2a3a2a' },
   EARL: { name: 'Earl', skin: '#7a4f30', hair: '#3a3a3a', style: 'hat', hatC: '#c2572f', top: '#3d4f7a', bg: '#3a2a1a' },
@@ -30,9 +30,9 @@ const CAST = G.CAST = {
   STL: { name: 'Answering machine \u00b7 St. Louis', skin: '#e8c8b0', hair: '#6b6b6b', style: 'slick', top: '#55585e', collar: '#f2efe6', tie: '#222', bg: '#22262c' },
   COP: { name: 'N.C.P.D.', skin: '#e0ac80', hair: '#1a1a22', style: 'hat', hatC: '#1f2f5a', top: '#3a5fa8', bg: '#1a2a4a' },
   RADIO: { name: 'On the radio', skin: '#555', hair: '#333', style: 'bald', top: '#333', bg: '#101820', radio: true },
-  ROYCE: { name: 'Royce Hollander', skin: '#e6b89a', hair: '#d9d2c2', style: 'hat', hatC: '#e8e2d0', top: '#c9b48a', collar: '#f2efe6', tie: '#7a2f2f', bg: '#3a2a14' },
-  VACHON: { name: 'Capt. Dudley Vachon, N.C.P.D. Vice', skin: '#e8c4a0', hair: '#6b6b6b', style: 'sides', top: '#2f3a4f', collar: '#f2efe6', tie: '#55585e', glasses: 'round', bg: '#1a2a4a' },
-  GOON: { name: 'Dufrene\'s man', skin: '#d9a47a', hair: '#2a1a10', style: 'crop', top: '#5a5a3a', scar: true, bg: '#3a1a1a' }
+  ROYCE: { name: 'Royce', skin: '#e6b89a', hair: '#d9d2c2', style: 'hat', hatC: '#e8e2d0', top: '#c9b48a', collar: '#f2efe6', tie: '#7a2f2f', bg: '#3a2a14' },
+  VACHON: { name: 'Capt. Dudley, N.C.P.D. Vice', skin: '#e8c4a0', hair: '#6b6b6b', style: 'sides', top: '#2f3a4f', collar: '#f2efe6', tie: '#55585e', glasses: 'round', bg: '#1a2a4a' },
+  GOON: { name: 'Clement\'s man', skin: '#d9a47a', hair: '#2a1a10', style: 'crop', top: '#5a5a3a', scar: true, bg: '#3a1a1a' }
 };
 /* Inked portraits by GPT-6.3 Astra (gptface.js, gptface2.js). face() returns the painter that knows this key; anything unknown falls through to the simple drawing below. */
 const face = key => { for (const F of [window.GPTFACE2, window.GPTFACE]) if (F && F.KEYS.indexOf(key) >= 0) return F; return null; };

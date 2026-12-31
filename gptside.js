@@ -320,7 +320,7 @@ id: 'side_long_way',title: 'Take the Long Way',giver: 'DEACON',start: 'social',r
 blurb: 'A jazz funeral needs a lead car, a patient driver and one last stop that is missing from the printed program.',
 steps: [
 say(
-['DEACON', 'Mr. Clarence left instructions. One slow number, two fast ones and Dalton Degas out front.'],
+['DEACON', 'Mr. Clarence left instructions. One slow number, two fast ones and Dalton out front.'],
 ['REMY', 'He remembered my name?'],
 ['DEACON', 'Your daddy drove him home every Friday for fourteen years. He remembered the cab number too.']
 ),
@@ -338,14 +338,14 @@ say(
 },
 {
 id: 'side_missing_boat',title: 'Grand Theft Aluminum',giver: 'GUS',start: 'police',reward: 390,
-blurb: 'Lt. Troullier has misplaced fourteen feet of fishing boat and would prefer to keep the department out of it.',
+blurb: 'Lt. Luke has misplaced fourteen feet of fishing boat and would prefer to keep the department out of it.',
 steps: [
 say(
 ['GUS', 'Somebody stole my fishing boat off the trailer last night.'],
 ['REMY', 'You file a report?'],
 ['GUS', 'You have any idea what those boys would put on my desk every morning?']
 ),
-go('marina', 'Inspect Troullier\'s empty trailer at the marina.'),
+go('marina', 'Inspect Luke\'s empty trailer at the marina.'),
 collect([
 ['marina', 'A torn impound sticker'],
 ['wbdock', 'Carbon copy of a towing slip']
@@ -355,7 +355,7 @@ say(
 ['GUS', 'Which miserable son of a gun authorized that?'],
 ['REMY', 'I got the signature right here. You want to sit down?']
 ),
-go('police', 'Return Troullier\'s signed impound order.'),
+go('police', 'Return Luke\'s signed impound order.'),
 say(
 ['GUS', 'They bring me a stack of those things every Friday.'],
 ['REMY', 'You still owe sixty dollars storage.'],
@@ -382,7 +382,7 @@ choice(
 'You are on the air',
 'What makes that noise?',
 [
-['meter', 'The meter in Dalton Degas\'s cab.'],
+['meter', 'The meter in Dalton\'s cab.'],
 ['washer', 'The washing machine downstairs.'],
 ['chair', 'The barber\'s second chair.']
 ]

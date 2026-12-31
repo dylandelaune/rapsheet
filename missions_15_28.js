@@ -159,8 +159,8 @@ const ride = (secs, txt) => ({ t: 'until', at: () => (G.streetcarRide84 ? null :
 
 /* ================= two new faces. Everything else in Act Two is the shipped cast. ================= */
 if (G.CAST) {
-  if (!G.CAST.ROYCE) G.CAST.ROYCE = { name: 'Royce Hollander', skin: '#e6b89a', hair: '#d9d2c2', style: 'hat', hatC: '#e8e2d0', top: '#c9b48a', collar: '#f2efe6', tie: '#7a2f2f', bg: '#3a2a14' };
-  if (!G.CAST.VACHON) G.CAST.VACHON = { name: 'Capt. Dudley Vachon, N.C.P.D. Vice', skin: '#e8c4a0', hair: '#6b6b6b', style: 'sides', top: '#2f3a4f', collar: '#f2efe6', tie: '#55585e', glasses: 'round', bg: '#1a2a4a' };
+  if (!G.CAST.ROYCE) G.CAST.ROYCE = { name: 'Royce', skin: '#e6b89a', hair: '#d9d2c2', style: 'hat', hatC: '#e8e2d0', top: '#c9b48a', collar: '#f2efe6', tie: '#7a2f2f', bg: '#3a2a14' };
+  if (!G.CAST.VACHON) G.CAST.VACHON = { name: 'Capt. Dudley, N.C.P.D. Vice', skin: '#e8c4a0', hair: '#6b6b6b', style: 'sides', top: '#2f3a4f', collar: '#f2efe6', tie: '#55585e', glasses: 'round', bg: '#1a2a4a' };
 }
 
 /* ================= lines that depend on how the player got here ================= */
@@ -179,7 +179,7 @@ const V = A2.V = {
   },
   knows: {
     witness: [['VACHON', "I also know where the government believes you are living. I have not corrected them. Call that the first favor."]],
-    boss: [['VACHON', "I knew Mr. Fontenelli. He paid on the first of the month for nineteen years and never once made me ride a streetcar to ask."]],
+    boss: [['VACHON', "I knew Mr. Sil. He paid on the first of the month for nineteen years and never once made me ride a streetcar to ask."]],
     ferry: [['VACHON', "I am told you left town in February carrying something in a paper bag. I have not asked what. Call that the first favor."]]
   },
   jar: {
@@ -361,10 +361,10 @@ const ACT2 = [
     afoot(() => A2.queen(0), 'Walk down the levee to the gangway.', 120),
     { t: 'do', f: (m, A) => { A.P('door', 'goon', off(() => A2.queen(0), 0, -6), { wpn: 'fist', guard: 70, label: 'DOORMAN', group: 'door', hp: 90 }); } },
     say(['DEACON', "Jamey said there's a door on this boat needs a man standing in it. I see there's a man standing in it."],
-        ['REMY', "That's one of Dufrene's. Boucherie had forty of them."],
+        ['REMY', "That's one of Clement's. Boucherie had forty of them."],
         ['DEACON', "Then I'll ask him nice. You ask him the other way."]),
-    { t: 'kill', g: 'door', txt: "The man on the gangway is one of Dufrene's leftovers, and he is not giving up the door. Ask him the other way. Fists will do." },
-    say(['ROYCE', "You'd be the driver. And that'd be my doorman, on the ground. Saves me firing him. Royce Hollander. Twenty-two years in oil-field pipe, and I got out one day before everybody else, which is the only kind of genius there is."],
+    { t: 'kill', g: 'door', txt: "The man on the gangway is one of Clement's leftovers, and he is not giving up the door. Ask him the other way. Fists will do." },
+    say(['ROYCE', "You'd be the driver. And that'd be my doorman, on the ground. Saves me firing him. Royce. Twenty-two years in oil-field pipe, and I got out one day before everybody else, which is the only kind of genius there is."],
         ['ROYCE', "This is the Evangeline Queen. Your Fair couldn't hold on to the diamond, so I bought the boat and named her after the one that got away."],
         ['ROYCE', "Tied up right here, she's on the river. And the river sits between two parishes and belongs to neither one. I'm told y'all have a word for a place like that."],
         ['REMY', 'Neutral ground.'],
@@ -374,7 +374,7 @@ const ACT2 = [
 { id: 'm16', poster: 'pelican', title: 'The Evangeline Queen', blurb: 'One empty line on the count sheet.', start: 'clotilde', glyph: 'P', reward: 3000, time: 22.4,
   steps: [
     say(['PROF', 'Sit. I have done the first week on paper. There is the boat, and there are three rooms on shore that Jamey calls the farm teams: the icehouse on Lock Street, the Cue & Brew, and the back of the Half Shell.'],
-        ['PROF', 'Every night each room makes a number. Mr. Hollander has asked to see one number, for the whole enterprise, written by me. He is a man who trusts a column if it is neat.'],
+        ['PROF', 'Every night each room makes a number. Mr. Royce has asked to see one number, for the whole enterprise, written by me. He is a man who trusts a column if it is neat.'],
         ['REMY', 'And the difference leaves town in a suitcase.'],
         ['PROF', 'The difference no longer leaves town. The gentlemen in St. Louis paid for a carpet in a room that is closed. They will say they are still owed. They may telephone.'],
         ['PROF', 'This time the difference is called the house edge, and ten points of it is ours, by agreement. Collect the three boxes and bring them to the boat. I bought another Brougham. Same model, same color. I am not superstitious. I am stubborn.'],
@@ -393,7 +393,7 @@ const ACT2 = [
     afoot(() => A2.queen(0), 'Carry the boxes down the levee to the gangway.'),
     say(['PROF', 'Forty-one thousand three hundred, off four tables, in one night. I have checked it twice, which is once more than it deserves.'],
         ['CELESTE', 'A green sedan sat across from the gangway until you turned the corner. Then it left. Somebody wanted to know what time the boxes come in.'],
-        ['PROF', "Noted. Now. Mr. Hollander's sheet has one empty line, and I taught you to count for exactly this occasion. Your hand, Dalton. I would like to see what you learned."]),
+        ['PROF', "Noted. Now. Mr. Royce's sheet has one empty line, and I taught you to count for exactly this occasion. Your hand, Dalton. I would like to see what you learned."]),
     { t: 'choice', key: 'a2skim', title: 'The count', text: 'Forty-one thousand three hundred dollars came off four tables tonight. The sheet that goes to Houston has one empty line, and the pen is in your hand.', opts: [
         { k: 'square', label: 'Write it straight', sub: 'Every dollar goes on the sheet. Nothing off the top.' },
         { k: 'edge', label: 'Take the house edge', sub: 'Ten points, exactly as agreed. A little something extra.' },
@@ -420,13 +420,13 @@ const ACT2 = [
         { at: () => A2.sign('FRESH SHRIMP'), label: 'FRESH SHRIMP', line: 'Shrimp man: "Forty pounds, heads on. Tell Chad his cousin still owes me for a net."' },
         { at: () => A2.sign('CRABS & OYSTERS'), label: 'CRABS & OYSTERS', line: 'Oyster lady: "Two sacks. They were in the lake this morning, same as you\'ll be if you drop them."' },
         { at: () => A2.sign('BAIT & TACKLE'), label: 'BAIT & TACKLE', line: 'Bait man: "Four cases of bait. It clinks. Don\'t fish with it."' }] },
-    say(['TIBOY', "Brown sedan by the packing shed. Them's Dufrene's boys. The old man's dead since Ash Wednesday, but they kept the smokehouse and they kept the grudge."],
+    say(['TIBOY', "Brown sedan by the packing shed. Them's Clement's boys. The old man's dead since Ash Wednesday, but they kept the smokehouse and they kept the grudge."],
         ['REMY', 'What do they want with Last Light?'],
         ['TIBOY', "Everything that comes in by boat. Go on. They can't follow us onto the water."]),
     /* play-test: with the two sedans loose while the player walked the 12 tiles back to the truck he was run down four times out of four */
     { t: 'enter', v: 'truck', txt: "Carry the order back to Ti-Boy's truck by the icehouse and get in." },
     { t: 'do', f: (m, A) => { m.fx = null; for (let i = 0; i < 2; i++) { const s = G.randomRoadNear(7 + i * 3, 11 + i * 3, false); if (s) { const v = A.V('bc' + i, 'sedan', { x: s.x, y: s.y }, { color: '#4a1f1f', tag: "DUFRENE'S MEN", ai: 'chase', a: s.dir * Math.PI / 2 }); v.driver = true; } } } },
-    ferry(1, 'E', { veh: 'truck', withP: 'tiboy', keep: ['truck'], miss: 'You crossed without Ti-Boy and his truck. Go back for them.', txt: "Get the loaded truck back onto the Chicory Bend ferry. Dufrene's men are behind you, and a ferry is one place they cannot follow." }),
+    ferry(1, 'E', { veh: 'truck', withP: 'tiboy', keep: ['truck'], miss: 'You crossed without Ti-Boy and his truck. Go back for them.', txt: "Get the loaded truck back onto the Chicory Bend ferry. Clement's men are behind you, and a ferry is one place they cannot follow." }),
     timed({ t: 'go', at: kerb(() => A2.queen(0)), r: 90, veh: 'truck', keep: ['truck'], withP: 'tiboy', clean: true, stop: true, failTime: 'The ice melted. The Queen opened dry.', txt: 'Drive the load to the Evangeline Queen before the ice melts. No police heat: there are four cases under that shrimp.' }, .62, 25, ['ferryJackson', () => A2.queen(0)]),
     afoot(() => A2.queen(0), 'Carry the first chest down the levee to the gangway.'),
     say(['TIBOY', 'Not one bottle broke. And I only looked at the road twice.'],
@@ -476,8 +476,8 @@ const ACT2 = [
         ['ROYCE', "That's a fine fighter, son. I had forty thousand dollars on the other fella. I was told his hands would be heavier."],
         ['REMY', 'Somebody told you wrong.'],
         ['ROYCE', "No. Somebody told me right, and then somebody changed it. In my business we call that a dry hole. I don't get angry at a dry hole. I just want to know who read me the map."],
-        ['ROYCE', "Meet my guest. Captain Vachon runs Vice for the city. He's been a friend to the Queen since before she had a name."],
-        ['VACHON', "Mr. Hollander is too kind. I am a public servant. You and I will talk. I'll send a card."])
+        ['ROYCE', "Meet my guest. Captain Dudley runs Vice for the city. He's been a friend to the Queen since before she had a name."],
+        ['VACHON', "Mr. Royce is too kind. I am a public servant. You and I will talk. I'll send a card."])
   ] },
 /* ================= CHAPTER SEVEN : THE SQUEEZE ================= */
 { id: 'm19', poster: 'heat', title: 'Neutral Ground', blurb: 'No automobile, no pistol, no dog.', start: 'cab', glyph: 'V', reward: 800, time: 10.8, chapter: card('SEPTEMBER 1985', 'Chapter Seven', 'The Squeeze', 'heat'),
@@ -493,7 +493,7 @@ const ACT2 = [
         ['VACHON', 'I have been in Vice eleven years. In that time I have closed every card room in this city at least once. I think of it as a subscription.'],
         ['VACHON', 'The Queen pays me five points. That was a fair number for a boat. It is not a fair number for a boat, three rooms on shore, and a fighter at the Dome.'],
         ['REMY', "What's a fair number?"],
-        ['VACHON', "Twenty-five. And it comes out of your end and Jamey's, not Mr. Hollander's. He and I have discussed it. He was very understanding."]),
+        ['VACHON', "Twenty-five. And it comes out of your end and Jamey's, not Mr. Royce's. He and I have discussed it. He was very understanding."]),
     { t: 'sayf', f: pickV(V.knows, endKey, 'ferry') },
     ride(5, 'Ride. Think about twenty-five points.'),
     { t: 'choice', key: 'a2deal', title: 'Twenty-five points', text: 'The car rocks past the oaks on the neutral ground. At the back, two men in windbreakers are reading the same newspaper.', opts: [
@@ -507,10 +507,10 @@ const ACT2 = [
     ride(3, 'Stay on to the next stop.'),
     { t: 'until', txt: 'Get off at the next stop. Press the action button to ask for it.', f: () => !G.streetcarRide84 },
     { t: 'do', f: (m, A) => { m.ammo = ammo(); S.noHeat = true; [[-52, 14], [50, -12]].forEach((o, i) => A.P('w' + i, 'goon', { x: P.x + o[0], y: P.y + o[1] }, { wpn: 'fist', label: "VACHON'S MAN", group: 'plain', hostile: true, hp: 85 })); G.toast('Two men in windbreakers got off behind you.', 4); } },
-    { t: 'kill', g: 'plain', txt: "Vachon's men want you to remember the conversation. Put them both down." },
+    { t: 'kill', g: 'plain', txt: "Dudley's men want you to remember the conversation. Put them both down." },
     { t: 'do', f: m => { S.noHeat = false; G.setHeat(0); S.flags.a2fists = ammo() >= m.ammo; } },
     { t: 'sayf', f: pickV(V.stop, () => (S.flags.a2fists ? 'fists' : 'guns'), 'fists') },
-    say(['GUS', "Dudley Vachon owns a camp, a boat and a beach house on a captain's pay. Everybody knows it. Knowing isn't worth a nickel. I need his handwriting on something."],
+    say(['GUS', "Dudley owns a camp, a boat and a beach house on a captain's pay. Everybody knows it. Knowing isn't worth a nickel. I need his handwriting on something."],
         ['REMY', 'He told me to quit drinking coffee with you.'],
         ['GUS', "Then he's worried. Come by Clotilde's. I'm buying. That still makes me a radical."],
         ['VO', 'One of the windbreakers had dropped a money clip. Eight hundred dollars. I decided it was a refund.'])
@@ -524,7 +524,7 @@ const ACT2 = [
         ['MAWMAW', "Somewhere I'd never forget. And I forgot. So you come out the Shell Road, and you bring that dog."],
         ['REMY', 'Why the dog?'],
         ['MAWMAW', "What'd you wrap that money in, cher?"],
-        ['VO', "Butcher paper, from Dufrene's smokehouse. I'd had a roll of it, and at the time I thought it was funny. Gumbo had been trying to get into those cans since August."]),
+        ['VO', "Butcher paper, from Clement's smokehouse. I'd had a roll of it, and at the time I thought it was funny. Gumbo had been trying to get into those cans since August."]),
     { t: 'until', at: 'home', txt: "Walk up to Gumbo on the porch at home, three blocks down Chandler Street. She's coming along.", f: () => gumOn() },
     { t: 'do', f: (m, A) => { A.V('pick', 'pickup', 'home@', { tag: 'THE PICKUP', color: '#b9783a' }); const c = W.LOC.camp; A.P('maw', 'civ', { x: c.x - 40, y: c.y + 44 }, { look: A.look('MAWMAW'), st: 'idle', invuln: true, label: 'MAW-MAW' });
         m.cans = [[-170, -40], [130, -120], [60, 160]].map(o => { const q = free({ x: c.x + o[0], y: c.y + o[1] }); return { x: q.x, y: q.y, up: false, got: false }; });
@@ -651,7 +651,7 @@ const ACT2 = [
     say(['VO', 'Bayou Pawn offered me a nickel a spoon. Then the man looked in the box and took the offer back. He said he had a garage full of the Fair already.'],
         ['DEACON', "Then they ride with you. My grandmother used to say: the thing you can't sell is the thing you're meant to keep."]),
     { t: 'go', at: 'paint2@', r: 60, veh: 'mama', keep: ['mama'], withP: 'deacon', stop: true, clean: true, txt: "THREE. Take the car to Earl's Paint & Body, round the corner." },
-    say(['EARL', "Mr. Batiste. I don't see a hole, I don't smell a river, and it's forty dollars."],
+    say(['EARL', "Deacon. I don't see a hole, I don't smell a river, and it's forty dollars."],
         ['DEACON', 'Same color, Earl. Exactly the same.'],
         ['EARL', "That ain't beige. That's Desert Fawn, eighty-two. I got eleven beiges and that ain't one of them. I'll mix it."],
         ['EARL', 'Twenty years, and nobody ever paid me to make a car look like nothing happened to it.']),
@@ -659,17 +659,17 @@ const ACT2 = [
     timed({ t: 'go', at: 'apts@', r: 60, veh: 'mama', keep: ['mama'], withP: 'deacon', stop: true, clean: true, failTime: 'Miss Verlie came out for Mass and her driveway was empty.', txt: "Put the car back in Miss Verlie's driveway behind the Rosier Arms before she leaves for seven o'clock Mass. No police heat. No new dents." }, .44, 18, ['paint2', 'apts']),
     afoot(null, 'Leave the keys under the mat and step away from the car.'),
     say(['VO', 'Miss Verlie came out at twenty till seven with her hat on. She looked at the car for a long time. Then she said it had never been that clean, and asked me what I wanted.'],
-        ['DEACON', "One more thing, and this one I'll say twice. Mr. Hollander sent word he ain't angry about the auction. He laughed."],
+        ['DEACON', "One more thing, and this one I'll say twice. Mr. Royce sent word he ain't angry about the auction. He laughed."],
         ['DEACON', "A man that rich who ain't angry has already decided something."])
   ] },
 /* ================= CHAPTER EIGHT : SPOONS ================= */
 { id: 'm24', poster: 'pool', title: 'Follow the Linen', blurb: 'A client who hides the ending.', start: 'clotilde', glyph: 'C', reward: 2500, time: 11.2, chapter: card('OCTOBER 1985', 'Chapter Eight', 'Spoons', 'pool'),
   steps: [
-    say(['CELESTE', "Dalton. Sit down before you hear this. Solomon's been at the Hotel Castelar three nights running, in Hollander's suite, with the count sheets."],
+    say(['CELESTE', "Dalton. Sit down before you hear this. Solomon's been at the Hotel Castelar three nights running, in Royce's suite, with the count sheets."],
         ['CELESTE', "He comes home and he doesn't hum. Solomon hums when he's honest. I always said I would know if he ever turned. I think I know."],
         ['CELESTE', "And there's a man at the end of the Queen's bar every night who drinks club soda and counts the exits."],
         ['COLE', 'Eleven. Two of them are windows. Hello, driver.'],
-        ['COLE', 'Mr. Hollander has retained me for the last Saturday of the month. His own boat, his own count. He is insured in Houston, and he has partners in St. Louis who are owed a share of a number he would like to be zero.'],
+        ['COLE', 'Mr. Royce has retained me for the last Saturday of the month. His own boat, his own count. He is insured in Houston, and he has partners in St. Louis who are owed a share of a number he would like to be zero.'],
         ['COLE', 'He asked me to bring three local men nobody would look for afterward. He named you first. He has also arranged for the split to be interrupted.'],
         ['REMY', 'Why tell me?'],
         ['COLE', 'Because I was not told. I found out. A client who hides the ending from me has written me into it.'],
@@ -681,7 +681,7 @@ const ACT2 = [
     { t: 'do', f: m => { m.v.linen.ai = 'route'; m.v.linen.driver = true; } },
     { t: 'tail', v: 'linen', near: 92, far: 470, txt: 'Follow the linen truck. Not too close, not too far.' },
     say(['VO', "It didn't stop at a laundry. It stopped at Dufrene Sausage Company, where nobody had made a sausage since Ash Wednesday. Two men came out for the envelope like it was payday. It was."],
-        ['VO', "Hollander wasn't only paying a captain. He was renting what was left of Boucherie's forty men by the week. And the last Saturday of the month was a week away."]),
+        ['VO', "Royce wasn't only paying a captain. He was renting what was left of Boucherie's forty men by the week. And the last Saturday of the month was a week away."]),
     { t: 'do', f: (m, A) => { const p = W.LOC.boucherie; [[-34, 12, 'fist'], [36, 10, 'pistol']].forEach((o, i) => A.P('s' + i, 'goon', { x: p.x + o[0], y: p.y + o[1] }, { wpn: o[2], guard: 85, label: "DUFRENE'S MAN", group: 'saus', hp: 70 })); } },
     { t: 'collect', txt: "The linen man tore the paper band off the money and dropped it on the step. Get it. Two sausage men are standing over it: fight them, or grab it and run.", items: [{ at: 'boucherie', label: 'PAPER BAND', line: 'A band off a stack of twenties. An amount, a date, and one initial.' }] },
     { t: 'do', f: (m, A) => { const s = G.randomRoadNear(7, 10, false) || { x: P.x + 300, y: P.y, dir: 0 }; const v = A.V('bc', 'sedan', { x: s.x, y: s.y }, { color: '#4a1f1f', tag: "DUFRENE'S MEN", ai: 'chase', a: s.dir * Math.PI / 2 }); v.driver = true; G.toast('A brown sedan is pulling out of the smokehouse yard.', 4); } },
@@ -706,7 +706,7 @@ const ACT2 = [
 { id: 'm25', poster: 'heat', title: "The Driver's Story", blurb: 'What everybody saw.', start: 'icehouse', glyph: 'C', reward: 0, time: 21.3, chapter: card('THE LAST SATURDAY IN OCTOBER \u00b7 9:20 P.M.', 'Chapter Nine', 'Ninety Seconds', 'heat'),
   steps: [
     say(['VO', "This is the version I told afterward, to anybody who asked. It has the advantage of being true. It just isn't all of it."],
-        ['COLE', 'Four bags. Mr. Batiste and I carry. Jamey watches the gangway. The driver does not leave the car.'],
+        ['COLE', 'Four bags. Deacon and I carry. Jamey watches the gangway. The driver does not leave the car.'],
         ['DIZZY', "It's a costume ball. I'm a pirate. Peter, what are you?"],
         ['DEACON', 'A trombone player.'],
         ['DIZZY', "That ain't a costume."],
@@ -738,7 +738,7 @@ const ACT2 = [
     { t: 'do', f: m => { S.noHeat = false; G.setHeat(0); gone(m, 'vachon'); G.util.sfx('horn'); } },
     { t: 'sayf', f: pickV(V.split, () => S.flags.a2jamey, 'dark') },
     say(['DEACON', "Dalton. I been shot. It's the left arm. I hold with the left and I slide with the right, so I can still play. I just can't carry."],
-        ['VO', "Vachon drove off with four bags while his people kept our heads down. Everybody saw it. Then there were sirens, a lot of them, coming over the bridge from the wrong direction to be his."],
+        ['VO', "Dudley drove off with four bags while his people kept our heads down. Everybody saw it. Then there were sirens, a lot of them, coming over the bridge from the wrong direction to be his."],
         ['COLE', 'You are very calm, driver.'],
         ['REMY', "I'm a cab driver's boy. We get stiffed all the time."]),
     timed({ t: 'go', at: 'hospital@', r: 70, veh: 'get', keep: ['get'], withP: 'deacon', stop: true, failTime: 'Deacon lost too much blood on the way.', txt: 'Get Deacon to Providence General. He is bleeding on a white interior.' }, .50, 25, ['wbdock', 'hospital']),
@@ -747,7 +747,7 @@ const ACT2 = [
 { id: 'm26', poster: 'trombone', title: 'What the Dog Saw', blurb: 'The same Saturday, six hours earlier.', start: 'cab', glyph: 'G', reward: 12000, time: 16.2, chapter: card('THE SAME SATURDAY \u00b7 4:10 P.M.', 'Chapter Nine', 'Six Hours Earlier', 'trombone'),
   steps: [
     say(['PROF', 'You have spoken to Celeste. Good. It was necessary that she believe it. She cannot sing a lie. I have heard her try.'],
-        ['PROF', 'For three nights I have let Mr. Hollander teach me how to rob myself. He is a patient teacher. He believes I am his.'],
+        ['PROF', 'For three nights I have let Mr. Royce teach me how to rob myself. He is a patient teacher. He believes I am his.'],
         ['PROF', 'I seal the count bags at six. No one opens a sealed bag but the man who sealed it. That is the entire religion of a count room, and tonight our friend from Chicago will carry out four of mine in perfect good faith.'],
         ['REMY', 'Sealed with what in them?'],
         ['PROF', 'I weighed it. One hundred and eighteen thousand dollars in mixed bills comes within an ounce of four hundred and six commemorative teaspoons. It is the most beautiful number anyone has ever handed me.'],
@@ -767,7 +767,7 @@ const ACT2 = [
     card('8:15 P.M.', 'The Stern', 'one watchman, one dog', 'river'),
     { t: 'do', f: (m, A) => { cut(m, () => A2.queen(0), 20.3); towed(m, 'truck'); towed(m, 'ride'); gumFetch(off(() => A2.queen(0), 18, 8)); const q = A2.queen(7); m.ammo = ammo();
         A.P('watch', 'goon', { x: q.x, y: q.y }, { wpn: 'pistol', guard: 110, label: 'WATCHMAN', group: 'watch', hp: 70 }); } },
-    { t: 'until', at: () => alive('watch')[0] || null, txt: "Walk east along the levee to the Queen's stern. The watchman is Hollander's. One shot brings the police detail from the gangway: swap weapons to Sic 'Em, or use your hands.", f: m => {
+    { t: 'until', at: () => alive('watch')[0] || null, txt: "Walk east along the levee to the Queen's stern. The watchman is Royce's. One shot brings the police detail from the gangway: swap weapons to Sic 'Em, or use your hands.", f: m => {
         if (ammo() < m.ammo) { blow('The police detail at the gangway heard the shot.'); return false; } return !alive('watch').length; } },
     { t: 'collect', txt: 'Four ice chests marked SHRIMP are stacked by the stern door. Carry them out.', items: [
         { at: off(() => A2.queen(7), -30, -18), label: 'SHRIMP', line: 'Twenty-nine thousand five hundred, on ice.' },
@@ -790,7 +790,7 @@ const ACT2 = [
         ['REMY', "I'll be standing right there. That's how you'll know it's real."]),
     { t: 'until', time: 45, failTime: 'The gangway lights came on, and the driver was not in the car.', keep: ['get'], at: m => m.v.get, txt: 'Forty-five seconds. Get back behind the wheel before the gangway lights come on.', f: m => P.car === m.v.get },
     say(['VO', 'Then the gangway lights came on, and Steve walked out with the finest stainless steel the Fair ever stamped. I had been in that car the whole time. Ask anybody.'],
-        ['VO', 'At midnight Mr. Hollander opened four bags in a suite at the Hotel Castelar, in front of a gentleman from St. Louis. The Professor was in the room. He says the gentleman picked up one spoon, read the handle, and put it in his breast pocket like a pen.']),
+        ['VO', 'At midnight Mr. Royce opened four bags in a suite at the Hotel Castelar, in front of a gentleman from St. Louis. The Professor was in the room. He says the gentleman picked up one spoon, read the handle, and put it in his breast pocket like a pen.']),
     { t: 'do', f: () => { const g = G.gumbo; if (g && g.st !== 'follow') { g.st = 'follow'; g.inCar = false; } } }
   ] },
 /* ================= CHAPTER TEN : ALL SAINTS ================= */
@@ -801,11 +801,11 @@ const ACT2 = [
         ['REMY', 'I said wait a month.'],
         ['DIZZY', 'I waited till the dealership opened!']),
     { t: 'sayf', f: pickV(V.after, () => S.flags.a2jamey, 'dark') },
-    say(['CELESTE', "Dalton. Solomon went to the Queen at midnight to close the books, and he hasn't come home. Hollander sent the crew away. The deckhand says the boiler deck smells like kerosene."],
+    say(['CELESTE', "Dalton. Solomon went to the Queen at midnight to close the books, and he hasn't come home. Royce sent the crew away. The deckhand says the boiler deck smells like kerosene."],
         ['CELESTE', "A boat's insured for fire the same as for robbery. And the only man who knows what was really in those bags is locked in the count room."],
         ['CELESTE', 'Last year I told you not to go in. This time, go in.']),
     { t: 'do', f: (m, A) => { A.V('pal', 'pony', 'hospital@', { tag: "JAMEY'S NEW PALOMINO", color: '#f2efe6' }); A.P('dizzy', 'civ', 'hospital', { look: A.look('DIZZY'), st: 'follow', invuln: true, label: 'DIZZY' }); } },
-    timed({ t: 'go', at: kerb(() => A2.queen(0)), r: 110, veh: 'pal', keep: ['pal'], failTime: 'The Queen went up with the Professor still in the count room.', txt: "Take Jamey's new Palomino and race to the Evangeline Queen before Hollander's men light her." }, .42, 12, ['hospital', () => A2.queen(0)]),
+    timed({ t: 'go', at: kerb(() => A2.queen(0)), r: 110, veh: 'pal', keep: ['pal'], failTime: 'The Queen went up with the Professor still in the count room.', txt: "Take Jamey's new Palomino and race to the Evangeline Queen before Royce's men light her." }, .42, 12, ['hospital', () => A2.queen(0)]),
     { t: 'do', f: (m, A) => { S.noHeat = true; S.wpn.shotgun += 8; S.wpn.pistol = Math.max(S.wpn.pistol, 30); S.cur = 'shotgun'; P.hp = Math.max(P.hp, 105); const q = A2.queen(0);
         [[-60, -20, 'pistol'], [-10, -46, 'shotgun'], [50, -24, 'pistol'], [110, 0, 'smg'], [160, -30, 'pistol']].forEach((o, i) => { const s = free({ x: q.x + o[0], y: q.y + o[1] }); A.P('k' + i, 'goon', s, { wpn: o[2], label: "DUFRENE'S MAN", group: 'burn', hostile: true, hp: 70 }); });
         const t = A2.queen(-3); A.V('kero', 'van', { x: t.x, y: t.y }, { tag: 'KEROSENE TRUCK', color: '#7a2f2f' }); m.v.kero.locked = 'It is full of kerosene. Leave it.'; G.toast('Jamey: "Take the shotgun. It came with the car. I asked for floor mats."', 4); } },
@@ -816,7 +816,7 @@ const ACT2 = [
     { t: 'do', f: m => { const v = m.v.kero; if (!v.dead) { v.hp = 0; v.fireT = .3; } S.noHeat = false; G.setHeat(0); } },
     { t: 'wait', s: 2.5, txt: 'Do not look back.' },
     say(['PROF', 'Twice. I have now been pulled out of the arithmetic twice by the same cab driver. Statistically, I ought to tip.'],
-        ['PROF', 'Mr. Hollander checked out of the Castelar at four. He told the desk he was going home to Houston. St. Louis says he never got on the plane. Houston says he never got off it. I do not intend to reconcile the two.'],
+        ['PROF', 'Mr. Royce checked out of the Castelar at four. He told the desk he was going home to Houston. St. Louis says he never got on the plane. Houston says he never got off it. I do not intend to reconcile the two.'],
         ['DIZZY', "My car's got a hole in it. Eleven miles, Dalton. Now it's got fourteen miles and a hole."],
         ['PROF', 'That leaves the Captain. He has lost his boat, his Texan, and four bags of money he was seen carrying. He has one thing left worth having. He knows there are coffee cans.'],
         ['VO', 'The Queen burned to the waterline before the fireboat got there. The Courier called it a total loss. For once the Courier and I agreed about something.'])
@@ -824,7 +824,7 @@ const ACT2 = [
 { id: 'm28', poster: 'wake', title: 'All Saints', blurb: 'A little something extra.', start: 'clotilde', glyph: '\u2020', reward: 0, time: 6.4, chapter: card("ALL SAINTS' DAY \u00b7 NOVEMBER 1, 1985", "Clotilde's All-Nite", 'a little something extra', 'wake'),
   steps: [
     say(['CLO', "All Saints' Day, baby. Whole city's in the cemeteries with a bucket and a brush. I got a tomb to whitewash and a husband to catch up on the news."],
-        ['GUS', "I have two of Vachon's men and four bags of spoons with his fingerprints on the handles. It's enough to embarrass him. It isn't enough to hold him."],
+        ['GUS', "I have two of Dudley's men and four bags of spoons with his fingerprints on the handles. It's enough to embarrass him. It isn't enough to hold him."],
         ['PROF', 'Then you will want these. The Queen kept two sets of books. I kept a third. One column is headed with the letter V, and every Friday is initialed. He insisted. He did not trust the linen men.'],
         ['REMY', "And this. It's a band off one of his envelopes. It's been in my shoe since October."],
         ['GUS', 'His handwriting.'],
@@ -842,11 +842,11 @@ const ACT2 = [
     { t: 'do', f: (m, A) => { S.noHeat = true; S.wpn.pistol = Math.max(S.wpn.pistol, 24); P.hp = Math.max(P.hp, 90); const t = A2.tomb(); if (!gumWith()) gumFetch(off(t, -20, 12));
         A.P('vachon', 'civ', free({ x: t.x + 150, y: t.y - 30 }), { look: look(A, 'VACHON'), st: 'idle', invuln: true, label: 'CAPT. VACHON' });
         [[120, 40, 'pistol'], [170, -80, 'pistol'], [90, -110, 'shotgun']].forEach((o, i) => A.P('l' + i, 'goon', free({ x: t.x + o[0], y: t.y + o[1] }), { wpn: o[2], label: "VACHON'S MAN", group: 'last', hostile: true, hp: 75 })); } },
-    { t: 'kill', g: 'last', txt: "Three of Vachon's men, among the tombs. Use the stone for cover, and Sic 'Em for the one with the shotgun." },
+    { t: 'kill', g: 'last', txt: "Three of Dudley's men, among the tombs. Use the stone for cover, and Sic 'Em for the one with the shotgun." },
     { t: 'do', f: () => { S.noHeat = false; G.setHeat(0); } },
     say(['GUS', "That's enough, Dudley. I've been whitewashing my mother's tomb for forty minutes, two rows over, listening to you ask for things."],
         ['VACHON', "You'll be the loneliest man in that building, Luke."],
-        ['VO', "Luke Troullier. Nobody called him that to his face since his mother, and she's buried thirty feet from where he was standing. Vachon used it like a pocketknife."],
+        ['VO', "\"The Lieutenant.\" Nobody called him that so cold since his mother, and she's buried thirty feet from where he was standing. Vachon used it like a pocketknife."],
         ['GUS', "I've eaten lunch by myself for eleven years. I've gotten good at it. Half my district takes envelopes. As of this morning it's half, less one."],
         ['GUS', "Dalton. I owe you a cup of coffee. I'm going to be a long time paying it off."],
         ['CLO', "Now carry me across the river. Alphonse's sister is on the Point, and she'll want to hear this from me before she reads it."]),

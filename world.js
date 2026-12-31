@@ -310,16 +310,16 @@ if (SHIFT === 48) {
   V('', 4, 20, 78, { n: 'Briar Drive' });
   V('', 20, 20, 78, { n: 'North Oaks Blvd', ow: 1 });
   V('', 26, 20, 78, { n: 'North Oaks Blvd', ow: 3 });
-  V('', 42, 20, 78, { n: 'Garden Lane' });
-  H('', 20, 4, 42, { n: 'Country Club Rd' });
-  H('', 78, 4, 42, { n: 'Ridge Road' });
+  V('', 42, 20, 78, { n: 'Degas Lane' });
+  H('', 20, 4, 42, { n: 'Fontenelli Rd' });
+  H('', 78, 4, 42, { n: 'Comeaux Road' });
   // Last Light, between the swamp and Chicory Bend. Its east street is Bayou Road (x108), shared with Chicory Bend.
-  V('', 4 + LLX, 156, 184, { n: 'Cypress Row' });
-  V('', 16 + LLX, 156, 184, { n: 'Salette Ave' });
-  V('', 30 + LLX, 164, 184, { n: 'Barataria St' });
-  H('', 156, 4 + LLX, 16 + LLX, { n: 'Packing Row' });
-  H('', 164, 4 + LLX, 30 + LLX, { n: 'Icehouse St' });
-  H('', 172, 4 + LLX, 40 + LLX, { n: 'Landing Rd' });
+  V('', 4 + LLX, 156, 184, { n: 'Batiste Row' });
+  V('', 16 + LLX, 156, 184, { n: 'H\u00e9bert Ave' });
+  V('', 30 + LLX, 164, 184, { n: 'Arnaud St' });
+  H('', 156, 4 + LLX, 16 + LLX, { n: 'Hollander Row' });
+  H('', 164, 4 + LLX, 30 + LLX, { n: 'Vachon St' });
+  H('', 172, 4 + LLX, 40 + LLX, { n: 'Dufrene Rd' });
   H('', 184, 4 + LLX, 42 + LLX, { n: 'Marsh Road' });
 }
 (function lattice() { const xs = new Set(), ys = new Set(); for (const s of ST) (s.ax === 'V' ? xs : ys).add(s.p);
