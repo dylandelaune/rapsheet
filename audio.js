@@ -16,7 +16,7 @@
   var voices = 0, MAX_VOICES = 28, LOOK = 0.15, LEAD = 1.5, timer = null, lastResume = 0;
   var station = 0, radioOn = false, stBus = null;
   var themeOn = false, thBus = null, themeEnd = 0, live = null;
-  var ambKind = 'none', ambBed = null, ambNext = 0;
+  var ambKind = 'none', ambBed = null, ambNext = 0, streetNext = 0;
   var eng = null, sir = null, sirOff = null, lastSfx = {};
 
   var stations = [
@@ -909,8 +909,9 @@
       title: 'Dock Street Hold Music', by: 'House Rhythm Section', bpm: 72, key: 0, mode: 'minor', swing: 0.05, end: 'n', gain: 0.52,
       form: 'I4 V4 O2',
       sec: {
+        I: ['0n 5n 7x 0n', '-:4 7:4 5:4 3:8 | -:4 7:4 10:4 7:8'],
         V: ['0n 5n 7x 0n', '-:4 7:4 5:4 3:8 | -:4 7:4 10:4 7:8'],
-        O: [null, '-:8 -:8']
+        O: ['0n 5n', '-:8 -:8']
       }
     }]
   };
@@ -1530,6 +1531,7 @@ var recordings84 = (function () {
       else if (radioOn && station >= 0 && stBus && PLAYERS[station]) runPlayer(PLAYERS[station], now, stBus);
       else live = null;
       if (ambKind !== 'none' && now >= ambNext - 0.1) ambientEvent(Math.max(now + 0.02, ambNext));
+      if ((ambKind === 'day' || ambKind === 'night') && now >= streetNext - 0.1) streetLifeEvent(Math.max(now + 0.02, streetNext));
     } catch (e) { /* never let a scheduling hiccup kill the timer */ }
   }
   function startTimer() { if (!timer) timer = setInterval(tick, 50); }
@@ -1665,6 +1667,25 @@ var recordings84 = (function () {
       tone({ t: t, f: 1800 * r, f2: 2600 * r, dur: 0.18, v: 0.14, type: 'sawtooth', lp: 3400, a: 0.01, r: 0.08, vib: [38, 60, 0] });
       tone({ t: t + 0.22, f: 2000 * r, f2: 1500 * r, dur: 0.16, v: 0.11, type: 'sawtooth', lp: 3200, a: 0.01, r: 0.07, vib: [45, 70, 0] });
       noise({ t: t, dur: 0.3, v: 0.02, type: 'bandpass', fc: 2600 * r, q: 5, a: 0.01 }); return 0.45;
+    },
+    trafficpass: function (t, r, night) {   // a car swelling past a block or two over
+      var v = night ? 0.07 : 0.12, v2 = night ? 0.03 : 0.05, lp = (night ? 500 : 900) * r, lp2 = night ? 220 : 350;
+      noise({ t: t, dur: 1.6, v: v, type: 'lowpass', fc: lp, fc2: lp2, q: 0.6, a: 0.5 });
+      noise({ t: t + 0.1, dur: 1.2, v: v2, type: 'bandpass', fc: lp + 500, q: 0.8, a: 0.4 }); return 1.8;
+    },
+    murmur: function (t, r, night) {        // distant foot traffic / chatter
+      var v1 = night ? 0.14 : 0.22, v2 = night ? 0.04 : 0.08;
+      noise({ t: t, dur: 1.0, v: v1, type: 'bandpass', fc: 800 * r, fc2: 1100 * r, q: 0.7, a: 0.25 });
+      noise({ t: t, dur: 0.9, v: v2, type: 'bandpass', fc: 2200 * r, q: 0.9, a: 0.3 }); return 1.1;
+    },
+    carhonk: function (t, r) {               // distant, muffled honk (day only)
+      tone({ t: t, f: 370 * r, dur: 0.22, v: 0.14, type: 'square', lp: 1400, a: 0.01 });
+      tone({ t: t + 0.26, f: 370 * r, dur: 0.16, v: 0.11, type: 'square', lp: 1400, a: 0.01 }); return 0.45;
+    },
+    dogbark: function (t, r, night) {
+      var v = night ? 0.09 : 0.15, lp = night ? 1200 : 1800;
+      tone({ t: t, f: 320 * r, f2: 220 * r, st: 0.08, dur: 0.1, v: v, type: 'sawtooth', lp: lp, a: 0.004, r: 0.03 });
+      tone({ t: t + 0.16, f: 300 * r, f2: 200 * r, st: 0.07, dur: 0.09, v: v * 0.85, type: 'sawtooth', lp: lp - 100, a: 0.004, r: 0.03 }); return 0.3;
     }
   };
   var SFX_GAP = { step: 0.07, skid: 0.14, crash: 0.07, crowd: 0.3, shiphorn: 0.5 };
@@ -1747,7 +1768,7 @@ var recordings84 = (function () {
       ambNext = now + rnd(5, 11);
     } else if (kind === 'day') {
       loopNoise(bed, 'lowpass', 260, 0.5, 0.1); loopNoise(bed, 'bandpass', 1100, 0.4, 0.012, 0.07, 0.6);
-      ambNext = now + rnd(4, 9);
+      ambNext = now + rnd(4, 9); streetNext = now + rnd(3, 8);
     } else if (kind === 'night') {
       var o = ctx.createOscillator(), g1 = ctx.createGain(), g2 = ctx.createGain();   // crickets
       o.frequency.value = 4350; g1.gain.value = 0.5; g2.gain.value = 0.006;
@@ -1755,7 +1776,7 @@ var recordings84 = (function () {
       addLfo(bed, g1.gain, 31, 0.5, 'square'); addLfo(bed, g2.gain, 0.9, 0.005, 'sine');
       loopNoise(bed, 'bandpass', 6400, 9, 0.02, 0.13, 0.8);                            // cicadas
       loopNoise(bed, 'lowpass', 200, 0.5, 0.04);
-      ambNext = now + rnd(5, 10);
+      ambNext = now + rnd(5, 10); streetNext = now + rnd(6, 14);
     } else if (kind === 'parade') {
       loopNoise(bed, 'bandpass', 900, 0.6, 0.11, 0.21, 0.5); loopNoise(bed, 'bandpass', 2400, 0.8, 0.03, 0.33, 0.6);
       ambNext = now + 0.5;
@@ -1789,6 +1810,25 @@ var recordings84 = (function () {
         if (s === 0 || s === 8) tone({ t: st, f: mtof(s ? 53 : 46), dur: sd * 3, v: 0.3, type: 'sawtooth', lp: 350, a: 0.02, lo: 1 });
       }
       ambNext = t + 16 * sd;
+    }
+  }
+  /* A second, independent layer of street life (day/night only): traffic pass-bys,
+   * distant chatter, an occasional honk or dog bark — on its own clock from the
+   * streetcar/lonely-horn stream above so the two don't line up or compete. */
+  function streetLifeEvent(t) {
+    OUT = ambFar;
+    var night = ambKind === 'night', pick = Math.random();
+    if (night) {
+      if (pick < 0.5) SFX.trafficpass(t, rnd(0.75, 0.95), true);
+      else if (pick < 0.8) SFX.murmur(t, rnd(0.85, 1.05), true);
+      else SFX.dogbark(t, rnd(0.85, 1.05), true);
+      streetNext = t + rnd(11, 22);
+    } else {
+      if (pick < 0.4) SFX.trafficpass(t, rnd(0.9, 1.15), false);
+      else if (pick < 0.65) SFX.murmur(t, rnd(0.9, 1.1), false);
+      else if (pick < 0.85) SFX.carhonk(t, rnd(0.92, 1.08));
+      else SFX.dogbark(t, rnd(0.9, 1.1), false);
+      streetNext = t + rnd(6, 13);
     }
   }
 
