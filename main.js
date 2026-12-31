@@ -16,7 +16,7 @@ function pos(at, m) {
   if (typeof at === 'string') { const curb = at.endsWith('@'), id = curb ? at.slice(0, -1) : at, L = W.LOC[id]; if (!L) { console.warn('missing location', id); return { x: P.x, y: P.y }; } return curb ? { x: L.cx, y: L.cy, side: L.side, curb: true } : { x: L.x, y: L.y, side: L.side }; }
   return at;
 }
-function freeSpot(p) { if (!W.solidPx(p.x, p.y)) return p; for (let r = 1; r < 5; r++) for (let a = 0; a < 8; a++) { const x = p.x + Math.cos(a * PI / 4) * r * 20, y = p.y + Math.sin(a * PI / 4) * r * 20; if (!W.solidPx(x, y)) return { x, y }; } return p; }
+function freeSpot(p) { if (!p) return { x: P.x, y: P.y }; if (!W.solidPx(p.x, p.y)) return p; for (let r = 1; r < 5; r++) for (let a = 0; a < 8; a++) { const x = p.x + Math.cos(a * PI / 4) * r * 20, y = p.y + Math.sin(a * PI / 4) * r * 20; if (!W.solidPx(x, y)) return { x, y }; } return p; }
 const SIDE_A = { S: PI, N: 0, W: -PI / 2, E: PI / 2 };
 function api(m) {
   return {
@@ -44,7 +44,7 @@ function next() {
     case 'say': m.step = null; UI.dialog(s.L, () => { if (M.cur === m) next(); }); break;
     case 'sayf': { m.step = null; const L = s.f(m) || []; if (L.length) UI.dialog(L, () => { if (M.cur === m) next(); }); else next(); break; }
     case 'card': m.step = null; UI.card(s, () => { if (M.cur === m) next(); }); break;
-    case 'do': s.f(m, api(m)); if (M.cur === m) next(); break;
+    case 'do': try { s.f(m, api(m)); } catch (e) { console.error('mission do-step failed', e); return fail('Something glitched starting this job — try it again.'); } if (M.cur === m) next(); break;
     case 'branch': { const list = s.f(m) ? s.yes : s.no; m.steps.splice(m.i + 1, 0, ...(list || [])); next(); break; }
     case 'box': m.step = null; UI.boxing(s.o, res => { if (M.cur !== m) return; m.res = res; if (!res.win && !res.threw) fail(s.failTxt || 'You lost the fight.'); else next(); }); break;
     case 'choice': m.step = null; UI.choice(s.title, s.text, s.opts, k => { S.flags[s.key] = k; if (M.cur === m) next(); }); break;
