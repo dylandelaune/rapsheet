@@ -418,7 +418,7 @@ const subFont = "700 16px " + UI_FONT;
 c.font = cityFont;
 const cityWidth = c.measureText(city).width;
 c.font = subFont;
-const subWidth = c.measureText("LOUISIANA - 1984").width;
+const subWidth = c.measureText(G.era93 && G.era93() ? "LOUISIANA - 1993" : "LOUISIANA - 1984").width;
 
 const headW = Math.min(
 w - 62,
@@ -780,7 +780,7 @@ c.fillStyle = CREAM;
 c.fillText(city, 16, 23, headW - 20);
 c.font = subFont;
 c.fillStyle = GOLD;
-c.fillText("LOUISIANA - 1984", 16, 37, headW - 20);
+c.fillText(G.era93 && G.era93() ? "LOUISIANA - 1993" : "LOUISIANA - 1984", 16, 37, headW - 20);
 
 // Interaction hint and required attribution.
 pill(hintX, hintY, hintW, footH, 8, "rgba(9,25,35,.88)");

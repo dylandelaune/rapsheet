@@ -27,6 +27,10 @@ if (G.CAST) {
   // Dalton Degas' own face in their dialogue box.
   if (!G.CAST['SHIFT SGT.']) G.CAST['SHIFT SGT.'] = { name: 'Shift Sgt.', skin: '#caa074', hair: '#5a5a5a', style: 'crop', top: '#1f2a3a', collar: '#f2efe6', tie: '#2a2a2a', stache: '#5a5a5a', bg: '#1a2230' };
   if (!G.CAST.WITNESS) G.CAST.WITNESS = { name: 'Tenant', skin: '#9a6a44', hair: '#2a2016', style: 'curls', top: '#5a5a4a', collar: '#efe6d0', bg: '#241e14' };
+  // Stage Two's narrator/inner-monologue speaker is Officer Theo Villere, a different character from Act
+  // One/Two's Dalton Degas — G.CAST.VO ("Dalton \u00b7 looking back") is already claimed by Dalton's own
+  // retrospective VO, so Stage Two needs its own key or every narration line here shows Dalton's face/name.
+  if (!G.CAST.VO93) G.CAST.VO93 = { name: 'Theo \u00b7 looking back', skin: '#8a5a3a', hair: '#1a1410', style: 'crop', top: '#1f2a3a', collar: '#f2efe6', bg: '#14181f', vo: true };
 }
 
 /* ================= places (A2 helpers; see missions_15_28.js for the lookup machinery) =================
@@ -104,9 +108,9 @@ const STAGE2 = [
   chapter: card('1993 \u00b7 NEW CRESCENT', 'Stage Two', 'Thin Blue Line', 'quarter'),
   steps: [
     { t: 'do', f: () => { S.flags.crewTrust = 50; S.flags.tfConfidence = 50; S.flags.locker = S.flags.locker || []; } },
-    say(['VO', "I signed the papers six months after they forced my uncle out for refusing to look away from a precinct shakedown. The 9th District was the worst house in the city, which is exactly why Reyes's office wanted me in it."],
+    say(['VO93', "I signed the papers six months after they forced my uncle out for refusing to look away from a precinct shakedown. The 9th District was the worst house in the city, which is exactly why Reyes's office wanted me in it."],
         ['SHIFT SGT.', "Out here, 'by the book' is a suggestion, not a title. You'll learn the difference, or you'll transfer, or you'll get hurt. Pick one."],
-        ['VO', "I picked a fourth thing. I didn't tell him about it."]),
+        ['VO93', "I picked a fourth thing. I didn't tell him about it."]),
     { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); } },
     { t: 'enter', v: 'cruiser', txt: 'Take the cruiser out on patrol.' },
     { t: 'go', at: PATROL_LOOP, r: 110, veh: 'cruiser', keep: ['cruiser'], txt: 'Run the patrol loop: Cypress Avenue into Pierce Avenue, into the 9th District.' },
@@ -127,7 +131,7 @@ const STAGE2 = [
         { k: 'disclose', label: 'Full disclosure to Doucette', sub: "She'll trust the report. The house won't trust you." },
         { k: 'partial', label: 'Partial \u2014 a lie of omission', sub: "The house breathes easier. Doucette files it, and keeps the receipt." }] },
     { t: 'do', f: m => { if (S.flags.a3env === 'disclose') meterDelta(-10, 15); else { meterDelta(10, -5); S.flags.a2envelope = 'partial'; } } },
-    say(['VO', "Two hundred dollars, folded in a bar napkin. I logged it the way I logged everything that month \u2014 carefully, and not quite completely."])
+    say(['VO93', "Two hundred dollars, folded in a bar napkin. I logged it the way I logged everything that month \u2014 carefully, and not quite completely."])
   ] },
 /* ---- m31 Quiet Word ---- */
 { id: 'm31', poster: 'quarter', title: 'Quiet Word', blurb: "A witness who needs convincing not to see what she saw.", start: 'police', glyph: 'T', reward: 350, time: 21.5,
@@ -139,7 +143,7 @@ const STAGE2 = [
         { k: 'press', label: 'Press, right up to the line', sub: 'Convincing enough for Picou, without crossing it.' },
         { k: 'shove', label: 'Push past it', sub: 'Trips a conscience threshold the game will not let you dialogue past.' }] },
     { t: 'branch', f: () => S.flags.a3quiet === 'shove', yes: [
-        { t: 'do', f: () => { S.flags.cleanHands = false; } }, say(['VO', "I heard myself say something I couldn't take back, and I knew I wasn't going to be the kind of cop who gets to feel clean about any of this."]) ],
+        { t: 'do', f: () => { S.flags.cleanHands = false; } }, say(['VO93', "I heard myself say something I couldn't take back, and I knew I wasn't going to be the kind of cop who gets to feel clean about any of this."]) ],
       no: [ { t: 'do', f: () => meterDelta(5, 0) },
         say(['WITNESS', "Tell Picou I didn't see nothing. Tell him I never do."]) ] }
   ] },
@@ -159,7 +163,7 @@ const STAGE2 = [
   steps: [
     { t: 'do', f: () => { S.flags.suspicion33 = 0; } },
     afoot(TCH, 'Walk into the Tchoupitoulas House \u2014 the 9th District\u2019s own satellite station house, apart from Cypress Avenue Central.'),
-    say(['VO', "The evidence room introduces a new kind of fear: not getting caught holding a gun, but getting caught holding a camera."]),
+    say(['VO93', "The evidence room introduces a new kind of fear: not getting caught holding a gun, but getting caught holding a camera."]),
     { t: 'collect', keep: ['cruiser'], clean: true, txt: 'Photograph the ledger pages before the suspicion meter maxes.', items: [
         { at: () => TCH(), label: 'EVIDENCE ROOM LEDGER', line: 'The dates match Picou\u2019s overtime slips exactly.', f: () => lock('ledger') } ] },
     { t: 'until', txt: 'Slip out before anyone notices you were in there.', f: m => { m.st.q = (m.st.q || 0) + .1; S.flags.suspicion33 = Math.min(100, (S.flags.suspicion33 || 0) + .4);
@@ -172,7 +176,7 @@ const STAGE2 = [
     { t: 'do', f: (m, A) => { A.P('yvette', 'civ', TCH, { look: A.look('YVETTE'), st: 'idle', invuln: true, label: 'YVETTE PRUDHOMME' }); } },
     afoot(TCH, 'Walk up to the front desk at the Tchoupitoulas House.'),
     say(['YVETTE', "I didn't file that complaint for an apology. I filed it so the next mother in Gentilly don't have to."],
-        ['VO', "Picou and Suggs had roughed up her nephew. She wanted it on paper where it couldn't be quietly lost."]),
+        ['VO93', "Picou and Suggs had roughed up her nephew. She wanted it on paper where it couldn't be quietly lost."]),
     { t: 'choice', key: 'a3complaint', title: "Yvette's complaint", text: 'Slow-walk it, or flag it up to Reyes\u2019s office.', opts: [
         { k: 'slow', label: 'Slow-walk it', sub: "It goes in a drawer. The house owes you one." },
         { k: 'flag', label: "Flag it to Reyes's office", sub: "It goes in a file that doesn't get lost. Picou will notice by morning." }] },
@@ -194,18 +198,18 @@ const STAGE2 = [
     { t: 'choice', key: 'a3whisper', title: 'The confrontation', text: "He's not asking a question. He's reading your face for the answer.", opts: [
         { k: 'steady', label: 'Hold steady, give him nothing', sub: "Fifteen years reading faces, and yours gives him nothing back." },
         { k: 'rattle', label: 'Let him see you rattled', sub: "Just a flicker. Picou doesn't need more than that." }] },
-    { t: 'branch', f: () => S.flags.a3whisper === 'rattle', yes: [ { t: 'do', f: () => { meterDelta(-15, 0); S.flags.a3pulled10 = true; } }, say(['VO', "He saw it. That was the mistake."]) ],
-      no: [ { t: 'do', f: () => meterDelta(15, 0) }, say(['VO', "I gave him nothing. Fifteen years in that house taught him to read a face, but mine had six months of practice he didn't know about."]) ] }
+    { t: 'branch', f: () => S.flags.a3whisper === 'rattle', yes: [ { t: 'do', f: () => { meterDelta(-15, 0); S.flags.a3pulled10 = true; } }, say(['VO93', "He saw it. That was the mistake."]) ],
+      no: [ { t: 'do', f: () => meterDelta(15, 0) }, say(['VO93', "I gave him nothing. Fifteen years in that house taught him to read a face, but mine had six months of practice he didn't know about."]) ] }
   ] },
 /* ---- m36 Static on the Line ---- */
 { id: 'm36', poster: 'quarter', title: 'Static on the Line', blurb: 'A recon van, a signal meter, and a patrol that won\u2019t stay away.', start: 'police', glyph: 'T', reward: 450, time: 1.5,
   steps: [
     { t: 'do', f: (m, A) => { S.flags.signal = 0; A.V('reconvan', 'van', () => STASH(), { tag: 'RECON VAN' }); A.P('landryPatrol', 'cop', off(STASH, 220, 60), { wpn: 'fist', label: "LANDRY'S PATROL", group: 'landryPatrol', hostile: false, patrol: true }); } },
-    say(['VO', "Doucette wanted a wiretap on the stash house, not a confession. The recon van was supposed to be invisible. In this neighborhood, nothing parked for ten minutes was invisible."],
-        ['VO', "Landry ran a patrol past Chandler Street like clockwork. Every pass was a coin flip I hadn't agreed to make."]),
+    say(['VO93', "Doucette wanted a wiretap on the stash house, not a confession. The recon van was supposed to be invisible. In this neighborhood, nothing parked for ten minutes was invisible."],
+        ['VO93', "Landry ran a patrol past Chandler Street like clockwork. Every pass was a coin flip I hadn't agreed to make."]),
     { t: 'enter', v: 'reconvan', txt: 'Take the recon van to the stash house block off Chandler Street, near Front Levee Street.' },
     { t: 'go', at: kerb(STASH), r: 130, veh: 'reconvan', keep: ['reconvan'], txt: 'Park the recon van near the stash house.' },
-    say(['VO', "I killed the engine and watched the needle twitch, like it was trying to decide whether it trusted me either."]),
+    say(['VO93', "I killed the engine and watched the needle twitch, like it was trying to decide whether it trusted me either."]),
     { t: 'until', at: () => STASH(), txt: 'Hold the recon van near the stash house. Keep the signal up.', f: m => {
         const st = m.st, d = Math.min(.1, st.t - (st.q || 0)); st.q = st.t;
         const p = STASH(), near = Math.hypot(P.x - p.x, P.y - p.y) < 160, patrol = alive('landryPatrol').some(g => Math.hypot(g.x - P.x, g.y - P.y) < 220);
@@ -221,13 +225,13 @@ const STAGE2 = [
     { t: 'do', f: (m, A) => { A.P('landry', 'civ', DINER, { look: A.look('LANDRY'), st: 'idle', invuln: true, label: 'CAPT. LANDRY' }); } },
     { t: 'go', at: kerb(DINER), r: 120, veh: 'cruiser', keep: ['cruiser'], txt: 'Respond to the 911 call at the 24-hour diner on Crown Street, near the Crown Street Ferry landing.' },
     afoot(DINER, 'Walk into the diner.'),
-    say(['VO', "Suggs and a civilian associate had robbed the place and it had spiraled into a triple homicide \u2014 one of them an off-duty officer who'd been working security and recognized him."],
+    say(['VO93', "Suggs and a civilian associate had robbed the place and it had spiraled into a triple homicide \u2014 one of them an off-duty officer who'd been working security and recognized him."],
         ['LANDRY', "Process it the way I taught you, Villere. Nice and clean."]),
     { t: 'choice', key: 'a3diner', title: 'Processing the scene', text: 'The first hard link between Suggs and the Maurepas Syndicate is sitting on this table, and Landry is watching you bag it.', opts: [
         { k: 'plant', label: 'Log it quietly, exactly as taught', sub: "Clean paperwork. Landry never blinks. Doucette gets what he needs without ever knowing how." },
         { k: 'act', label: 'Move on Suggs right now', sub: "Landry's hand goes for his radio before you finish the sentence." }] },
     { t: 'branch', f: () => S.flags.a3diner === 'act', yes: [ { t: 'do', f: () => blow("You went for Suggs in front of Landry. The house knows now.") } ],
-      no: [ { t: 'do', f: () => { meterDelta(5, 10); lock('suggs-link'); } }, say(['VO', "I processed it exactly the way he taught me, and I hated how easy that had gotten."]) ] }
+      no: [ { t: 'do', f: () => { meterDelta(5, 10); lock('suggs-link'); } }, say(['VO93', "I processed it exactly the way he taught me, and I hated how easy that had gotten."]) ] }
   ] },
 /* ---- m38 Burn Notice ---- */
 { id: 'm38', poster: 'quarter', title: 'Burn Notice', blurb: 'A loyalty test for the whole shift.', start: 'police', glyph: 'T', reward: 500, time: 3,
@@ -240,7 +244,7 @@ const STAGE2 = [
         { k: 'hold', label: 'Give the house exactly what it expects', sub: 'Passes.' },
         { k: 'slip', label: 'Hesitate, just for a second', sub: 'Any wrong choice ends the campaign on the Burned branch.' }] },
     { t: 'branch', f: () => S.flags.a3burn === 'slip', yes: [ { t: 'do', f: () => blow('You hesitated half a second too long. Burned.') } ],
-      no: [ say(['VO', "I passed, the way you pass a test you've already decided to fail the men giving it."]) ] }
+      no: [ say(['VO93', "I passed, the way you pass a test you've already decided to fail the men giving it."]) ] }
   ] },
 /* ---- m39 The Hit ---- */
 { id: 'm39', poster: 'pelican', title: 'The Hit', blurb: "Picou orders Yvette's murder to kill the complaint for good.", start: 'police', glyph: 'T', reward: 600, time: 4,
@@ -256,8 +260,8 @@ const STAGE2 = [
           if (lethal) { S.flags.yvetteAlive = false; S.flags.lethalM39 = true; meterDelta(0, -20); }
           else { S.flags.yvetteAlive = true; }
           return true; } return false; } },
-    { t: 'branch', f: () => S.flags.yvetteAlive, yes: [ say(['VO', "We got there first. She lived. It was the only clean thing I did that whole year."]) ],
-      no: [ say(['VO', "We were seconds too slow. I have replayed those seconds more times than I've replayed anything."]) ] }
+    { t: 'branch', f: () => S.flags.yvetteAlive, yes: [ say(['VO93', "We got there first. She lived. It was the only clean thing I did that whole year."]) ],
+      no: [ say(['VO93', "We were seconds too slow. I have replayed those seconds more times than I've replayed anything."]) ] }
   ] },
 /* ---- m40 What's Left of Her ---- */
 { id: 'm40', poster: 'quarter', title: "What's Left of Her", blurb: 'The handover decision.', start: 'police', glyph: 'T', reward: 300, time: 7,
@@ -276,7 +280,7 @@ const STAGE2 = [
   steps: [
     { t: 'do', f: (m, A) => { A.P('landry2', 'goon', TCH, { wpn: 'pistol', label: 'CAPT. LANDRY', group: 'raid', hostile: true, hp: 110 }); [0, 1, 2].forEach(i => A.P('inner' + i, 'goon', off(TCH, 60 * (i - 1), 40), { wpn: 'pistol', label: "LANDRY'S INNER CIRCLE", group: 'raid', hostile: true, hp: 80 })); S.flags.raidTimer = 0; } },
     say(['LANDRY', "Villere. Tell me you're not part of this."],
-        ['VO', "I didn't answer him. Some questions you let sit so the silence can answer them for you."]),
+        ['VO93', "I didn't answer him. Some questions you let sit so the silence can answer them for you."]),
     afoot(TCH, 'Move in on the Tchoupitoulas House from the inside.'),
     { t: 'kill', g: 'raid', txt: "Protect Reyes's people, isolate Landry, and neutralize his inner circle \u2014 non-lethally where possible \u2014 before the raid's timer runs out." },
     say(['LANDRY', "Reyes's office owns tonight. That doesn't mean she owns tomorrow."]),
@@ -312,7 +316,7 @@ const STAGE2 = [
     say(['REYES', "I didn't come here to make friends in that building. I came here to make sure there's a building left worth saving."]),
     { t: 'sayf', f: () => (S.flags.yvetteAlive ? [['YVETTE', "I filed that complaint so the next mother in Gentilly don't have to. Looks like maybe she won't."]] : [['AUCOIN', "This city owes her the truth, and I intend for it to get one."]]) },
     { t: 'sayf', f: () => { const lf = S.flags.landryFate;
-        return [['VO', lf === 'convicted' ? "Landry went down with the house he built. A jury didn't need long."
+        return [['VO93', lf === 'convicted' ? "Landry went down with the house he built. A jury didn't need long."
           : lf === 'indicted' ? "Landry was indicted, out on bond, and still finding reporters who'd print his version."
           : "Landry got reassigned to a desk at Cypress Avenue Central \u2014 same pension, different door. Some lines don't bend. That one just moved."]]; } },
     { t: 'sayf', f: () => [['DOUCETTE', (S.flags.locker || []).includes('suggs-link')

@@ -48,7 +48,7 @@ function next() {
     case 'branch': { const list = s.f(m) ? s.yes : s.no; m.steps.splice(m.i + 1, 0, ...(list || [])); next(); break; }
     case 'box': m.step = null; UI.boxing(s.o, res => { if (M.cur !== m) return; m.res = res; if (!res.win && !res.threw) fail(s.failTxt || 'You lost the fight.'); else next(); }); break;
     case 'choice': m.step = null; UI.choice(s.title, s.text, s.opts, k => { S.flags[s.key] = k; if (M.cur === m) next(); }); break;
-    case 'collect': m.st.left = s.items.length; m.st.items = s.items.map(it => { const p = freeSpot(pos(it.at, m)); const k = { x: p.x, y: p.y, k: 'item', car: true, t: 0, label: it.label, on: () => { m.st.left--; k.got = true; if (it.line) G.toast(it.line, 4); } }; G.pickups.push(k); return k; }); break;
+    case 'collect': m.st.left = s.items.length; m.st.items = s.items.map(it => { const p = freeSpot(pos(it.at, m)); const k = { x: p.x, y: p.y, k: 'item', car: true, t: 0, label: it.label, on: () => { m.st.left--; k.got = true; if (it.line) G.toast(it.line, 4); if (it.f) it.f(m); } }; G.pickups.push(k); return k; }); break;
     case 'kill': for (const p of G.peds) if (p.mission && p.group === s.g) { p.keep = false; } break;
   }
 }
