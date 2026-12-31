@@ -1061,11 +1061,12 @@ function gumboReady(g) {
 }
 
 function gumboEnemy(p) {
+  // Sic 'Em targets any nearby pedestrian on command, not just flagged hostiles
+  // (goons/cops/hostile civs) -- Gumbo will go after an ordinary bystander too.
   return !!(p && p !== P && p !== G.gumbo &&
     !p.pet && !p.invuln && !p.inCar && !p.gone && p.hp > 0 &&
     p.st !== 'dead' && p.st !== 'down' && p.st !== 'flee' &&
-    (p.kind === 'goon' || p.kind === 'cop' ||
-    (p.kind === 'civ' && p.hostile)));
+    (p.kind === 'goon' || p.kind === 'cop' || p.kind === 'civ'));
 }
 
 function gumboSight(g, p, d) {
