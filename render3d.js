@@ -206,7 +206,7 @@ const SEAU = { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() 
 function makeSeaMat() {
   return new THREE.ShaderMaterial({ uniforms: SEAU, fog: false, toneMapped: false,
     vertexShader: 'varying vec3 vW;\nvoid main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: 'precision highp float;\nvarying vec3 vW;\nuniform vec3 uA,uB,uGl,uFogC,uSunDir;\nuniform vec2 uFog;\nuniform float uTime;\n' + GL_NOISE + 'void main(){\n vec2 p=vW.xz; float dist=length(cameraPosition-vW);\n float n=vn(vec2(p.x*.011-uTime*.05,p.y*.085+uTime*.02)); float n2=vn(vec2(p.x*.004+uTime*.015,p.y*.022));\n vec3 col=mix(uA,uB,step(.66,n)*.55+step(.6,n2)*.18);\n vec2 v=normalize(p-cameraPosition.xz); float al=smoothstep(.955,.995,dot(v,normalize(uSunDir.xz)));\n col=mix(col,uGl,al*step(.48,vn(vec2(p.x*.02+uTime*.2,p.y*.16))));\n col=mix(col,uFogC,smoothstep(uFog.x,uFog.y,dist));\n gl_FragColor=vec4(col,1.);\n}' });
+    fragmentShader: 'precision highp float;\nvarying vec3 vW;\nuniform vec3 uA,uB,uGl,uFogC,uSunDir;\nuniform vec2 uFog;\nuniform float uTime;\n' + GL_NOISE + 'void main(){\n vec2 p=vW.xz; float dist=length(cameraPosition-vW);\n float n=vn(vec2(p.x*.011-uTime*.05,p.y*.085+uTime*.02)); float n2=vn(vec2(p.x*.004+uTime*.015,p.y*.022));\n // Slow cross-current swell: a third, larger-scale ripple layer so the water reads as moving in two directions, not one.\n float n3=vn(vec2(p.x*.0019-uTime*.008,p.y*.0026+uTime*.021));\n vec3 col=mix(uA,uB,step(.66,n)*.55+step(.6,n2)*.18+step(.58,n3)*.12);\n vec2 v=normalize(p-cameraPosition.xz); float al=smoothstep(.955,.995,dot(v,normalize(uSunDir.xz)));\n // Flicker the glint path instead of a flat glow, like broken light on moving water.\n float sparkle=.7+.3*sin(uTime*3.1+p.x*.07+p.y*.05);\n col=mix(col,uGl,al*sparkle*step(.48,vn(vec2(p.x*.02+uTime*.2,p.y*.16))));\n col=mix(col,uFogC,smoothstep(uFog.x,uFog.y,dist));\n gl_FragColor=vec4(col,1.);\n}' });
 }
 function fxFail(why) { // anything wrong with the effect chain: go back to the plain renderer for good
   if (FX.fail) return; FX.fail = String(why).slice(0, 200); FX.on = false; FX.toon = false; FX.mode = 'plain';
@@ -3972,6 +3972,7 @@ function yardDressing(N,env) {
 /*SY1*/
 /* quarter night: warm spill, lit galleries, lanterns; daylight ground occlusion painted into the chunk canvas (Astra) */
 /*QN0*/
+const NIGHT_GLOW_SKIP = new Set([2, 17, 21, 18, 23, 26, 25, 9, 19, 20, 16]); // cbd(towers have their own glow), warehouse, dome, fair, cemetery, river, beach, lake/lakeshore, citypark, audubon, swamp/camp
 function quarterNight(env) {
   const { T, low, buildings, districtAt, D } = env;
   const dirs = { N:[0,-1], S:[0,1], E:[1,0], W:[-1,0] };
@@ -3999,7 +4000,13 @@ function quarterNight(env) {
     const gallery=b.kind==='townhouse';
     if (!gallery && b.kind!=='store') continue;
     const cx=(b.x+b.w/2)*T, cz=(b.y+b.h/2)*T;
-    if (districtAt(cx,cz)!==1) continue;
+    // Doorway/window glow originally covered only the Quarter (district 1); extend it to
+    // the other residential/mixed districts so lit townhouses and storefronts aren't a
+    // Quarter-only effect. Downtown towers already get their own glow via towerDressing,
+    // and the remaining excluded zones (fair, warehouse, dome, cemetery, river, lake,
+    // beach, swamp, park) are non-residential or already lit by other systems.
+    const dz = districtAt(cx,cz);
+    if (NIGHT_GLOW_SKIP.has(dz)) continue;
 
     let seed=Number.isFinite(b.seed)
       ? b.seed : (b.x*73856093 ^ b.y*19349663);
@@ -7172,7 +7179,7 @@ const sdr = streetDressing(props, sdEnv); if (sdr && sdr.neon) for (const q of s
   if (glow.length || qp.length || qc.length) { const B = newBatch(); B.uv = []; const c = new THREE.Color(), nr = (qn && qn.neon && qn.neon.r) || 70, nk = (qn && qn.neon && qn.neon.k) || 1.1;
     for (const q of qp.slice(0, 60)) { const ux = q[7] * q[2], uz = -q[6] * q[2], vx = q[6] * q[3], vz = q[7] * q[3]; c.set(q[4]).multiplyScalar(q[5] * 1.9); pushQuad(B, [q[0] - ux + vx, .64, q[1] - uz + vz], [q[0] + ux + vx, .64, q[1] + uz + vz], [q[0] + ux - vx, .64, q[1] + uz - vz], [q[0] - ux - vx, .64, q[1] - uz - vz], 0, 1, 0, c, 0, 0, 1, 1); }   // warm window and door spill (Astra's quarterNight)
     for (const q of qc.slice(0, 40)) { const ux = q[8] * q[3], uz = -q[7] * q[3]; c.set(q[5]).multiplyScalar(q[6] * 1.5); pushQuad(B, [q[0] - ux, q[1] - q[4], q[2] - uz], [q[0] + ux, q[1] - q[4], q[2] + uz], [q[0] + ux, q[1] + q[4], q[2] + uz], [q[0] - ux, q[1] + q[4], q[2] - uz], q[7], 0, q[8], c, 0, 0, 1, 1); }
-    for (let i = 0; i < glow.length; i += 3) { const start84 = B.p.length; const gx = glow[i], gz = glow[i + 1], neon = glow[i + 2] < 0, r = neon ? nr : 85; c.set(neon ? -glow[i + 2] : 0xff9a3c).multiplyScalar(neon ? nk : 1.15); pushQuad(B, [gx - r, .6, gz + r], [gx + r, .6, gz + r], [gx + r, .6, gz - r], [gx - r, .6, gz - r], 0, 1, 0, c, 0, 0, 1, 1); if (!neon) { const s = 13, y = 33.5; c.set(0xffb060); pushQuad(B, [gx - s, y - s, gz], [gx + s, y - s, gz], [gx + s, y + s, gz], [gx - s, y + s, gz], 0, 0, 1, c, 0, 0, 1, 1); pushQuad(B, [gx, y - s, gz + s], [gx, y - s, gz - s], [gx, y + s, gz - s], [gx, y + s, gz + s], 1, 0, 0, c, 0, 0, 1, 1); if (lamps84.has(i)) span84(lamps84.get(i),B,start84); } } const g = batchGeo(B); const m = new THREE.Mesh(g, glowMat); m.renderOrder = 2; grp.add(m); disp.push(g); if (streakMat) { const sg = streakGeo(glow), sm = new THREE.Mesh(sg, streakMat); sm.frustumCulled = false; sm.renderOrder = 2; grp.add(sm); disp.push(sg); grp.userData.streak = sm; for (const [i84,v84] of lamps84) { v84.spans.push({attr:sg.attributes.uv,lo:i84 * 4,hi:i84 * 4+12,zero:true}); v84.spans.push({attr:sg.attributes.color,lo:i84 * 6,hi:i84 * 6+18,zero:true}); } } }
+    for (let i = 0; i < glow.length; i += 3) { const start84 = B.p.length; const gx = glow[i], gz = glow[i + 1], neon = glow[i + 2] < 0, r = neon ? nr : 85; c.set(neon ? -glow[i + 2] : 0xff9a3c).multiplyScalar(neon ? nk : 1.15); pushQuad(B, [gx - r, .6, gz + r], [gx + r, .6, gz + r], [gx + r, .6, gz - r], [gx - r, .6, gz - r], 0, 1, 0, c, 0, 0, 1, 1); if (!neon) { const s = 17, y = 33.5; c.set(0xffb060); pushQuad(B, [gx - s, y - s, gz], [gx + s, y - s, gz], [gx + s, y + s, gz], [gx - s, y + s, gz], 0, 0, 1, c, 0, 0, 1, 1); pushQuad(B, [gx, y - s, gz + s], [gx, y - s, gz - s], [gx, y + s, gz - s], [gx, y + s, gz + s], 1, 0, 0, c, 0, 0, 1, 1); if (lamps84.has(i)) span84(lamps84.get(i),B,start84); } } const g = batchGeo(B); const m = new THREE.Mesh(g, glowMat); m.renderOrder = 2; grp.add(m); disp.push(g); if (streakMat) { const sg = streakGeo(glow), sm = new THREE.Mesh(sg, streakMat); sm.frustumCulled = false; sm.renderOrder = 2; grp.add(sm); disp.push(sg); grp.userData.streak = sm; for (const [i84,v84] of lamps84) { v84.spans.push({attr:sg.attributes.uv,lo:i84 * 4,hi:i84 * 4+12,zero:true}); v84.spans.push({attr:sg.attributes.color,lo:i84 * 6,hi:i84 * 6+18,zero:true}); } } }
   if (LB) for (const k of ['day', 'lit']) if (LB[k].p.length) { const g = batchGeo(LB[k]), m = new THREE.Mesh(g, k === 'lit' ? labelLit : labelMat); m.renderOrder = 1; grp.add(m); disp.push(g); (grp.userData.lbl || (grp.userData.lbl = [])).push(m); m.userData.lit = k === 'lit'; }
   grp.userData.disp = disp; grp.userData.cx = x0 + CS / 2; grp.userData.cz = z0 + CS / 2;
   grp.userData.tried84 = tried84;
@@ -8264,7 +8271,7 @@ G.draw3D = function (t, dt) {
   const night = sk ? sk.night : G.darkness() / .56;
   if (sk) {
     scene.fog.color.set(sk.fog);
-    hemi.color.set(sk.top).lerp(COL.set(0xdfeaff), .5); hemi.groundColor.set(sk.horizon).lerp(COL.set(0x8a6f58), .55).multiplyScalar(.75 + .25 * (1 - night)); hemi.intensity = (.3 + sk.ambI * .62) * (1 - night * .5);
+    hemi.color.set(sk.top).lerp(COL.set(0xdfeaff), .5); hemi.groundColor.set(sk.horizon).lerp(COL.set(0x8a6f58), .55).multiplyScalar(.75 + .25 * (1 - night)); hemi.intensity = (.33 + sk.ambI * .62) * (1 - night * .46);
     sun.color.set(sk.sun); sun.intensity = sk.sunI * (.92 + night * .2);
     // keep the sun high enough that shadows stay readable, and snap the shadow frustum to whole texels so edges do not crawl
     let dx = sk.dir[0], dy = Math.max(.42, sk.dir[1]), dz = sk.dir[2]; const dl = Math.hypot(dx, dy, dz); dx /= dl; dy /= dl; dz /= dl;
@@ -8278,7 +8285,7 @@ G.draw3D = function (t, dt) {
     const sv = d < (G.lowSpec ? 560 : 760); if (g.userData.lbl) for (const m of g.userData.lbl) m.visible = m.userData.lit ? d < 900 : sv; if (g.userData.signs && g.userData.sv !== sv) { g.userData.sv = sv; for (const m of g.userData.signs) m.visible = sv || !!m.userData.sign; } }
   const hot = FX.on && FX.hdr && !FX.fail;
   for (const m of wallMats.values()) if (m.emissiveMap) m.emissiveIntensity = night * (hot ? 1.9 : FX.toon ? 1.25 : 1.05);
-  G.amb3.intensity = night * .3; glowMat.opacity = Math.min(1, night * 1.1) * (FX.toon ? .4 : .85); beamMat.opacity = .38 * night; glowMat.visible = glowMat.opacity > .004; if (streakMat) streakMat.visible = STRU.uAmt.value > .004;   // lamp glow and street streaks are invisible by day: skip their draw calls
+  G.amb3.intensity = night * .34; glowMat.opacity = Math.min(1, night * 1.1) * (FX.toon ? .48 : .85); beamMat.opacity = .38 * night; glowMat.visible = glowMat.opacity > .004; if (streakMat) streakMat.visible = STRU.uAmt.value > .004;   // lamp glow and street streaks are invisible by day: skip their draw calls
   if (window.G3M && G3M.uEmi) { G3M.uEmi.value = .75 + night * 1.6; if (G3M.uNight) G3M.uNight.value = night; } if (carMat) carMat.reflectivity = FX.toon ? .06 : .3 - night * .2;
   if (seaTex) { seaTex.offset.x = t * .004; seaTex.offset.y = t * .0025; }
   if (S.mi < 7) for (const f of ferris) if (f.userData.wheel) f.userData.wheel.rotation.z = t * .15;   // the wheel stops turning when the Fair closes
