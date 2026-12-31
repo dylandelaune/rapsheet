@@ -7078,8 +7078,9 @@ function buildChunk(cx, cy) {
   const azN = newBatch();   // garden shrubs: near-only
   const batches = new Map(), get = k => { let b = batches.get(k); if (!b) { b = newBatch(); b.uv = []; batches.set(k, b); } return b; }, props = newBatch();
   for (const b of W.buildings) { const bx = (b.kind === 'dome' ? b.cx : (b.x + b.w / 2) * T), bz = (b.kind === 'dome' ? b.cy : (b.y + b.h / 2) * T); if (bx < x0 || bx >= x1 || bz < z0 || bz >= z1) continue; addBuilding(get, b, props, azN); if (b.lm || b.momHouse84 === true || (b.sign && (b.kind === 'store' || b.kind === 'townhouse' || b.kind === 'tower' || b.kind === 'shed'))) { if (!(LB && addLabelSign(LB, b))) addSign(grp, b); } }
-  buildWonderwall(x0, z0, x1, z1, grp, props);
-  buildMonorail84(x0, z0, x1, z1, props);
+  // By Stage Two (1993) the Fair's perimeter wall and monorail are long gone (the grounds are now
+  // the Convention Center), so skip baking this leftover Fair-era structure on the new map only.
+  if (!(G.era93 && G.era93())) { buildWonderwall(x0, z0, x1, z1, grp, props); buildMonorail84(x0, z0, x1, z1, props); }
   buildBeauventBeach(x0, z0, x1, z1, grp, props);
   addKerbs(get('all|plain'), cx, cy);
   for (const [k, B] of batches) { if (!B.p.length) continue; const [kind, part] = k.split('|'); const g = batchGeo(B); const mat = kind === 'roof' ? roofMat(part) : kind === 'iron' ? ironMat : part === 'plain' ? propMat : wallMat(kind, part); grp.add(shad(new THREE.Mesh(g, mat))); disp.push(g); }
