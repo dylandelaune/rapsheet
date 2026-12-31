@@ -4,7 +4,7 @@
 const G = window.G, W = G.W, T = W.T, S = G.S, P = G.player, U = G.util, UI = G.UI, R = G.R;
 const $ = id => document.getElementById(id), PI = Math.PI;
 const SAVE_KEY = 'lagniappe84.v1';
-G.PLOOK = { skin: '#bb8459', shirt: '#f2efe6', jacket: '#3a2a22', hair: '#362219', pomp: true, pants: '#303137', shoes: '#2b201b' };
+G.PLOOK = { skin: '#bb8459', shirt: '#f2efe6', jacket: '#3a2a22', hair: '#362219', pomp: true, pants: '#4a5566', shoes: '#191512' };
 G.state = 'title';
 const M = G.M = { cur: null, armed: true, svcArmed: {} };
 const KERB_REACH = G.KERB_REACH = (T - 32) / 2;   // door markers sit half a sidewalk tile from the kerb; that half tile grew with T, so a car parked at the kerb gets the difference back
