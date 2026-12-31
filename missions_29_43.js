@@ -333,6 +333,13 @@ const STAGE2 = [
     { t: 'sayf', f: () => [['REYES', S.flags.suppressedComplaint
         ? "We found Yvette's complaint in a drawer, in the sergeant's own handwriting. Buried, not destroyed. He wasn't even smart about it."
         : "Yvette's complaint is the first page of the file that buried this house. She filed it so somebody would have to look."]] },
+    { t: 'sayf', f: () => { const took = S.flags.a3maurepas === 'take', full = S.flags.raidOutcome === 'full';
+        if (took && full) return [['DOUCETTE', "Maurepas went down with the rest of them. First time in this city a syndicate boss and the badges protecting him got read the same charges off the same sheet."],
+            ['VO93', "Dudley burned a boat to bury one man's sins. We did it with paper, and it held. That's the part nobody back home is going to believe."]];
+        if (took) return [['DOUCETTE', "We went after Maurepas anyway. The locker wasn't thick enough to make it stick \u2014 his lawyers had him out before the ink on the warrant dried."],
+            ['VO93', "I wanted it to mean something, reaching for him. Mostly it just told him exactly how little we actually had."]];
+        return [['REYES', "Maurepas walked, in exchange for everything he had on the house. The cops fall. He'll be running a different name out of a different block inside a year."],
+            ['VO93', "Picou's generation of this costs itself. Maurepas's generation just changes its paperwork and keeps the lights on."]]; } },
     { t: 'branch', f: () => (S.flags.crewTrust | 0) >= 70 && (S.flags.tfConfidence | 0) >= 70 && S.flags.raidOutcome === 'full', yes: [
         card('STAGE TWO \u00b7 THE END', 'Full and Fair', 'a department New Crescent can trust', 'title') ],
       no: [ { t: 'branch', f: () => S.flags.raidOutcome === 'disrupted', yes: [
