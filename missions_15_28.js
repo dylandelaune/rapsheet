@@ -760,7 +760,11 @@ const ACT2 = [
     say(['TIBOY', "The Tante Rose is iced and fueled. I'll have her under the Queen's stern at eight with the lights off. Maw-Maw's coming. She says somebody got to hold the flashlight and it ain't going to be a man."],
         ['TIBOY', "The chests are in my truck. Take it. And you go back by the ferry, cher, I don't care if I ain't in it. That truck never been on that bridge and it ain't starting tonight."],
         ['GUMBO', '*SPLASH.* ...Oops! (That was the bait well. She is fine. The bait is not.)']),
-    { t: 'do', f: (m, A) => { A.V('truck', 'xcab', clearKerb(kerb(() => A2.sign('SALETTE PACKING'))(m)), { tag: "TI-BOY'S TRUCK", color: '#3f6fb5' }); m.fx = null; } },
+    { t: 'do', f: (m, A) => { const tp = clearKerb(kerb(() => A2.sign('SALETTE PACKING'))(m)); A.V('truck', 'xcab', tp, { tag: "TI-BOY'S TRUCK", color: '#3f6fb5' }); m.fx = null;
+        // Gumbo was only guaranteed to be within gumWith() range of the player on foot;
+        // without this she can be left standing wherever that was while the truck drives
+        // off, so the return ferry's (!o.gumbo || gumWith()) check can never pass again.
+        if (!gumWith()) gumFetch(off(tp, -18, 10)); } },
     ferry(1, 'E', { veh: 'truck', keep: ['truck'], gumbo: true, miss: 'You crossed without the truck and the dog. Go back.', txt: "Drive Ti-Boy's truck and the four empty ice chests back onto the Chicory Bend ferry. Gumbo rides shotgun." }),
     { t: 'go', at: kerb(() => A2.queen(0)), r: 90, veh: 'truck', keep: ['truck'], stop: true, clean: true, txt: 'Take the ice chests to the Evangeline Queen. Stop on Packet Street by the levee. No police heat.' },
     say(['VO', 'I left four empty ice chests by the kitchen door, where the Professor could find them. Then I waited for dark, which in October takes its time.']),
