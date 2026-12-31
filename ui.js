@@ -139,7 +139,10 @@ UI.tick = function (dt) { if (dlg && dlg.n < dlg.text.length) { dlg.n = Math.min
     }
   } if (ring) stepRing(dt); };
 $('dialog').addEventListener('pointerdown', e => { if (e.target.id === 'dskip') return; e.preventDefault(); advance(); });
-$('dskip').addEventListener('click', e => { e.stopPropagation(); if (dlg) endDialog(); });
+// Skip Scene must clear the whole scripted scene, not just this dialog box: the mission
+// runner's next() chains several say/sayf/card steps into one cutscene, so flag the chain
+// to fast-forward and let it run until a step that needs player input turns the flag back off.
+$('dskip').addEventListener('click', e => { e.stopPropagation(); if (dlg) { G.skipScene = true; endDialog(); } });
 UI.playChrome = function (on) { show('touch', on); show('bPause', on); show('keys', on && !G.keysSeen); };
 
 /* ---------- cards, banners, fades ---------- */
@@ -2458,7 +2461,11 @@ G.carFx=carFx;
 G.radioFx=radioFx;
 }
 
-if(G.state!=="play") return result;
+// Driving dialogue keeps G.state === 'play' (the player still has the wheel), so this
+// banded overlay — and the ambient toast band in particular — would otherwise keep
+// drawing underneath the dialogue box and bleeding through it. Suppress it while any
+// dialogue (driving or not) is on screen; queued toasts just resume once dlg clears.
+if(G.state!=="play" || dlg) return result;
 
 const step=Number.isFinite(dt)?Math.max(0,dt):0;
 

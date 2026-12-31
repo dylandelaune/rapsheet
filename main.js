@@ -56,12 +56,15 @@ function startMission(def, o) {
 function clearStepUI() { R.objective = ''; R.target = null; R.timer = null; R.meter = null; M.stepMarkers = []; M.stepBlips = []; }
 function next() {
   const m = M.cur; if (!m) return; clearStepUI(); m.i++;
-  if (m.i >= m.steps.length) return pass();
+  if (m.i >= m.steps.length) { G.skipScene = false; return pass(); }
   const s = m.step = m.steps[m.i]; m.st = { t: 0 };
+  // "Skip Scene" only fast-forwards through the non-interactive say/sayf/card chain that
+  // makes up a cutscene; the first step needing player input clears the flag and shows normally.
+  if (G.skipScene && s.t !== 'say' && s.t !== 'sayf' && s.t !== 'card') G.skipScene = false;
   switch (s.t) {
-    case 'say': m.step = null; UI.dialog(s.L, () => { if (M.cur === m) next(); }); break;
-    case 'sayf': { m.step = null; let L; try { L = s.f(m) || []; } catch (e) { console.error('mission sayf-step failed', e); return fail('Something glitched starting this job — try it again.'); } if (L.length) UI.dialog(L, () => { if (M.cur === m) next(); }); else next(); break; }
-    case 'card': m.step = null; UI.card(s, () => { if (M.cur === m) next(); }); break;
+    case 'say': m.step = null; if (G.skipScene) { next(); break; } UI.dialog(s.L, () => { if (M.cur === m) next(); }); break;
+    case 'sayf': { m.step = null; let L; try { L = s.f(m) || []; } catch (e) { console.error('mission sayf-step failed', e); return fail('Something glitched starting this job — try it again.'); } if (G.skipScene) { next(); break; } if (L.length) UI.dialog(L, () => { if (M.cur === m) next(); }); else next(); break; }
+    case 'card': m.step = null; if (G.skipScene) { next(); break; } UI.card(s, () => { if (M.cur === m) next(); }); break;
     case 'do': try { s.f(m, api(m)); } catch (e) { console.error('mission do-step failed', e); return fail('Something glitched starting this job — try it again.'); } if (M.cur === m) next(); break;
     case 'branch': { let list; try { list = s.f(m) ? s.yes : s.no; } catch (e) { console.error('mission branch-step failed', e); return fail('Something glitched starting this job — try it again.'); } m.steps.splice(m.i + 1, 0, ...(list || [])); next(); break; }
     case 'box': m.step = null; UI.boxing(s.o, res => { if (M.cur !== m) return; m.res = res; if (!res.win && !res.threw) fail(s.failTxt || 'You lost the fight.'); else next(); }); break;
@@ -170,7 +173,7 @@ function tickMission(dt) {
   }
 }
 function cleanupMission(passed) {
-  const m = M.cur; if (!m) return; M.cur = null; clearStepUI();
+  const m = M.cur; if (!m) return; M.cur = null; clearStepUI(); G.skipScene = false;
   for (let i = G.vehicles.length - 1; i >= 0; i--) { const v = G.vehicles[i]; if (!v.mission) continue; v.mission = false; v.tag = ''; v.locked = null; v.used = true; if (v === P.car) continue; if (!passed || v.ai === 'chase' || v.ai === 'route') { if (v.ai === 'chase' || v.ai === 'route' || !G.onScreen(v.x, v.y, 80)) G.vehicles.splice(i, 1); else { v.ai = 'parked'; v.driver = false; } } }
   for (let i = G.peds.length - 1; i >= 0; i--) { const p = G.peds[i]; if (!p.mission) continue; if (p.st === 'dead') { p.mission = false; p.keep = false; continue; } G.peds.splice(i, 1); }
   for (let i = G.pickups.length - 1; i >= 0; i--) if (G.pickups[i].k === 'item') G.pickups.splice(i, 1);
