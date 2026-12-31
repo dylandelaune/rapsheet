@@ -825,7 +825,7 @@ function makeLook(kind) {
     return { skin: pick(SKIN), shirt: prof.shirt, shoulder: prof.shoulder, hair: prof.hair,
       hat: POLICE_SHARED.hat, pants: POLICE_SHARED.pants,
       moustache: Math.random() < prof.moustache, glasses: Math.random() < prof.sunglasses ? 'tint' : null,
-      copProfile: prof.name };
+      copProfile: prof.name, kind };
   }
   if (S.parade && Math.random() < .7) return { skin: pick(SKIN), shirt: pick(['#7a3fb0','#2fa05a','#f2c230']), hair: pick(HAIR), hat: Math.random() < .5 ? pick(['#7a3fb0','#2fa05a','#f2c230']) : null, pants: '#333', beads: true };
   const outfit = pick((G.era93 && G.era93()) ? OUTFITS93 : OUTFITS);
@@ -846,7 +846,8 @@ function makeLook(kind) {
     pants: outfit.pants, shoes: outfit.shoes, female,
     accent: accent.treatment === 'solid' ? null : accent,
     shirtCut: { shoulder: shirtCut.shoulder, waist: shirtCut.waist, hem: shirtCut.hem },
-    trouserCut: { thigh: trouserCut.thigh, knee: trouserCut.knee, cuff: trouserCut.cuff }
+    trouserCut: { thigh: trouserCut.thigh, knee: trouserCut.knee, cuff: trouserCut.cuff },
+    kind: kind === 'goon' ? 'goon' : 'civ'
   };
 }
 let pid = 1;

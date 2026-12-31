@@ -11458,7 +11458,13 @@ window.GPTFAR={car,ped};
     if (!GP || inBusk || !M._outfitOf) return OLD.ped(look, q);
     var o = M._outfitOf(look), h = hashOf(look), hero = q === 2, g = new T.Group(), body;
     o.hero = hero; if (hero) { o.shirt = look.shirt; o.glasses = look.glasses || 'clear'; if (look.hat) { o.hat = look.hat; o.hatColor = look.hatColor; } } o.lod = q === 0 ? 1 : q === 3 ? 2 : 0; o.female = o.outfit === 'dress' || (!hero && !look.hat && !look.jacket && (h >>> 9) % 5 === 0 && o.outfit === 'shirt');   // COOLER-DALTON: pass sunglasses (direction A) / hat (direction B) through to the hero look
-    o.height = hero ? 1.8 : o.female ? 1.57 + ((h >>> 4) % 17) / 100 : 1.68 + ((h >>> 4) % 23) / 100; o.build = hero ? 1 : [.9, 1, 1, 1.08, 1.2][(h >>> 13) % 5];
+    o.height = hero ? 1.8 : o.female ? 1.57 + ((h >>> 4) % 17) / 100 : 1.68 + ((h >>> 4) % 23) / 100;
+    // Archetype build tables: cop/goon read slightly broader/stockier than the average
+    // civilian (~5-14% up), giving each kind a distinct silhouette; a look with no
+    // (or unrecognized) kind falls back to the original civilian table unchanged.
+    var BUILD_TABLE = { cop: [.95, 1.05, 1.1, 1.18, 1.26], goon: [1.0, 1.08, 1.14, 1.2, 1.3] };
+    var buildTable = (!hero && look.kind && BUILD_TABLE[look.kind]) || [.9, 1, 1, 1.08, 1.2];
+    o.build = hero ? 1 : buildTable[(h >>> 13) % 5];
     if (look.pomp || hero) o.hairStyle = 'short';
     var c = hero ? null : castOf(look);
     if (!hero && !c) {   // Tier 2: generic-civilian-only hair/facial-hair/accessory data, never applied to cast/police
