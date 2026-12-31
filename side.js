@@ -1691,7 +1691,7 @@ function markers(mk,bl){
 }
 function stats(){
  let f=flags(),a=document.getElementById('sideStat'),b=document.getElementById('pSide');
- if(a)a.textContent=`Jobs ${data.jobs.filter(d=>f.jobs.includes(d.id)).length}/18 · Gold ${data.races.filter(d=>best(d.id).m===3).length}/6 · Instruments ${inst.filter(d=>f.inst.includes(d.i)).length}/20 · Encounters ${data.encounters.filter(d=>f.enc.includes(d.id)).length}/24`;
+ if(a)a.textContent=`Jobs ${data.jobs.filter(d=>f.jobs.includes(d.id)).length}/${data.jobs.length} · Gold ${data.races.filter(d=>best(d.id).m===3).length}/6 · Instruments ${inst.filter(d=>f.inst.includes(d.i)).length}/20 · Encounters ${data.encounters.filter(d=>f.enc.includes(d.id)).length}/24`;
  if(b){
  b.hidden=!G.M.cur?.def.side;b.style.display=b.hidden?'none':'';
  b.onclick=()=>{
