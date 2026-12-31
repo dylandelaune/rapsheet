@@ -655,7 +655,7 @@ const ACT2 = [
         ['DEACON', 'Same color, Earl. Exactly the same.'],
         ['EARL', "That ain't beige. That's Desert Fawn, eighty-two. I got eleven beiges and that ain't one of them. I'll mix it."],
         ['EARL', 'Twenty years, and nobody ever paid me to make a car look like nothing happened to it.']),
-    { t: 'wait', s: 6, keep: ['mama'], txt: 'Earl is mixing Desert Fawn.', f: m => { if (!m.w2 && m.st.t > 4.5) { m.w2 = true; const v = m.v.mama; v.hp = v.spec.hp; v.color = '#c9b48a'; G.util.sfx('unlock'); G.toast('Earl: "There. That\'s a car nothing ever happened to."', 3.5); } } },
+    { t: 'wait', s: 6, keep: ['mama'], txt: 'Earl is mixing Desert Fawn.', f: m => { if (!m.w2 && m.st.t > 4.5) { m.w2 = true; const v = m.v.mama; v.hp = v.spec.hp; v.color = '#c9b48a'; G.util.sting('unlock'); G.toast('Earl: "There. That\'s a car nothing ever happened to."', 3.5); } } },
     timed({ t: 'go', at: 'apts@', r: 60, veh: 'mama', keep: ['mama'], withP: 'deacon', stop: true, clean: true, failTime: 'Miss Verlie came out for Mass and her driveway was empty.', txt: "Put the car back in Miss Verlie's driveway behind the Rosier Arms before she leaves for seven o'clock Mass. No police heat. No new dents." }, .44, 18, ['paint2', 'apts']),
     afoot(null, 'Leave the keys under the mat and step away from the car.'),
     say(['VO', 'Miss Verlie came out at twenty till seven with her hat on. She looked at the car for a long time. Then she said it had never been that clean, and asked me what I wanted.'],
@@ -782,7 +782,7 @@ const ACT2 = [
     card('9:41 P.M.', 'The Ninety Seconds', 'I sat in the car. Mostly.', 'heat'),
     { t: 'do', f: (m, A) => { const q = A2.queen(0), c = { x: q.cx, y: q.cy }; A.V('get', 'gt', c, { tag: 'GETAWAY CAR', color: '#f4f4f0' }); cut(m, { x: c.x + 34, y: c.y + 26 }, 21.7);
         const g = G.gumbo; if (g) { if (G.cancelGumboSic) G.cancelGumboSic(); g.st = 'idle'; g.inCar = false; g.x = c.x - 30; g.y = c.y + 26; }
-        m.called = false; m.phone = A2.phone(); G.pickups.push({ x: m.phone.x, y: m.phone.y, k: 'item', t: 0, col: '#6fe0d0', label: 'PAY PHONE', on: () => { m.called = true; G.util.sfx('unlock'); G.toast('One dime. One call. Now get back to the car.', 3); } }); } },
+        m.called = false; m.phone = A2.phone(); G.pickups.push({ x: m.phone.x, y: m.phone.y, k: 'item', t: 0, col: '#6fe0d0', label: 'PAY PHONE', on: () => { m.called = true; G.util.sting('unlock'); G.toast('One dime. One call. Now get back to the car.', 3); } }); } },
     { t: 'until', time: 45, failTime: 'The gangway lights came on, and the driver was not in the car.', keep: ['get'], at: m => m.phone, txt: 'Ninety seconds: forty-five out, forty-five back. Run east along the levee to the pay phone and make one call.', f: m => m.called },
     say(['GUS', 'Who is this?'],
         ['REMY', "You told me once I'd want one cop in this city who owed me a cup of coffee. Belle Rive Iron Works, eleven o'clock. Bring more than a notebook."],

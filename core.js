@@ -10,7 +10,11 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[(Math.random() * a.length) | 0];
 function sfx(n, o) { try { window.AudioSys && window.AudioSys.sfx(n, o); } catch (e) {} }
 function sfxAt(n, x, y, vol) { const p = G.player, d = Math.hypot(x - p.x, y - p.y); if (d > 700) return; sfx(n, { vol: (vol || 1) * clamp(1 - d / 700, 0, 1), pan: clamp((x - p.x) / 400, -1, 1) }); }
-G.util = { clamp, angd, dist2, rand, pick, sfx, sfxAt };
+// Stings (fail/unlock/pass/etc.) live in AudioSys's STING table, a separate playback path from SFX —
+// sfx('fail')/sfx('unlock') silently no-op since those names aren't in the SFX table. Callers that want
+// a sting (the UI "insufficient funds" buzz, the body-shop/payphone "unlock" chime) use this instead.
+function sting(n) { try { window.AudioSys && window.AudioSys.sting(n); } catch (e) {} }
+G.util = { clamp, angd, dist2, rand, pick, sfx, sfxAt, sting };
 
 /* ---------------- state ---------------- */
 const S = G.S = { money: 40, heat: 0, heatT: 0, mi: 0, flags: {}, dbl: [], time: 9, timeLock: null, parade: false, wpn: { fist: 1, pistol: 0, shotgun: 0, smg: 0 }, cur: 'fist', stats: { cars: 0, dist: 0 } };

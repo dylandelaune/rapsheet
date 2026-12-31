@@ -146,7 +146,7 @@ function step(m){
 }
 function updateOffers(){
  let f=flags(),next=G.MISSIONS[S.mi]?.start,starts=new Set();
- let ok=d=>S.mi>=d.need&&d.start!==next;
+ let ok=d=>S.mi>=d.need&&d.start!==next&&!(d.giver==='BOUCH'&&S.mi>=15); // Boucherie dies in job 14 (index 14): no side work from a dead man
  let j=data.jobs.filter(d=>{
  if(!ok(d)||f.jobs.includes(d.id)||starts.has(d.start))return false;
  starts.add(d.start);return true;
@@ -1249,7 +1249,7 @@ function pass(d){
  if(cash)G.giveMoney(cash);
 
  UI.banner(title,sub+(cash?'  +$'+cash:''),false,3500);
- U.sfx('unlock');
+ U.sting('unlock');
  G.save();
  blocked=true;
  refresh=0;

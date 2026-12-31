@@ -210,8 +210,8 @@ function tickServices() {
   for (const s of SVC) { const d = Math.hypot(P.x - s.x, P.y - s.y), rad = s.k === 'paint' ? 30 : 20; if (d > rad + 30) { M.svcArmed[s.id] = true; continue; } if (d > rad || !M.svcArmed[s.id]) continue;
     if (s.k === 'paint') { const v = P.car; if (!v) continue; if (Math.hypot(v.vx, v.vy) > 70) continue; M.svcArmed[s.id] = false;
       if (S.heat >= 1) { if (S.money < 100) { G.toast('Earl: "A hundred, cash. Come back when you got it."'); continue; } let close = false; for (const o of G.vehicles) if (o.ai === 'cop' && Math.hypot(o.x - v.x, o.y - v.y) < 60) close = true; if (close) { G.toast('Earl: "Not with them right on your bumper!"'); M.svcArmed[s.id] = true; continue; }
-        S.money -= 100; G.setHeat(0); clearCops(); v.color = U.pick(['#7a2f2f', '#2f5a44', '#3d4f7a', '#c9b48a', '#565b66', '#b9783a', '#5a3d52']); v.hp = v.spec.hp; U.sfx('unlock'); G.toast('Earl: "Never saw you. New color\'s on the house. The hundred ain\'t."', 4); }
-      else if (v.hp < v.spec.hp * .9 && S.money >= 50) { S.money -= 50; v.hp = v.spec.hp; U.sfx('unlock'); G.toast('Earl banged out the dents. $50.'); }
+        S.money -= 100; G.setHeat(0); clearCops(); v.color = U.pick(['#7a2f2f', '#2f5a44', '#3d4f7a', '#c9b48a', '#565b66', '#b9783a', '#5a3d52']); v.hp = v.spec.hp; U.sting('unlock'); G.toast('Earl: "Never saw you. New color\'s on the house. The hundred ain\'t."', 4); }
+      else if (v.hp < v.spec.hp * .9 && S.money >= 50) { S.money -= 50; v.hp = v.spec.hp; U.sting('unlock'); G.toast('Earl banged out the dents. $50.'); }
       else G.toast('Earl: "Come back when somebody\'s chasing you."'); }
     else if (P.car) continue;
     else if (s.k === 'pawn') { M.svcArmed[s.id] = false; UI.shop(); }
