@@ -28,7 +28,8 @@
     { id: 'rock', name: 'KRAW "The Gator 101"', freq: '101.1 FM', dj: 'Rex "Mudbug" Melan\u00e7on', genre: 'arena rock / power ballad' },
     { id: 'elec', name: 'WHIP "Electric Boulevard"', freq: '94.7 FM', dj: 'DJ Lady Volt', genre: 'electro-funk / freestyle' },
     { id: 'smooth', name: 'WQET "Quiet Storm 96"', freq: '96.3 FM', dj: 'Marcel "Midnight" Devereaux', genre: 'late-night R&B / sophisti-pop' },
-    { id: 'talk', name: 'WDOC "Dock Street 620"', freq: '620 AM', dj: 'Harlan Bezue', genre: 'news / talk / sports call-in' }
+    { id: 'talk', name: 'WDOC "Dock Street 620"', freq: '620 AM', dj: 'Harlan Bezue', genre: 'news / talk / sports call-in' },
+    { id: 'lot', name: 'WLOT "The Lot"', freq: '860 AM', dj: 'Dorothy "Dot" Borel', genre: 'classifieds / Louisiana soul, funk & swamp pop' }
   ];
 
   function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
@@ -912,6 +913,17 @@
         I: ['0n 5n 7x 0n', '-:4 7:4 5:4 3:8 | -:4 7:4 10:4 7:8'],
         V: ['0n 5n 7x 0n', '-:4 7:4 5:4 3:8 | -:4 7:4 10:4 7:8'],
         O: ['0n 5n', '-:8 -:8']
+      }
+    }],
+    // swap-shop hold music bed, same idea as "talk" above -- quiet comping under Dot's
+    // classifieds, not a song meant to be listened to for itself.
+    lot: [smoothStyle, {
+      title: 'Gretna Exchange', by: 'House Rhythm Section', bpm: 76, key: 5, mode: 'major', swing: 0.08, end: 'n', gain: 0.5,
+      form: 'I4 V4 O2',
+      sec: {
+        I: ['0 5 7x 0', '-:4 7:4 5:4 3:8 | -:4 7:4 10:4 7:8'],
+        V: ['0 5 7x 0', '-:4 7:4 5:4 3:8 | -:4 7:4 10:4 7:8'],
+        O: ['0 5', '-:8 -:8']
       }
     }]
   };

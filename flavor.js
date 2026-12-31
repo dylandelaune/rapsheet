@@ -654,6 +654,74 @@ window.FLAVOR = {
       "Dock Street 620, proudly sponsored by whichever advertiser actually paid their bill this month.",
       "Caller eleven, that's less a question and more a filibuster, but go ahead, you've got the floor.",
       "Final word tonight: the river's up, the rent's due, and the Hounds play again Sunday. Buckle up, New Crescent."
+    ],
+    // WLOT "The Lot" -- Dorothy "Dot" Borel, classifieds/swap-shop program. Delivered deadpan,
+    // straight Louisiana delivery, never laughs at her own jokes. Indices 60-63 are the
+    // 1984 World's Fair-era lines; O93.lot swaps those same indices for 1993 material below.
+    lot: [
+      "W-L-O-T. Eight-sixty A-M. New Crescent's Swap Shop. If you've got it, somebody needs it.",
+      "Good morning, New Crescent. Dorothy Borel here. I've got two pages of merchandise and a fresh pot of coffee.",
+      "You're listening to The Lot. Eight-sixty on your A-M dial. Serving both sides of the river.",
+      "Buy it, sell it, trade it. Just tell me what's wrong with it. Eight-sixty, The Lot.",
+      "W-L-O-T, New Crescent. This is Dot Borel. Let's see what everybody's trying to get rid of today.",
+      "Seventy-eight Cadillac Coupe DeVille. Twelve hundred dollars. Gentleman says it starts every morning. I asked him about the afternoon and he got a little unpleasant.",
+      "Freezer for sale in Gretna. Seventy-five dollars. The shrimp are not included. I thought I made that perfectly clear the first time.",
+      "Somebody left a gold wedding band in cab number nine. I've got three husbands on hold. I'm gonna need the inscription.",
+      "Gentleman in Algiers wants to trade a two-door Cutlass for a four-door Cutlass. Twins. Congratulations, Eddie.",
+      "Color television. Twenty-five dollars. Gets three channels beautifully and one channel from a house across the street.",
+      "Lawnmower for sale. Runs good. Needs a blade, two wheels and a motor. Leonard, what exactly is running?",
+      "Lost dog. Brown and white. Answers to Junior. His owner says he doesn't bite. Junior's apparently available for a second opinion.",
+      "Twenty-six-foot shrimp boat. Recently painted. Gentleman says he's getting out of the business. His wife called separately to confirm that he certainly is.",
+      "Queen-size mattress. Almost new. I'm gonna stop you right there, sweetheart. We talked about this last Thursday.",
+      "Forty-horse outboard motor. No paperwork. Serial number's been filed off. I believe we'll let you advertise that somewhere else.",
+      "Accordion lessons available in Westwego. First lesson free. Neighbors are offering considerably more to have the second one somewhere else.",
+      "Refrigerator for sale. Almond-colored. The gentleman would like me to mention it's never been outside. That's encouraging.",
+      "Free sofa in Mid-City. You have to pick it up before five. Her husband's usually home around five-thirty.",
+      "Half interest in a fishing camp. Six hundred dollars. Other half belongs to his brother-in-law, which I'm beginning to understand is the problem.",
+      "Four practically new tires. Mounted on rims. Sir, I understand they're your tires. I'm asking whose car they're mounted on.",
+      "Once again, there's no charge for putting something on this program. There is a limit to how much of my morning you can have.",
+      "Somebody here at the station has written down either nineteen chickens or nineteen children. I'm gonna get that straightened out during this record.",
+      "If you're calling from a pay phone, have your information ready. I can't spend a quarter listening to you find a pencil.",
+      "Everything bought and sold on this program is between you and the other party. I told you that before you bought the monkey.",
+      "My second husband used to say everything has a price. The judge came considerably closer to mine than his.",
+      "Line three, I know you're still there. I can hear you eating.",
+      "Folks, when I ask what color the automobile is, 'mostly blue' raises more questions than it answers.",
+      "Gentleman says he's located about ten minutes from the bridge. Everybody in this city lives ten minutes from the bridge when they're trying to sell something.",
+      "Management has asked me to remind you that we do not give legal advice. Apparently, I did that yesterday.",
+      "Cash, checks, reasonable trades. No personal favors. We went through that whole business in April.",
+      "All right. Put your pencil down a minute. I like this one.",
+      "Here's something you can listen to while you decide whether that man really needs eight hundred dollars for a refrigerator.",
+      "I'm gonna play a record while I call this number back. Something about this doesn't sit right with me.",
+      "Little music now. When we come back, somebody's got a perfectly good boat and a perfectly reasonable explanation.",
+      "Turn this one up a little bit. Nobody's trying to sell you anything for the next two minutes.",
+      "I used to dance to this one. I was substantially less particular about who with.",
+      "Let's get some music in here before I say something that'll have me working at the newspaper again.",
+      "This one's for everybody working through lunch. I know the feeling.",
+      "That's a good record. Somebody ought to make another one like that.",
+      "And we're back. The telephone hasn't stopped ringing, so I assume somebody mentioned free furniture.",
+      "Li'l Augie and the Sidemeat. Greasy Dime. Augie still owes me considerably more than that.",
+      "My youngest brought this record home. I told him to take it back. Then I played the other side. Here's Greasy Dime.",
+      "The Bellefleur Groove Commission. Red Beans Monday. If yours aren't on the stove yet, you're gonna be eating late.",
+      "Here's Red Beans Monday. And before anybody calls, yes, I put the whole ham bone in there.",
+      "Free upright piano in the Quarter. Third-floor apartment, right above a bar. You come get it, you can have it.",
+      "Update on that piano. The lady downstairs has offered forty dollars to anybody willing to get it out of the building.",
+      "Well, the piano's gone. The bar downstairs took it. The lady says she can hear it considerably better now.",
+      "Earl in Gretna is selling his nineteen seventy-six Buick Regal. Eight hundred dollars. Says his wife wants him to sell it.",
+      "Earl's wife has called. She says he'd better get at least eleven hundred dollars for that Buick.",
+      "The Buick in Gretna is no longer for sale. Earl, if you're listening, she knows where you parked it.",
+      "Mr. Guidry in Algiers is looking for somebody who plays accordion. Saturday afternoons. There's no money involved. He just likes to play.",
+      "We've had six calls for Mr. Guidry. He says bring a chair if you've got one.",
+      "Got a little note here from Mr. Guidry's daughter. Says her daddy hadn't played that fiddle since her mother passed. They had fourteen people over Saturday. That's good. That's real good.",
+      "If you've got it, somebody needs it.",
+      "First name, price and parish.",
+      "Tell me what's wrong with it.",
+      "I'll leave it on the board.",
+      "Well. There you have it.",
+      "That's between you and the gentleman who sold it to you.",
+      "Somebody's selling four tickets to the World's Fair for considerably more than they cost at the gate. I admire your optimism, sweetheart.",
+      "Room for rent during the World's Fair. Walking distance to the grounds. I've been to that house. Bring comfortable shoes.",
+      "Gentleman wants to know if we'll advertise parking spaces in his front yard. We certainly will. You might want to mention it to your landlord first.",
+      "Several people have called asking what they're gonna do with everything after the Fair closes. Judging by this program, sell it."
     ]
   },
 
@@ -821,9 +889,49 @@ window.FLAVOR = {
         11: "The Fair grounds have been weeds and a busted fence for nine years now. Our callers still won't let it go.",
         12: "Line one, you're on Dock Street 620. No, sir, we still don't know who kept the diamond. Nobody does.",
         26: "Dock Street 620 news desk confirms the casino boat's adding guards for Carnival season. Nothing to see here, allegedly."
+      },
+      lot: {
+        59: "Cellular telephone for sale. Comes with a carrying case, a charger and apparently some sort of outstanding obligation to the telephone company.",
+        60: "Compact disc player. Hundred and twenty dollars. Gentleman says the sound is unbelievable. For a hundred and twenty dollars, I'd like to hear it myself.",
+        61: "Somebody's got a complete set of unopened nineteen eighty-four World's Fair souvenirs. I remember telling you to sell those things nine years ago.",
+        62: "Pager for sale. Thirty dollars. The gentleman would appreciate it if you didn't call the number currently displayed on it."
       }
     }
   }
+};
+
+/* WLOT one-shot reactions to the Two Cars Back / Everybody Down / The Four-Ten side-job
+ * endings. Keyed off S.flags[...] set by the {t:'choice'} runner in main.js (S.flags[s.key] = k).
+ * Each plays at most once, the first time the player tunes to WLOT after the flag lands;
+ * there is no in-game day counter to gate it to "the day after" more precisely than that. */
+window.FLAVOR.LOT_OUTCOMES = [
+  { flag: 'side_two_cars_ending', val: 'carbon', mark: 'ray',
+    line: "I see they're looking into those Fair contracts. If anybody needs the name of a contractor who actually shows up, I've got one right here on my desk." },
+  { flag: 'side_two_cars_ending', val: 'supper', mark: 'ray',
+    line: "Fair officials say everything's perfectly aboveboard with those contracts. Well. That certainly saves everybody the trouble of looking." },
+  { flag: 'side_everybody_down_handoff', val: 'talk', mark: 'leon',
+    line: "Miss Bea over in Mid-City asked me to thank the gentleman who helped her outside the grocery the other afternoon. She said he'd know who he was." },
+  { flag: 'side_everybody_down_handoff', val: 'clear', mark: 'leon',
+    line: "Miss Bea's grocery will be closed through Wednesday. She's asked everybody to keep a young man named Leon in their prayers." },
+  { flag: 'side_four_ten_testimony', val: null, mark: 'vince',
+    line: "Transit authority wants everybody to know the fare box on the four-ten car has been repaired. Apparently there was some considerable interest in that particular fare box." }
+];
+
+/* Returns the next unplayed WLOT outcome line for the current save, or null. Marks it played
+ * on S.flags so it never repeats. Call only while tuned to the 'lot' station. */
+window.FLAVOR.lotOutcomeLine = function () {
+  const G = window.G, S = G && G.S;
+  if (!S || !S.flags) return null;
+  const played = S.flags.lotPlayed || (S.flags.lotPlayed = {});
+  for (const o of window.FLAVOR.LOT_OUTCOMES) {
+    if (played[o.mark]) continue;
+    const have = S.flags[o.flag];
+    if (have === undefined) continue;
+    if (o.val !== null && have !== o.val) continue;
+    played[o.mark] = true;
+    return o.line;
+  }
+  return null;
 };
 
 /* Apply an O93 override set to an array, only when G.era93() is true. Sparse index -> text,
