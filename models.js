@@ -9100,11 +9100,13 @@ window.GPTFAR={car,ped};
       hash=(hash*31+Math.round(x*255))>>>0;
     }
 
+    const hp=o.hairProfile||null;
     const style=hero?'slick':o.hairStyle||
+      (hp?(hp.bald?'bald':hp.long?'long':hp.curl?'curls':hp.crop?'crop':hp.slick?'slick':'short'):
       (female?
         ['long','curls','long','short']:
         ['short','crop','slick','curls','bald']
-      )[hash%(female?4:5)];
+      )[hash%(female?4:5)]);
 
     const specs=o.glasses&&o.glasses!=='none';
     const hat=hero?(o.hat||'none'):cop?'police':o.hat||'none';   // COOLER-DALTON: hero can wear a hat (direction B)
@@ -9789,18 +9791,23 @@ window.GPTFAR={car,ped};
     if (hero) {
       daltonHair(a, hair, hi);
     } else if(!bald) {
-      const v=curl?12:crop?-2:0;
+      // Tier 2: when a weighted hair profile (o.hairProfile) picked crown/side/rear
+      // multipliers, they drive the same loft the old curl/crop/slick ternaries did,
+      // so generic civilians get per-profile hair volume without a new mesh path.
+      const v=hp?hp.crown:curl?12:crop?-2:0;
+      const sideV=hp?hp.side:0;
+      const rearV=hp?hp.rear:0;
 
       const R=[
         [
           (x,z)=>118+55*x-8*Math.abs(z)+(curl?9*x*z:0),
-          104+v,83+v,-7
+          104+v,83+v,-7+sideV*.3
         ],
         [
           x=>193+(slick?13:5)*x,
-          105+v,85+v,-10
+          105+v,85+v,-10+sideV*.3
         ],
-        [235,54,47,-8]
+        [235,54+rearV*.2,47+rearV*.2,-8+rearV*.2]
       ];
 
       if(hi||(!low&&hat==='none')) {
@@ -9818,9 +9825,12 @@ window.GPTFAR={car,ped};
       a.loft(hair,low?6:8,R,false,low?2:3);
 
       if(long||(female&&curl)) {
+        // Termination position (bob/shoulder/long, from the hair profile) scales
+        // how far this drop loft reaches down the back.
+        const termK=hp&&hp.term==='bob'?.55:hp&&hp.term==='long'?1.35:1;
         a.loft(hair,M,[
-          [-74,54,96,-85],
-          [123,62,94,-63]
+          [-74,54,96,-85*termK],
+          [123,62,94,-63*termK]
         ],false,1);
       }
     }
@@ -11431,6 +11441,12 @@ window.GPTFAR={car,ped};
     o.height = hero ? 1.8 : o.female ? 1.57 + ((h >>> 4) % 17) / 100 : 1.68 + ((h >>> 4) % 23) / 100; o.build = hero ? 1 : [.9, 1, 1, 1.08, 1.2][(h >>> 13) % 5];
     if (look.pomp || hero) o.hairStyle = 'short';
     var c = hero ? null : castOf(look);
+    if (!hero && !c) {   // Tier 2: generic-civilian-only hair/facial-hair/accessory data, never applied to cast/police
+      if (look.female != null) o.female = !!look.female;
+      if (look.beard) o.beard = look.beard;
+      if (look.glasses) o.glasses = look.glasses;
+      if (look.hairProfile) o.hairProfile = look.hairProfile;
+    }
     if (c) { o.beard = c.beard || null; o.glasses = c.glasses || 'none'; o.apron = !!c.apron; o.hairStyle = HAIRMAP[c.style] || o.hairStyle; o.female = !!FEM[c.key]; o.outfit = o.female ? 'dress' : c.collar ? (c.tie || c.bowtie ? 'suit' : 'jacket') : 'shirt'; o.top = c.top; if (c.shoes) o.shoes = c.shoes; if (o.outfit !== 'shirt') o.bottom = o.female ? c.top : '#2b2b33';
       if (c.style === 'hat') { o.hat = 'fedora'; o.hatColor = c.hatC; } else o.hat = 'none';
       o.build = c.key === 'TIBOY' ? 1.38 : c.key === 'BOUCH' ? 1.28 : c.thin ? .87 : c.key === 'SIL' ? 1.14 : o.female ? .95 : 1.04; o.height = c.key === 'TIBOY' ? 1.93 : o.female ? 1.62 : c.thin ? 1.84 : 1.77; if (c.key === 'TIBOY') o.bottom = '#385a7b'; }

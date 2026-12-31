@@ -629,6 +629,81 @@ G.gridRoute = function (nodes, o) { const pts = []; for (let n = 0; n < nodes.le
 /* ---------------- pedestrians ---------------- */
 const SKIN = ['#f0c9a0','#e0ac80','#c68b5e','#9c6a43','#7a4f30','#5c3a22','#f2d3b4'];
 const HAIR = ['#1a1410','#3a2a1c','#6b4a2a','#b08a4a','#8a8a8a','#d9d2c2','#7a2f1a'];
+// Tier 2: 11-colour weighted hair palette (shadow/base/highlight). Generic civilians
+// only; the renderer still derives shading from the single base hex via tint(), so
+// shadow/highlight are carried for reference/future use but not yet separately wired.
+const HAIR_PALETTE = [
+  { name: 'Soft black',    shadow: '#151418', base: '#221F22', highlight: '#393339', freq: 20 },
+  { name: 'Espresso',      shadow: '#211917', base: '#33251E', highlight: '#503A2D', freq: 20 },
+  { name: 'Dark brown',    shadow: '#302019', base: '#503323', highlight: '#724C34', freq: 17 },
+  { name: 'Chestnut',      shadow: '#492B20', base: '#71452D', highlight: '#996746', freq: 10 },
+  { name: 'Auburn',        shadow: '#512B23', base: '#824632', highlight: '#A96748', freq: 5 },
+  { name: 'Light brown',   shadow: '#63442D', base: '#91633E', highlight: '#B88B5B', freq: 8 },
+  { name: 'Dirty blonde',  shadow: '#82603B', base: '#AE8753', highlight: '#D1AC74', freq: 6 },
+  { name: 'Golden blonde', shadow: '#96713E', base: '#C59C5C', highlight: '#E1C38A', freq: 4 },
+  { name: 'Salt and pepper', shadow: '#413E3D', base: '#686461', highlight: '#918B83', freq: 5 },
+  { name: 'Silver',        shadow: '#777570', base: '#A5A19A', highlight: '#C9C5B9', freq: 3 },
+  { name: 'White',         shadow: '#A5A196', base: '#D4CFC1', highlight: '#EBE6D8', freq: 2 }
+];
+// Male/female hair "profiles" -- weighted tables of crown/side/rear multipliers fed
+// into the existing hair loft in models.js (see o.hairProfile). bald/long/curl/crop/
+// slick flags map onto the style booleans the loft already branches on.
+const MALE_HAIR_PROFILES = [
+  { name: 'M1-crop',   freq: 22, crop: true,                 crown: -2, side: -3, rear: -2 },
+  { name: 'M2-short',  freq: 24,                             crown: 0,  side: 0,  rear: 0 },
+  { name: 'M3-slick',  freq: 16, slick: true,                crown: 1,  side: -1, rear: 2 },
+  { name: 'M4-curls',  freq: 12, curl: true,                 crown: 9,  side: 6,  rear: 4 },
+  { name: 'M5-shag',   freq: 10, long: true,                 crown: 4,  side: 3,  rear: 6 },
+  { name: 'M6-bald',   freq: 16, bald: true,                 crown: 0,  side: 0,  rear: 0 }
+];
+const FEMALE_HAIR_PROFILES = [
+  { name: 'F1-short',   freq: 14,                            crown: 0,  side: 0,  rear: 0,  term: 'short' },
+  { name: 'F2-crop',    freq: 10, crop: true,                 crown: -2, side: -3, rear: -2, term: 'short' },
+  { name: 'F3-bob',     freq: 18,                             crown: 1,  side: 2,  rear: -4, term: 'bob' },
+  { name: 'F4-long',    freq: 22, long: true,                 crown: 2,  side: 4,  rear: 6,  term: 'shoulder' },
+  { name: 'F5-curls',   freq: 16, curl: true, long: true,     crown: 10, side: 7,  rear: 5,  term: 'shoulder' },
+  { name: 'F6-slick',   freq: 10, slick: true,                crown: -1, side: -2, rear: 3,  term: 'bob' },
+  { name: 'F7-long2',   freq: 10, long: true,                 crown: 3,  side: 5,  rear: 8,  term: 'long' }
+];
+// Facial hair distribution (men only). Only a presence/colour toggle is wired
+// through to the existing single beard mesh in models.js -- there's no separate
+// stubble/moustache/short/full beard geometry to distinguish styles with, so the
+// style label below is data-only (kept for reporting) while `none` (48%) governs
+// whether o.beard gets set at all.
+const FACIAL_HAIR = [
+  { style: 'none',          freq: 48 },
+  { style: 'light-stubble', freq: 17, blend: .22 },
+  { style: 'heavy-stubble', freq: 10, blend: .38 },
+  { style: 'moustache',     freq: 15, blend: .85 },
+  { style: 'short-beard',   freq: 7,  blend: 1 },
+  { style: 'full-beard',    freq: 3,  blend: 1 }
+];
+const FACIAL_HAIR_COLORS = [
+  { name: 'Black',      base: '#252123', shadow: '#201D1E', freq: 30 },
+  { name: 'Dark brown',  base: '#39271F', shadow: '#302019', freq: 25 },
+  { name: 'Brown',       base: '#513525', shadow: '#482D20', freq: 20 },
+  { name: 'Auburn',      base: '#693828', shadow: '#573024', freq: 10 },
+  { name: 'Blonde',      base: '#88633D', shadow: '#765333', freq: 8 },
+  { name: 'Grey',        base: '#77736D', shadow: '#696660', freq: 5 },
+  { name: 'White',       base: '#BAB5AB', shadow: '#ACA79E', freq: 2 }
+];
+function weightedPick(table) {
+  let total = 0; for (const t of table) total += t.freq;
+  let r = Math.random() * total;
+  for (const t of table) { if ((r -= t.freq) < 0) return t; }
+  return table[table.length - 1];
+}
+// Accessory frequencies by gender (male first). Sunglasses/prescription glasses
+// are mutually exclusive, reusing the existing `glasses` field (tint=sunglasses,
+// round/clear=prescription). Belt/watch/gold-neckline have no rendering hook on
+// generic civilians yet, so they're intentionally not wired (see report).
+function pickAccessory(female) {
+  const r = Math.random();
+  const sun = female ? .15 : .13, pre = female ? .12 : .10;
+  if (r < sun) return 'tint';
+  if (r < sun + pre) return (Math.random() < .5 ? 'round' : 'clear');
+  return 'none';
+}
 // Coordinated shirt/pants/shoes combos (muted, period-appropriate) so a civilian's
 // outfit reads as one deliberate choice instead of three independently-rolled colours.
 const OUTFITS = [
@@ -657,7 +732,19 @@ function makeLook(kind) {
   if (kind === 'cop') return { skin: pick(SKIN), shirt: '#3a5fa8', hair: '#1a1a22', hat: '#1f2f5a', pants: '#1f2a44' };
   if (S.parade && Math.random() < .7) return { skin: pick(SKIN), shirt: pick(['#7a3fb0','#2fa05a','#f2c230']), hair: pick(HAIR), hat: Math.random() < .5 ? pick(['#7a3fb0','#2fa05a','#f2c230']) : null, pants: '#333', beads: true };
   const outfit = pick((G.era93 && G.era93()) ? OUTFITS93 : OUTFITS);
-  return { skin: pick(SKIN), shirt: outfit.shirt, hair: pick(HAIR), hat: Math.random() < .16 ? pick(['#e8e2d0','#3a2a1c','#c9b07a','#b33']) : null, pants: outfit.pants, shoes: outfit.shoes };
+  const female = Math.random() < .5;
+  const hairC = weightedPick(HAIR_PALETTE);
+  const hairProfile = weightedPick(female ? FEMALE_HAIR_PROFILES : MALE_HAIR_PROFILES);
+  const facial = female ? null : weightedPick(FACIAL_HAIR);
+  const facialColor = facial && facial.style !== 'none' ? weightedPick(FACIAL_HAIR_COLORS) : null;
+  return {
+    skin: pick(SKIN), shirt: outfit.shirt,
+    hair: hairC.base, hairProfile: { crown: hairProfile.crown, side: hairProfile.side, rear: hairProfile.rear, bald: !!hairProfile.bald, long: !!hairProfile.long, curl: !!hairProfile.curl, crop: !!hairProfile.crop, slick: !!hairProfile.slick, term: hairProfile.term || null },
+    beard: facialColor ? facialColor.base : null,
+    glasses: pickAccessory(female),
+    hat: Math.random() < (female ? .06 : .12) ? pick(['#e8e2d0','#3a2a1c','#c9b07a','#b33']) : null,
+    pants: outfit.pants, shoes: outfit.shoes, female
+  };
 }
 let pid = 1;
 function makePed(kind, x, y, o) {
