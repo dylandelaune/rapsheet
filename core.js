@@ -199,7 +199,8 @@ const SPEC = {
 const LIVERY = { pony: ['#f2efe6', '#f2efe6', '#f2efe6', '#b3262e', '#1f2a33'], gt: ['#f4f4f0', '#f4f4f0', '#f4f4f0', '#b3262e'], xcab: ['#3f6fb5', '#3f6fb5', '#3f6fb5', '#8a5a3c'], compact: ['#c9b48a', '#18181c', '#c9b48a', '#18181c', '#7a2f2f'], wagon: ['#6f7f6a', '#c9b48a', '#7a2f2f'], exotic: ['#c8242b', '#f2efe6', '#18181c'], hatch: ['#c8242b', '#e9e4d6', '#2f5a44'] };
 const CARNAME = G.CARNAME = { sedan: 'Marquette Sedan', taxi: 'Crescent Cab', coupe: 'Regent Coupe', caddy: 'Vellemont Brougham', pickup: 'Workhorse Half-Ton', van: 'Hauler Van', truck: 'Box Truck', cop: 'N.O.P.D. Cruiser', fed: 'Unmarked Sedan', armored: 'Armored Truck', pony: 'Palomino GT', gt: 'Kitsune Turbo', xcab: 'Hoshi Extended Cab', compact: 'Cormorant LT', wagon: 'Parish Wagon', exotic: 'Stiletto', hatch: 'Firefly' };
 const TRAFFIC = [['sedan', 20], ['compact', 14], ['caddy', 7], ['pickup', 7], ['xcab', 8], ['coupe', 5], ['pony', 8], ['gt', 5], ['wagon', 8], ['hatch', 6], ['taxi', 8], ['van', 5], ['truck', 3], ['exotic', 1]];
-G.randomCarType = function () { let t = 0; for (const e of TRAFFIC) t += e[1]; let r = Math.random() * t; for (const e of TRAFFIC) { r -= e[1]; if (r <= 0) return e[0]; } return 'sedan'; };
+const TRAFFIC93 = [['sedan', 20], ['compact', 16], ['caddy', 3], ['pickup', 6], ['xcab', 11], ['coupe', 5], ['pony', 4], ['gt', 9], ['wagon', 3], ['hatch', 10], ['taxi', 8], ['van', 5], ['truck', 3], ['exotic', 1]];
+G.randomCarType = function () { const tbl = (G.era93 && G.era93()) ? TRAFFIC93 : TRAFFIC; let t = 0; for (const e of tbl) t += e[1]; let r = Math.random() * t; for (const e of tbl) { r -= e[1]; if (r <= 0) return e[0]; } return 'sedan'; };
 const CARCOL = ['#8a5a3c','#c9b48a','#7a2f2f','#8fb6cf','#e9e4d6','#2f5a44','#b9783a','#565b66','#d9c36a','#3d4f7a','#a84a3a','#6f7f6a','#c2c7cc','#5a3d52'];
 G.SPEC = SPEC;
 const sprites = new Map();
@@ -471,7 +472,7 @@ function explode(v) {
   sfxAt('explode', v.x, v.y, 1); G.cam.shake = 14; for (let i = 0; i < 26; i++) part(v.x + rand(-14, 14), v.y + rand(-14, 14), i % 3 ? 'fire' : 'smoke', rand(-80, 80), rand(-80, 80));
   if (P.car === v) { P.car = null; try { AudioSys.engine(false); AudioSys.radio(false); AudioSys.siren(false, 0); } catch (e) {} hurtPlayer(200, 'fire'); }
   else if (!P.car && Math.hypot(P.x - v.x, P.y - v.y) < 85) hurtPlayer(70, 'fire');
-  for (const p of G.peds) if (p.st !== 'dead' && Math.hypot(p.x - v.x, p.y - v.y) < 85) hurtPed(p, 200, null, v.x, v.y);
+  for (const p of G.peds) if (p.st !== 'dead' && Math.hypot(p.x - v.x, p.y - v.y) < 85) hurtPed(p, 200, v._byPlayer, v.x, v.y);
   for (const o of G.vehicles) if (o !== v && !o.dead && Math.hypot(o.x - v.x, o.y - v.y) < 95) { damageVehicle(o, 60); const d = Math.hypot(o.x - v.x, o.y - v.y) || 1; o.vx += (o.x - v.x) / d * 120; o.vy += (o.y - v.y) / d * 120; }
   if (G.onVehicleDead) G.onVehicleDead(v);
 }
@@ -626,11 +627,12 @@ G.gridRoute = function (nodes, o) { const pts = []; for (let n = 0; n < nodes.le
 /* ---------------- pedestrians ---------------- */
 const SKIN = ['#f0c9a0','#e0ac80','#c68b5e','#9c6a43','#7a4f30','#5c3a22','#f2d3b4'];
 const SHIRT = ['#d94f4f','#4f8fd9','#e8c24a','#5fb36b','#e8e2d0','#a05fc9','#e88a3a','#3f9c9c','#d96fa0','#8a8f96','#2f4f7f','#c9b07a'];
+const SHIRT93 = ['#6b7fa0','#8a9c8f','#b0a08a','#5a6b6b','#9c8aa0','#7a8a6b','#c9b8a0','#4f5f6b'];
 const HAIR = ['#1a1410','#3a2a1c','#6b4a2a','#b08a4a','#8a8a8a','#d9d2c2','#7a2f1a'];
 function makeLook(kind) {
   if (kind === 'cop') return { skin: pick(SKIN), shirt: '#3a5fa8', hair: '#1a1a22', hat: '#1f2f5a', pants: '#1f2a44' };
   if (S.parade && Math.random() < .7) return { skin: pick(SKIN), shirt: pick(['#7a3fb0','#2fa05a','#f2c230']), hair: pick(HAIR), hat: Math.random() < .5 ? pick(['#7a3fb0','#2fa05a','#f2c230']) : null, pants: '#333', beads: true };
-  return { skin: pick(SKIN), shirt: pick(SHIRT), hair: pick(HAIR), hat: Math.random() < .16 ? pick(['#e8e2d0','#3a2a1c','#c9b07a','#b33']) : null, pants: pick(['#2f3a4f','#4a4038','#6b6b5a','#333']) };
+  return { skin: pick(SKIN), shirt: pick((G.era93 && G.era93()) ? SHIRT93 : SHIRT), hair: pick(HAIR), hat: Math.random() < .16 ? pick(['#e8e2d0','#3a2a1c','#c9b07a','#b33']) : null, pants: pick(['#2f3a4f','#4a4038','#6b6b5a','#333']) };
 }
 let pid = 1;
 function makePed(kind, x, y, o) {
@@ -751,7 +753,7 @@ function bark(p, kind, force) {
 }
 G.bark = bark; G.say = (p, text, t) => { for (let i = G.bubbles.length - 1; i >= 0; i--) if (G.bubbles[i].e === p) G.bubbles.splice(i, 1); G.bubbles.push({ e: p, text, t: t || 3.5 }); };
 function hurtPed(p, dmg, byPlayer, fx, fy) {
-  if (p.st === 'dead' || p.invuln) return; p.hp -= dmg; p.flash = .12;
+  if (p.st === 'dead' || p.invuln) return; p.hp = Math.max(0, p.hp - dmg); p.flash = .12;
   if (p.kind === 'civ' && !p.mission && p.st !== 'down') {
     const allies = byPlayer && !p.hostile && p.hp > 0 ? G.peds.filter(q => q !== p && q.kind === 'civ' && !q.mission && !q.hostile && q.st !== 'dead' && q.st !== 'down' && Math.hypot(q.x - p.x, q.y - p.y) < 140).length : 0;
     if (allies > 0 && Math.random() < .12) {
@@ -1146,6 +1148,7 @@ function swapWeapon() {
   const was = S.cur; let i = order.indexOf(S.cur);
   for (let n = 0; n < order.length; n++) { i = (i + 1) % order.length; if (avail(order[i])) break; }
   S.cur = order[i];
+  P.cd = 0; P._chainUntil = 0; P._nextPistol = 0;
   if (was === 'sicem' && S.cur !== 'sicem') G.cancelGumboSic();
   sfx('select');
   G.toast(WEAPON[S.cur].name + (S.cur === 'fist' || S.cur === 'sicem' ? '' : ' \u00b7 ' + S.wpn[S.cur]));
@@ -1251,7 +1254,7 @@ function driveInput(v, dt) {
 function damageVehicle(v, d, byPlayer) {
   if (v.dead || v.spec.hp > 5000 || d <= 0) return;
   v.hp = Math.max(0, v.hp - d * (v === P.car ? .5 : 1)); v.flash = .1;
-  if (!v.hp && !v.fireT) { v.fireT = v === P.car ? 5.5 : 3.2; if (v === P.car) G.toast('The car is burning. Get out!'); }
+  if (!v.hp && !v.fireT) { v.fireT = v === P.car ? 5.5 : 3.2; v._byPlayer = byPlayer; if (v === P.car) G.toast('The car is burning. Get out!'); }
 }
 function roadStrip84(ax, ay, bx, by) {
   const x0 = Math.floor((Math.min(ax,bx) - 1.1) / T);
@@ -1854,7 +1857,7 @@ function stepPickups(dt) {
     if (k.k === 'cash') G.giveMoney(k.v);
     else if (k.k === 'health') { P.hp = Math.min(100, P.hp + 50); sfx('pickup'); G.toast('Roast beef po-boy, dressed. You feel human again.'); }
     else if (k.k === 'dbl') { S.dbl.push(k.id); sfx('doubloon'); G.giveMoney(50); G.toast('Doubloon ' + S.dbl.length + ' of ' + G.DBL.length + (S.dbl.length === G.DBL.length ? ' \u2014 all of them! +$5,000' : ''), 3); if (S.dbl.length === G.DBL.length) G.giveMoney(5000); G.save && G.save(); }
-    else if (WEAPON[k.k]) { const had = S.wpn[k.k] > 0; S.wpn[k.k] += k.v; sfx('pickup'); if (!had) { S.cur = k.k; } G.toast(WEAPON[k.k].name + ' +' + k.v); }
+    else if (WEAPON[k.k]) { const had = S.wpn[k.k] > 0; S.wpn[k.k] += k.v; sfx('pickup'); if (!had) { S.cur = k.k; P.cd = 0; P._chainUntil = 0; P._nextPistol = 0; } G.toast(WEAPON[k.k].name + ' +' + k.v); }
     else if (k.k === 'item') { sfx('pickup'); if (k.on) k.on(k); }
   }
 }

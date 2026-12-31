@@ -432,7 +432,7 @@ River84.mission(G, say),
         ['CELESTE', "I told him in June the arithmetic would come for him. When this is over I'm taking him to Biloxi, whether he likes the Gulf or not. Take my car. Go."],
         ['VO', 'It was eleven minutes to sunup.']),
     { t: 'do', f: (m, A) => { A.V('cel', 'coupe', 'pelican@', { tag: "CELESTE'S COUPE", color: '#a84a3a' }); A.V('bomb', 'caddy', 'prof@', { tag: '', color: '#e9e4d6' }); m.v.bomb.locked = "Don't."; A.P('prof', 'civ', 'prof', { look: A.look('PROF'), st: 'idle', invuln: true, label: 'THE PROFESSOR' }); } },
-    { t: 'go', at: 'prof', r: 70, time: Math.round(80 * K), txt: "Race Celeste's coupe to the Professor's house on the lakefront. Beat the clock." },
+    { t: 'go', at: 'prof', r: 70, veh: 'cel', keep: ['cel'], time: Math.round(80 * K), txt: "Race Celeste's coupe to the Professor's house on the lakefront. Beat the clock." },
     say(['PROF', "Dalton? It is six in the morning. I was only going for the paper."], ['REMY', 'Walk away from the car, Professor. Right now. Slow.']),
     { t: 'do', f: (m) => { const p = m.p.prof, v = m.v.bomb; p.x = G.player.x + 20; p.y = G.player.y + 10; G.pushOut(p, 6); if (Math.hypot(G.player.x - v.x, G.player.y - v.y) < 120) { G.player.inv = 5; } v.hp = 0; v.fireT = 1.6; } },
     { t: 'wait', s: 3.6, txt: 'Back away from the Brougham. Now.' },
@@ -446,7 +446,7 @@ steps: [
 say(['VO', 'The Fair closed on November eleventh, a hundred million in the hole. On closing night somebody walked out of the Treasures pavilion with the Evangeline: seventy-one carats, on loan from a family that still has not forgiven the city.'],
 ['VO', "I didn't know anything about that yet. I had a fighter problem."],
 ['DIZZY', "I'm promoting now. A smoker tonight at the icehouse on Lock Street. My fighter broke his hand on a parking meter. Don't ask."],
-['DIZZY', "There's a fella over in Last Light, on Bayou Lanterne, shrimper's grandson, hits like a boat trailer. Chad Perque. Everybody calls him Ti-Boy. Go get him. And Dalton, he gets carsick, so drive like you got a wedding cake in the back."]),
+['DIZZY', "My cousin's over in Last Light, on Bayou Lanterne \u2014 shrimper's grandson, hits like a boat trailer. Chad Perque. Everybody calls him Ti-Boy. Go get him. And Dalton, he gets carsick, so drive like you got a wedding cake in the back."]),
 { t: 'do', f: (m, A) => {
 A.V('pick', 'pickup', 'gym@', { tag: 'THE PICKUP', color: '#b9783a' });
 A.P('tiboy', 'civ', { x: W.LOC.camp.x + 10, y: W.LOC.camp.y + 6 }, { look: A.look('TIBOY'), st: 'idle', invuln: true, label: 'TI-BOY' });
@@ -797,7 +797,7 @@ say(['TIBOY', "That bridge, cher. Twenty years on a boat and never sick once. Pu
         ['DEACON', 'Peter Batiste. Everybody says Deacon. I did play the trombone, thirty years, so I take this personal.']),
     { t: 'do', f: (m, A) => { A.V('eldo', 'caddy', 'social@', { tag: "DEACON'S BROUGHAM", color: '#5a3d52' }); A.P('deacon', 'civ', 'social', { look: A.look('DEACON'), st: 'follow', invuln: true, label: 'DEACON' }); if (S.wpn.pistol < 18) S.wpn.pistol = 18;
         const p = W.LOC.apts; [[-34, 6, 'pistol'], [0, -4, 'pistol'], [36, 6, 'shotgun']].forEach((o, i) => A.P('n' + i, 'goon', { x: p.x + o[0], y: p.y + o[1] }, { wpn: o[2], guard: 140, label: i === 1 ? 'THE NEPHEW' : "NEPHEW'S FRIEND", group: 'neph' })); } },
-    { t: 'go', at: 'apts@', r: 100, txt: 'Drive Deacon to the Rosier Arms in Faubourg Rosier.' },
+    { t: 'go', at: 'apts@', r: 100, withP: 'deacon', txt: 'Drive Deacon to the Rosier Arms in Faubourg Rosier.' },
     say(['DEACON', 'You ever notice a po-boy shop asks you "dressed?" like it\'s a personal question?'],
         ['REMY', "Lettuce, tomato, pickle, mayo. It's not complicated."],
         ['DEACON', "It's philosophy. A man who orders it undressed is telling you he don't trust nothing he can't see. I won't work with a man like that."],

@@ -15,7 +15,7 @@ var F = [
 ["Please tell me you've got air conditioning.","My daughter's debut costs more than my first house. Nobody warned me about flowers.","At least somebody's bill came in under budget."],
 ["First decent seat I've had in six weeks.","You spend two months at sea and suddenly a house that doesn't move seems luxurious.","Keep it. I've still got my sea pay."],
 ["I've been standing since five this morning.","Working the ferry teaches you how many people cross a river without looking at it.","See you on the water sometime."],
-["Don't worry about the grease. It washes out.","I've fixed cars in West Landing since I was sixteen. Water gets into everything.","Your front wheel sounds funny. Get that looked at."],
+["Don't worry about the grease. It washes out.","I've fixed cars in Last Light since I was sixteen. Water gets into everything.","Your front wheel sounds funny. Get that looked at."],
 ["That's a nice cab. You own it?","Bought a house in Laforge. Now the mortgage is the only thing working overtime.","Next payday, I'll be more generous."],
 ["Watch that hole. I know that hole personally.","I patch streets for the city. We filled that one twice before lunch.","Put this toward your suspension."],
 ["You follow football? Don't answer if you don't.","I've cut hair through eighteen Levee Hounds seasons. Never once sold a playoff haircut.","Come see me when that hair gets away from you."],
@@ -29,10 +29,10 @@ var F = [
 ];
 G.FARES = F.map(function (a) { return { hail: a[0], chat: a[1], tip: a[2] }; });
 G.ENDX = {
-  witness_clean: "I told them everything I knew. For once, the people paying for what I did were the people who had asked me to do it.",
-  witness_dirty: "They called me a cooperating witness. I could name every man I worked for, but not every innocent person I hurt. That distinction never sat right with me.",
-  boss_clean: "I took Sil's chair and made myself a few rules. Nobody had to get hurt unless there was no other way. Every year, it got easier to find no other way.",
-  boss_dirty: "People started calling me Mister Dalton. I knew what that meant. I'd heard the same respect in men's voices when they were afraid of Sil.",
+  witness_clean: "I told them everything I knew. For once, the people paying for what I did were the people who had asked me to do it. Nobody ever answered for the Evangeline. The file closed unsolved, and I let it stay that way.",
+  witness_dirty: "They called me a cooperating witness. I could name every man I worked for, but not every innocent person I hurt. That distinction never sat right with me. The Evangeline stayed unsolved too, filed in with everybody I couldn't name.",
+  boss_clean: "I took Sil's chair and made myself a few rules. Nobody had to get hurt unless there was no other way. Every year, it got easier to find no other way. A man came by my new corner table swearing he knew who had seventy-one carats to move. I told him I run king cakes now, not diamonds, and sent him on his way.",
+  boss_dirty: "People started calling me Mister Dalton. I knew what that meant. I'd heard the same respect in men's voices when they were afraid of Sil. A man found my new corner table and swore he knew who had the Evangeline. I didn't tell him no.",
   ferry_fought: "Ti-Boy kept his pride, and I kept my promise. Crossing that river, I thought maybe I'd done one thing right without somebody having to pay for it.",
   ferry_dove: "I had a diamond in my pocket and Ti-Boy's shame on my conscience. The river was wide enough to get me out of town, but not nearly wide enough for that."
 };

@@ -2817,14 +2817,17 @@ function momPlate84(text) {
   return momPlate84.last = {text, tex, w:14, h:5.25};
 }
 
+const SIGN93 = { cab: 'CRESCENT CAB CO. (CLOSED)', clotilde: "CLOTILDE'S (SPACE FOR LEASE)", bar: 'THE HALF SHELL — UNDER NEW MGMT' };
 function addSign(grp, b) {
   if (!b.sign) return; const big = !!b.lm, mom = b.momHouse84 === true; let s;
+  let signText = b.sign;
+  if (!mom && b.lm && G.era93 && G.era93() && SIGN93[b.lm]) signText = SIGN93[b.lm];
   if (mom) {
     try { s = momPlate84(b.sign); }
     catch (e) { console.warn("418 plaque", e); }
   }
   if (!s && window.G3T) {
-    try { s = G3T.sign(b.sign, { big }); } catch (e) { return; }
+    try { s = G3T.sign(signText, { big }); } catch (e) { return; }
   }
   if (!s) return;
   const pad = 2, x0 = b.x * T + pad, z0 = b.y * T + pad, x1 = (b.x + b.w) * T - pad, z1 = (b.y + b.h) * T - pad, hh = b.kind === 'townhouse' ? STOREY + (big ? 9 : 5) : Math.min(bHeight(b).h, STOREY) + (big ? 6 : cornerSide(b) ? 7.5 : -5), sc = big ? 1.25 : 1;
@@ -8256,7 +8259,7 @@ G.draw3D = function (t, dt) {
   G.amb3.intensity = night * .3; glowMat.opacity = Math.min(1, night * 1.1) * (FX.toon ? .4 : .85); beamMat.opacity = .38 * night; glowMat.visible = glowMat.opacity > .004; if (streakMat) streakMat.visible = STRU.uAmt.value > .004;   // lamp glow and street streaks are invisible by day: skip their draw calls
   if (window.G3M && G3M.uEmi) { G3M.uEmi.value = .75 + night * 1.6; if (G3M.uNight) G3M.uNight.value = night; } if (carMat) carMat.reflectivity = FX.toon ? .06 : .3 - night * .2;
   if (seaTex) { seaTex.offset.x = t * .004; seaTex.offset.y = t * .0025; }
-  if (S.mi < 6) for (const f of ferris) if (f.userData.wheel) f.userData.wheel.rotation.z = t * .15;   // the wheel stops turning when the Fair closes
+  if (S.mi < 7) for (const f of ferris) if (f.userData.wheel) f.userData.wheel.rotation.z = t * .15;   // the wheel stops turning when the Fair closes
   if (FX.toon && !FX.fail) fxFrame(t, dt, night, sk);
   { const sb = hot ? 1 + night * .7 : 1; if (sb !== FX.signB) { FX.signB = sb; for (const g of chunks.values()) if (g.userData.signs) for (const m of g.userData.signs) if (m.userData.sign) m.material.color.setScalar(sb); } FX.signNew = sb; }
   if (labelTex) { if (GPTLABEL.dirty) { GPTLABEL.dirty = false; labelTex.needsUpdate = true; } labelMat.color.setScalar(1 - night * .5); labelLit.color.setScalar((FX.signNew || 1) * (.8 + night * .25)); }

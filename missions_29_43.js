@@ -109,6 +109,7 @@ const STAGE2 = [
   steps: [
     { t: 'do', f: () => { S.flags.crewTrust = 50; S.flags.tfConfidence = 50; S.flags.locker = S.flags.locker || []; } },
     say(['VO93', "I signed the papers six months after they forced my uncle out for refusing to look away from a precinct shakedown. The 9th District was the worst house in the city, which is exactly why Reyes's office wanted me in it."],
+        ['VO93', "My uncle was Luke Troullier. Dalton Degas stood up at my christening on his word \u2014 the cab driver who helped him burn down Dudley Vachon's whole Vice operation, boat and all. I grew up on that story at every table in this family."],
         ['SHIFT SGT.', "Out here, 'by the book' is a suggestion, not a title. You'll learn the difference, or you'll transfer, or you'll get hurt. Pick one."],
         ['VO93', "I picked a fourth thing. I didn't tell him about it."]),
     { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); } },
@@ -226,7 +227,8 @@ const STAGE2 = [
     { t: 'go', at: kerb(DINER), r: 120, veh: 'cruiser', keep: ['cruiser'], txt: 'Respond to the 911 call at the 24-hour diner on Crown Street, near the Crown Street Ferry landing.' },
     afoot(DINER, 'Walk into the diner.'),
     say(['VO93', "Suggs and a civilian associate had robbed the place and it had spiraled into a triple homicide \u2014 one of them an off-duty officer who'd been working security and recognized him."],
-        ['LANDRY', "Process it the way I taught you, Villere. Nice and clean."]),
+        ['LANDRY', "Process it the way I taught you, Villere. Nice and clean."],
+        ['VO93', "I'd heard that song before, secondhand. Dudley Vachon told his own captain the same thing once, on a boat that burned to the waterline for it. Landry sounded exactly as sure of himself."]),
     { t: 'choice', key: 'a3diner', title: 'Processing the scene', text: 'The first hard link between Suggs and the Maurepas Syndicate is sitting on this table, and Landry is watching you bag it.', opts: [
         { k: 'plant', label: 'Log it quietly, exactly as taught', sub: "Clean paperwork. Landry never blinks. Doucette gets what he needs without ever knowing how." },
         { k: 'act', label: 'Move on Suggs right now', sub: "Landry's hand goes for his radio before you finish the sentence." }] },
