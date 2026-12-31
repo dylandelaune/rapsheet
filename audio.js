@@ -27,7 +27,8 @@
     { id: 'blue', name: 'WLUZ "Delta Midnight"', freq: '89.3 FM', dj: 'Miss Odessa Vale', genre: 'slow blues / R&B piano' },
     { id: 'rock', name: 'KRAW "The Gator 101"', freq: '101.1 FM', dj: 'Rex "Mudbug" Melan\u00e7on', genre: 'arena rock / power ballad' },
     { id: 'elec', name: 'WHIP "Electric Boulevard"', freq: '94.7 FM', dj: 'DJ Lady Volt', genre: 'electro-funk / freestyle' },
-    { id: 'smooth', name: 'WQET "Quiet Storm 96"', freq: '96.3 FM', dj: 'Marcel "Midnight" Devereaux', genre: 'late-night R&B / sophisti-pop' }
+    { id: 'smooth', name: 'WQET "Quiet Storm 96"', freq: '96.3 FM', dj: 'Marcel "Midnight" Devereaux', genre: 'late-night R&B / sophisti-pop' },
+    { id: 'talk', name: 'WDOC "Dock Street 620"', freq: '620 AM', dj: 'Harlan Bezue', genre: 'news / talk / sports call-in' }
   ];
 
   function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
@@ -900,6 +901,16 @@
         P: ['5n,7n 8M,10', '12:2 12:2 15:4 14:2 14:2 17:4 | 15:2 15:2 19:4 17:2 19:2 22:4'],
         C: ['3M 10 0n 8M,7x', '22:4 19:2 15:2 19:8 | 22:4 17:2 14:2 17:8 | 19:4 15:2 12:2 15:4 19:4 | 20:6 19:2 17:8'],
         S: [null, '15:2 19:2 22b:4 24:2 22:2 19:4 | 26b:6 22:2 17:2 14:2 17:4 | 12:1 15:1 19:1 22:1 24:2 27b:6 24:2 22:2 | 20:2 24:2 27:4 23b:8']
+      }
+    }],
+    // talk-radio bed: reuses smoothStyle's quiet comping but with a very short, sparse loop and
+    // low gain -- it is meant to sit under constant spoken banter, not to be listened to for itself.
+    talk: [smoothStyle, {
+      title: 'Dock Street Hold Music', by: 'House Rhythm Section', bpm: 72, key: 0, mode: 'minor', swing: 0.05, end: 'n', gain: 0.52,
+      form: 'I4 V4 O2',
+      sec: {
+        V: ['0n 5n 7x 0n', '-:4 7:4 5:4 3:8 | -:4 7:4 10:4 7:8'],
+        O: [null, '-:8 -:8']
       }
     }]
   };
