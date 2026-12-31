@@ -866,11 +866,15 @@ window.FLAVOR = {
     },
     radio: {
       wbrz: {
-        7: "Going to the boat? Park across Factors Street and walk. Ya wallet done suffered enough at the gate."
+        7: "Going to the boat? Park across Factors Street and walk. Ya wallet done suffered enough at the gate.",
+        23: "A little bird on Countess Street tells us the casino boat's losing money to the house, same as everybody else. We're not surprised.",
+        46: "Somebody tell the casino boat folks the real show's happening three blocks over, free of charge."
       },
       funk: {
         5: "Rent's still due and the rigs still ain't hiring. We can't pay it, but we can make you dance.",
-        8: "Casino boat's lit up tonight. Watch them lights from the levee for free. That's lagniappe."
+        8: "Casino boat's lit up tonight. Watch them lights from the levee for free. That's lagniappe.",
+        29: "Casino boat's still lit up at night, burning money we don't have. At least the view's free.",
+        46: "We just got word the casino boat's bleeding money by the busload. Here's a song about nothing at all, blessedly."
       },
       zyde: {
         5: "Oil's still down, mes amis, same as it's been. Lache pas la patate.",
@@ -879,16 +883,35 @@ window.FLAVOR = {
       neon: {
         0: "Broadcasting live from the Harbor Gate studio, this is Neon Nights, New Crescent.",
         1: "Neon Nights on your FM dial. All synthesizers, all night. Nine years on and the drum machine's still the future.",
-        3: "Caller nine wins two passes to the casino boat. Wave at Couronne Point on your way down the river."
+        3: "Caller nine wins two passes to the casino boat. Wave at Couronne Point on your way down the river.",
+        11: "Sky Ferry's cable's still hanging there tonight, folks. Rusting, not running.",
+        13: "Somebody spotted a limo full of casino boat executives leaving early again. We have questions. We have no answers.",
+        17: "If you squint at the Marvel Wall's rust just right, you'll swear it used to be the future. It's Tuesday.",
+        18: "Sponsor break: Riverfront Tanning Salon. Get that glow before the casino boat's early bird special ends.",
+        19: "This track's got more synthesizers than the casino boat's got paying customers, and that's saying something.",
+        21: "The old gondola cable creaks the same tune every midnight. We trust it completely.",
+        22: "New wave reruns, new shoes, same old debt. Welcome to 1993, New Crescent style.",
+        25: "Neon Nights thanks the casino boat's lighting crew for working overtime on a budget of actual nothing.",
+        28: "Somebody's selling off a box of old World's Fair gondola keychains down at the flea market. Act fast, or don't.",
+        29: "Caller nine's still on hold for those casino boat passes. Patience, baby, patience.",
+        36: "Casino boat attendance is up again. Our ratings, meanwhile, remain a mystery even to us.",
+        40: "The casino boat's lit up like a Christmas tree that owes somebody money. Gorgeous, honestly."
       },
       blue: {
         4: "For the fellas still waiting on the rigs to hire back, a slow one. Things turn around. They always do.",
-        7: "Marvel Wall's dark and rusting out there. Just you, me, and the river."
+        7: "Marvel Wall's dark and rusting out there. Just you, me, and the river.",
+        26: "This piano player's been at it since the casino boat opened and he still hasn't been inside once."
       },
       talk: {
         11: "The Fair grounds have been weeds and a busted fence for nine years now. Our callers still won't let it go.",
         12: "Line one, you're on Dock Street 620. No, sir, we still don't know who kept the diamond. Nobody does.",
-        26: "Dock Street 620 news desk confirms the casino boat's adding guards for Carnival season. Nothing to see here, allegedly."
+        13: "Caller two, you're saying the casino boat's losing money faster than the Hounds lose games. Bold claim. Strong contender, though.",
+        17: "Our top story: the casino boat says it's not bankrupt, it's just 'restructuring.' Sure. We'll believe that one.",
+        23: "Caller five says the mayor ought to run the casino boat himself. Caller six says the mayor couldn't run a bath. Democracy in action.",
+        26: "Dock Street 620 news desk confirms the casino boat's adding guards for Carnival season. Nothing to see here, allegedly.",
+        34: "The casino boat's finance office released a statement nobody understood, including, we suspect, the finance office.",
+        36: "News at the top of the hour: a cigarette truck's gone missing bound for the casino boat docks. Somebody's having a very good or very bad day.",
+        40: "Dock Street 620 reminds you: the casino boat stays open even in bankruptcy. Somehow that's the least surprising part of this story."
       },
       lot: {
         59: "Cellular telephone for sale. Comes with a carrying case, a charger and apparently some sort of outstanding obligation to the telephone company.",
