@@ -506,7 +506,7 @@ const ACT2 = [
         ['VACHON', 'This is my stop. No, stay. Yours is the next one.']),
     ride(3, 'Stay on to the next stop.'),
     { t: 'until', txt: 'Get off at the next stop. Press the action button to ask for it.', f: () => !G.streetcarRide84 },
-    { t: 'do', f: (m, A) => { m.ammo = ammo(); S.noHeat = true; [[-52, 14], [50, -12]].forEach((o, i) => A.P('w' + i, 'goon', { x: P.x + o[0], y: P.y + o[1] }, { wpn: 'fist', label: "VACHON'S MAN", group: 'plain', hostile: true, hp: 85 })); G.toast('Two men in windbreakers got off behind you.', 4); } },
+    { t: 'do', f: (m, A) => { m.ammo = ammo(); S.noHeat = true; [[-52, 14], [50, -12]].forEach((o, i) => A.P('w' + i, 'goon', { x: P.x + o[0], y: P.y + o[1] }, { wpn: 'fist', label: "DUDLEY'S MAN", group: 'plain', hostile: true, hp: 85 })); G.toast('Two men in windbreakers got off behind you.', 4); } },
     { t: 'kill', g: 'plain', txt: "Dudley's men want you to remember the conversation. Put them both down." },
     { t: 'do', f: m => { S.noHeat = false; G.setHeat(0); S.flags.a2fists = ammo() >= m.ammo; } },
     { t: 'sayf', f: pickV(V.stop, () => (S.flags.a2fists ? 'fists' : 'guns'), 'fists') },
@@ -732,7 +732,7 @@ const ACT2 = [
     say(['COLE', 'Engine off. Bags on the hood. We count once, we split once, and nobody says a number out loud.'],
         ['VACHON', "Evening. Vice. I would tell you nobody move, but honestly, I'd rather somebody did."]),
     { t: 'do', f: (m, A) => { S.noHeat = true; S.wpn.pistol = Math.max(S.wpn.pistol, 30); if (S.cur === 'fist') S.cur = 'pistol'; P.hp = Math.max(P.hp, 80); const p = W.LOC.wbdock;
-        A.P('vachon', 'civ', { x: p.x - 150, y: p.y - 96 }, { look: look(A, 'VACHON'), st: 'idle', invuln: true, label: 'CAPT. VACHON' });
+        A.P('vachon', 'civ', { x: p.x - 150, y: p.y - 96 }, { look: look(A, 'VACHON'), st: 'idle', invuln: true, label: 'CAPT. DUDLEY' });
         [[-96, -40, 'pistol', "DUFRENE'S MAN"], [-70, 60, 'shotgun', "DUFRENE'S MAN"], [-120, 20, 'pistol', "DUFRENE'S MAN"], [-140, -70, 'pistol', 'VICE'], [-104, 96, 'pistol', 'VICE']].forEach((o, i) => A.P('a' + i, 'goon', { x: p.x + o[0], y: p.y + o[1] }, { wpn: o[2], label: o[3], group: 'amb', hostile: true, hp: 70 })); } },
     { t: 'kill', g: 'amb', txt: 'It is an ambush. Get out and fight your way clear of the Iron Works.' },
     { t: 'do', f: m => { S.noHeat = false; G.setHeat(0); gone(m, 'vachon'); G.util.sfx('horn'); } },
