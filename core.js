@@ -728,6 +728,64 @@ const OUTFITS93 = [
   { shirt: '#c9b8a0', pants: '#6b6b5a', shoes: '#453f3a' },
   { shirt: '#4f5f6b', pants: '#2f3a4f', shoes: '#3a2a1c' }
 ];
+// Tier 3: Astra's clothing colour-blocking brief. Each entry is keyed by the
+// exact shirt hex of an OUTFITS/OUTFITS93 entry it was designed against; a
+// civilian whose rolled outfit.shirt doesn't match any key here (true of every
+// current OUTFITS/OUTFITS93 entry -- see report) falls back to 'solid', same
+// as the generic weighted distribution below would for an unmatched garment.
+const CLOTHING_ACCENTS = {
+  // male
+  '#657f89': { accent: '#91a7aa', treatment: 'rolled-sleeves' },  // Dockworker
+  '#46685e': { accent: '#344d47', treatment: 'shoulder-yoke' },   // Mechanic
+  '#d5dfde': { accent: '#f0ebdd', treatment: 'collar' },          // Office worker
+  '#a74e3d': { accent: '#d39a72', treatment: 'sleeve-trim' },     // Quarter local
+  '#d58368': { accent: '#f0d7ac', treatment: 'collar' },          // Tourist
+  '#c2b58a': { accent: '#85794f', treatment: 'collar' },          // Retired local
+  '#c09a45': { accent: '#f0dfad', treatment: 'sleeve-trim' },     // College kid
+  '#674c70': { accent: '#392f47', treatment: 'collar' },          // Nightlife
+  '#a98258': { accent: '#d1ad7b', treatment: 'rolled-sleeves' },  // Contractor
+  '#3c7775': { accent: '#7daaa0', treatment: 'shoulder-yoke' },   // Riverfront local
+  // female
+  '#e5dcc9': { accent: '#f5efe1', treatment: 'collar' },          // Office
+  '#d67f76': { accent: '#eab8a0', treatment: 'sleeve-trim' },     // Summer
+  '#478a82': { accent: '#30655f', treatment: 'waistband' },       // Quarter local
+  '#934b68': { accent: '#c88195', treatment: 'collar' },          // Nightlife (neckline)
+  '#e1af56': { accent: '#f3dca4', treatment: 'shoulder-yoke' },   // Tourist (shoulder panel)
+  '#9787ab': { accent: '#d0bdd5', treatment: 'sleeve-trim' },     // College
+  '#a7aa78': { accent: '#69734b', treatment: 'collar' },          // Shopkeeper
+  '#b75e4e': { accent: '#e1a181', treatment: 'hem' },             // Red dress (lower hem)
+  '#46778d': { accent: '#a6c5cb', treatment: 'collar' },          // Blue dress
+  '#665078': { accent: '#a689ad', treatment: 'collar' }           // Evening (neckline)
+};
+// Overall treatment-frequency target the archetype table above was designed
+// to approximate; kept as weighted fallback data for an outfit with no exact
+// CLOTHING_ACCENTS match (currently always -> 'solid', see makeLook/report).
+const TREATMENT_DIST = [
+  { treatment: 'solid', freq: 40 },
+  { treatment: 'collar', freq: 15 },
+  { treatment: 'sleeve-trim', freq: 15 },
+  { treatment: 'rolled-sleeves', freq: 10 },
+  { treatment: 'shoulder-yoke', freq: 8 },
+  { treatment: 'waistband', freq: 7 },
+  { treatment: 'hem', freq: 5 }
+];
+const SHIRT_CUTS = [
+  { name: 'fitted',  freq: 20, shoulder: 1.02, waist: 0.95, hem: 0.96 },
+  { name: 'standard', freq: 35, shoulder: 1.00, waist: 1.00, hem: 1.00 },
+  { name: 'loose',   freq: 25, shoulder: 1.04, waist: 1.08, hem: 1.10 },
+  { name: 'tucked',  freq: 20, shoulder: 1.03, waist: 0.96, hem: 0.94 }
+];
+const TROUSER_CUTS = [
+  { name: 'straight', freq: 40, thigh: 1.00, knee: 1.00, cuff: 1.00 },
+  { name: 'tapered',  freq: 30, thigh: 1.05, knee: 1.00, cuff: 0.88 },
+  { name: 'relaxed',  freq: 20, thigh: 1.08, knee: 1.06, cuff: 1.06 },
+  { name: 'slight-flare', freq: 10, thigh: 1.00, knee: 0.98, cuff: 1.12 }
+];
+function pickClothingAccent(shirtHex) {
+  const match = CLOTHING_ACCENTS[(shirtHex || '').toLowerCase()];
+  if (match) return { color: match.accent, treatment: match.treatment };
+  return { color: null, treatment: 'solid' };
+}
 function makeLook(kind) {
   if (kind === 'cop') return { skin: pick(SKIN), shirt: '#3a5fa8', hair: '#1a1a22', hat: '#1f2f5a', pants: '#1f2a44' };
   if (S.parade && Math.random() < .7) return { skin: pick(SKIN), shirt: pick(['#7a3fb0','#2fa05a','#f2c230']), hair: pick(HAIR), hat: Math.random() < .5 ? pick(['#7a3fb0','#2fa05a','#f2c230']) : null, pants: '#333', beads: true };
@@ -737,13 +795,19 @@ function makeLook(kind) {
   const hairProfile = weightedPick(female ? FEMALE_HAIR_PROFILES : MALE_HAIR_PROFILES);
   const facial = female ? null : weightedPick(FACIAL_HAIR);
   const facialColor = facial && facial.style !== 'none' ? weightedPick(FACIAL_HAIR_COLORS) : null;
+  const accent = pickClothingAccent(outfit.shirt);
+  const shirtCut = weightedPick(SHIRT_CUTS);
+  const trouserCut = weightedPick(TROUSER_CUTS);
   return {
     skin: pick(SKIN), shirt: outfit.shirt,
     hair: hairC.base, hairProfile: { crown: hairProfile.crown, side: hairProfile.side, rear: hairProfile.rear, bald: !!hairProfile.bald, long: !!hairProfile.long, curl: !!hairProfile.curl, crop: !!hairProfile.crop, slick: !!hairProfile.slick, term: hairProfile.term || null },
     beard: facialColor ? facialColor.base : null,
     glasses: pickAccessory(female),
     hat: Math.random() < (female ? .06 : .12) ? pick(['#e8e2d0','#3a2a1c','#c9b07a','#b33']) : null,
-    pants: outfit.pants, shoes: outfit.shoes, female
+    pants: outfit.pants, shoes: outfit.shoes, female,
+    accent: accent.treatment === 'solid' ? null : accent,
+    shirtCut: { shoulder: shirtCut.shoulder, waist: shirtCut.waist, hem: shirtCut.hem },
+    trouserCut: { thigh: trouserCut.thigh, knee: trouserCut.knee, cuff: trouserCut.cuff }
   };
 }
 let pid = 1;
@@ -1030,7 +1094,16 @@ function stepGumboOrder(dt) {
     if (pressed || !gumboReady(g) || g.sicTime <= 1e-8) { G.cancelGumboSic(); }
     return;
   }
-  if (!pressed || !gumboReady(g) || g.sicCD > 1e-8) return;
+  if (!pressed) return;
+  // Explain a silent no-op: without this, Sic 'Em looks "broken" any time Gumbo
+  // isn't underfoot, is left at home, or there's simply nothing to point her at.
+  if (!gumboReady(g)) {
+    if (!g || g.gone) G.toast("Gumbo's not with you.", 2);
+    else if (g.st !== 'follow') G.toast("Gumbo's not following right now.", 2);
+    else if (g.inCar || (P && P.car)) G.toast("Can't Sic 'Em from inside a car.", 2);
+    return;
+  }
+  if (g.sicCD > 1e-8) { G.toast('Gumbo needs a moment to catch her breath.', 1.5); return; }
   // Acquire exactly one visible hostile, measured from Gumbo.
   let best = null, nearest = Infinity;
   for (const p of G.peds) {
@@ -1043,7 +1116,7 @@ function stepGumboOrder(dt) {
     nearest = d;
   }
   // An unsuccessful command costs no cooldown.
-  if (!best) return;
+  if (!best) { G.toast('No one for Gumbo to go after.', 1.5); return; }
   g.sicNav = null;
   g.sicTarget = best;
   g.sicTime = 6;
