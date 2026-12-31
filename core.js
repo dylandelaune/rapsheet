@@ -728,38 +728,39 @@ const OUTFITS93 = [
   { shirt: '#c9b8a0', pants: '#6b6b5a', shoes: '#453f3a' },
   { shirt: '#4f5f6b', pants: '#2f3a4f', shoes: '#3a2a1c' }
 ];
-// Tier 3: Astra's clothing colour-blocking brief. Each entry is keyed by the
-// exact shirt hex of an OUTFITS/OUTFITS93 entry it was designed against; a
-// civilian whose rolled outfit.shirt doesn't match any key here (true of every
-// current OUTFITS/OUTFITS93 entry -- see report) falls back to 'solid', same
-// as the generic weighted distribution below would for an unmatched garment.
+// Tier 3: Astra's clothing colour-blocking brief. Originally keyed by
+// archetype-brief shirt hexes that didn't match any OUTFITS/OUTFITS93 entry
+// (see prior report -- every civilian fell back to 'solid'). Re-keyed below to
+// the actual shirt hexes used in OUTFITS/OUTFITS93, matched by nearest
+// shirt colour to the archetype each entry was designed against. Accent
+// colours and treatments are unchanged from Astra's brief -- only the key
+// (the shirt hex it triggers on) moved. A few of Astra's archetypes had no
+// reasonably close real shirt colour and were left unmapped rather than
+// forcing a bad match or inventing a new accent colour.
 const CLOTHING_ACCENTS = {
-  // male
-  '#657f89': { accent: '#91a7aa', treatment: 'rolled-sleeves' },  // Dockworker
-  '#46685e': { accent: '#344d47', treatment: 'shoulder-yoke' },   // Mechanic
-  '#d5dfde': { accent: '#f0ebdd', treatment: 'collar' },          // Office worker
-  '#a74e3d': { accent: '#d39a72', treatment: 'sleeve-trim' },     // Quarter local
-  '#d58368': { accent: '#f0d7ac', treatment: 'collar' },          // Tourist
-  '#c2b58a': { accent: '#85794f', treatment: 'collar' },          // Retired local
-  '#c09a45': { accent: '#f0dfad', treatment: 'sleeve-trim' },     // College kid
-  '#674c70': { accent: '#392f47', treatment: 'collar' },          // Nightlife
-  '#a98258': { accent: '#d1ad7b', treatment: 'rolled-sleeves' },  // Contractor
-  '#3c7775': { accent: '#7daaa0', treatment: 'shoulder-yoke' },   // Riverfront local
-  // female
-  '#e5dcc9': { accent: '#f5efe1', treatment: 'collar' },          // Office
-  '#d67f76': { accent: '#eab8a0', treatment: 'sleeve-trim' },     // Summer
-  '#478a82': { accent: '#30655f', treatment: 'waistband' },       // Quarter local
-  '#934b68': { accent: '#c88195', treatment: 'collar' },          // Nightlife (neckline)
-  '#e1af56': { accent: '#f3dca4', treatment: 'shoulder-yoke' },   // Tourist (shoulder panel)
-  '#9787ab': { accent: '#d0bdd5', treatment: 'sleeve-trim' },     // College
-  '#a7aa78': { accent: '#69734b', treatment: 'collar' },          // Shopkeeper
-  '#b75e4e': { accent: '#e1a181', treatment: 'hem' },             // Red dress (lower hem)
-  '#46778d': { accent: '#a6c5cb', treatment: 'collar' },          // Blue dress
-  '#665078': { accent: '#a689ad', treatment: 'collar' }           // Evening (neckline)
+  // -- OUTFITS (era: modern) --
+  '#d94f4f': { accent: '#e1a181', treatment: 'hem' },             // red -> was Red dress
+  '#4f8fd9': { accent: '#a6c5cb', treatment: 'collar' },          // blue -> was Blue dress
+  '#e8c24a': { accent: '#f3dca4', treatment: 'shoulder-yoke' },   // gold -> was Tourist (female)
+  '#5fb36b': { accent: '#344d47', treatment: 'shoulder-yoke' },   // green -> was Mechanic
+  '#e8e2d0': { accent: '#f5efe1', treatment: 'collar' },          // cream -> was Office (female)
+  '#a05fc9': { accent: '#392f47', treatment: 'collar' },          // purple -> was Nightlife (male)
+  '#e88a3a': { accent: '#f0d7ac', treatment: 'collar' },          // orange -> was Tourist (male)
+  '#3f9c9c': { accent: '#7daaa0', treatment: 'shoulder-yoke' },   // teal -> was Riverfront local
+  '#8a8f96': { accent: '#f0ebdd', treatment: 'collar' },          // gray -> was Office worker (male)
+  '#c9b07a': { accent: '#85794f', treatment: 'collar' },          // tan/khaki -> was Retired local
+  // -- OUTFITS93 (era: 1993) --
+  '#6b7fa0': { accent: '#91a7aa', treatment: 'rolled-sleeves' },  // slate blue -> was Dockworker
+  '#8a9c8f': { accent: '#69734b', treatment: 'collar' },          // sage green -> was Shopkeeper
+  '#b0a08a': { accent: '#d1ad7b', treatment: 'rolled-sleeves' },  // tan -> was Contractor
+  '#5a6b6b': { accent: '#30655f', treatment: 'waistband' },       // dark teal -> was Quarter local (female)
+  '#9c8aa0': { accent: '#d0bdd5', treatment: 'sleeve-trim' },     // mauve purple -> was College (female)
+  '#7a8a6b': { accent: '#f0dfad', treatment: 'sleeve-trim' },     // olive -> was College kid (male)
+  '#4f5f6b': { accent: '#a689ad', treatment: 'collar' }           // dark slate blue -> was Evening (neckline)
 };
 // Overall treatment-frequency target the archetype table above was designed
-// to approximate; kept as weighted fallback data for an outfit with no exact
-// CLOTHING_ACCENTS match (currently always -> 'solid', see makeLook/report).
+// to approximate; kept as weighted fallback data (unused by pickClothingAccent,
+// which just falls back to 'solid') for any outfit.shirt with no CLOTHING_ACCENTS key.
 const TREATMENT_DIST = [
   { treatment: 'solid', freq: 40 },
   { treatment: 'collar', freq: 15 },
