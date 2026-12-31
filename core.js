@@ -1886,7 +1886,7 @@ function stepHeat(dt) {
   if (rammer && (rammer.dead || rammer.gone || rammer.fireT || !rammer.driver || rammer.ai !== 'cop' || G.vehicles.indexOf(rammer) < 0)) stopRam(rammer);
   G.ramCd = decay(G.ramCd, dt); G.heatUpT = decay(G.heatUpT, dt); ramWait = decay(ramWait, dt); shotWait = decay(shotWait, dt);
   const l = heatLevel(), q = P.car || P; if (l && badge !== l) changeBadge(l); if (!l) { badge = 0; seenT = 0; copT = 0; pursuitAge = 0; officerStrike = false; } else pursuitAge += dt;
-  let want = S.maxCops == null ? defaultCops[l] : Math.min(S.maxCops, l); if (l === 2 && pursuitAge < 8.5) want = Math.min(want, 1);
+  let want = S.maxCops == null ? defaultCops[l] : Math.min(S.maxCops, 5); if (l === 2 && pursuitAge < 8.5) want = Math.min(want, 1);
   let units = 0, seen = false, near = 1e9, activeRam = false;
   // units already chasing get priority over ambient patrols
   for (let pass = 0; pass < 2; pass++) for (const v of G.vehicles) {
