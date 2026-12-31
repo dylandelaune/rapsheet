@@ -8108,8 +8108,12 @@ G.init3D = function (canvas) {
       fragmentShader: [
         'varying vec2 tread;',
         'void main() {',
-        'float a = tread.x * (1.0-smoothstep(0.62,1.0,abs(tread.y)));',
-        'gl_FragColor = vec4(0.025,0.023,0.021,a);',
+        // v4: against this art style's muted, already-dark asphalt, the old near-black
+        // fill at the old alpha blended to a difference too small to read (marks were
+        // effectively invisible even though the data/geometry were correct) — boost
+        // the alpha so the mark reliably contrasts with the road.
+        'float a = clamp(tread.x * 1.6, 0.0, 0.85) * (1.0-smoothstep(0.62,1.0,abs(tread.y)));',
+        'gl_FragColor = vec4(0.03,0.027,0.024,a);',
         '}'
       ].join(' ')
     });
