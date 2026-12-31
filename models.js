@@ -10555,7 +10555,29 @@ window.GPTFAR={car,ped};
     j.spine.quaternion.copy(P.quaternion).invert().multiply(mid);
     j.chest.quaternion.copy(mid).invert().multiply(upper);
     j.neck.quaternion.copy(upper).invert().multiply(Q(0,turn * .31,lean * .36));
-    j.head.rotation.set(0,-turn * .26,-lean * .31);
+    const headTY=-turn * .26, headTZ=-lean * .31;
+    if (motion) {
+      const dt=Math.min(Math.max(motion.poseDt||0,0),.15);
+      if (dt<=0 || motion.headY===undefined) {
+        motion.headY=headTY; motion.headVY=0;
+        motion.headZ=headTZ; motion.headVZ=0;
+      } else {
+        // Critically damped spring: head lags/settles behind the chest turn instead of snapping.
+        const STIFF=180, DAMP=2 * Math.sqrt(STIFF), STEP=1/60;
+        let rem=dt;
+        while (rem>1e-5) {
+          const h=Math.min(rem,STEP);
+          let a=STIFF * (headTY-motion.headY)-DAMP * motion.headVY;
+          motion.headVY+=a * h; motion.headY+=motion.headVY * h;
+          a=STIFF * (headTZ-motion.headZ)-DAMP * motion.headVZ;
+          motion.headVZ+=a * h; motion.headZ+=motion.headVZ * h;
+          rem-=h;
+        }
+      }
+      j.head.rotation.set(0,motion.headY,motion.headZ);
+    } else {
+      j.head.rotation.set(0,headTY,headTZ);
+    }
     const legs=[];
     for(const sign of [-1,1]) {
       const tag=sign < 0?'L':'R';
