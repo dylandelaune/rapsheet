@@ -7534,7 +7534,7 @@ function bakePed(look, busk, hero, far) {
   if (look && look.dog) return bakeDog();
   const fr = []; let src; try { src = busk ? G3M.busker(look, busk) : G3M.ped(look, far ? 3 : hero ? 2 : (G.lowSpec ? 0 : 1)); } catch (e) { src = null; }
   if (!src) { const b = newBatch(); const bx = new THREE.Mesh(new THREE.BoxGeometry(6, 26, 9), new THREE.MeshLambertMaterial({ color: hexInt(look.shirt || '#888888') })); bx.position.y = 13; const gp = new THREE.Group(); gp.add(bx); bake(gp, b, null); const g = batchGeo(b); bx.geometry.dispose(); return new Array(hero ? HFRAMES.length : 8).fill(g); }
-  let style = 0; if (!hero && look) { const ls = '' + look.shirt + look.pants + look.hair + look.skin; let hh = 7; for (let i = 0; i < ls.length; i++) hh = (hh * 33 + ls.charCodeAt(i)) >>> 0; style = (hh >>> 4) & 3; }
+  let style = 0; if (!hero && look) { if (look.kind === 'cop' || look.kind === 'goon') { style = 1; } else { const ls = '' + look.shirt + look.pants + look.hair + look.skin; let hh = 7; for (let i = 0; i < ls.length; i++) hh = (hh * 33 + ls.charCodeAt(i)) >>> 0; style = (hh >>> 4) & 3; } }
   for (const st of (hero ? HFRAMES : PFRAMES)) { const b = newBatch(); try { G3M.posePed(src, { phase: st.phase || 0, moving: !!st.moving, run: !!st.run, bridge: !!st.bridge, wind: st.wind || 0, style, punch: st.punch || 0, gun: !!st.gun, down: !!st.down, dead: false }); } catch (e) {} bake(src, b, null); fr.push(batchGeo(b));
     if (fr.length === 1 && src.userData.hero && src.userData.gp && src.userData.gp.userData.joints && src.userData.gp.userData.joints.root) {
       fr.daltonRig = src;
