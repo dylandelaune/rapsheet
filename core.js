@@ -940,7 +940,7 @@ function hurtPed(p, dmg, byPlayer, fx, fy) {
     } else { p.st = 'flee'; p.t = 6; p.fx = fx; p.fy = fy; }
   }
   if (p.kind === 'goon' || p.hostile) p.alert = true;
-  if (p.hp <= 0) { p.st = 'dead'; p.t = 0; p.vx = p.vy = 0; puff(p.x, p.y, '#a33', 6);
+  if (p.hp <= 0) { p.st = 'dead'; p.t = 0; p.vx = p.vy = 0; puff(p.x, p.y, '#a33', 8);
     if (byPlayer) { if (p.kind === 'cop') addHeat(1.6, 'Officer down'); else if (p.kind === 'civ') { addHeat(1, 'Assault on a citizen'); if (!p.mission) S.stats.hurt = (S.stats.hurt || 0) + 1; } }
     if (!p.mission && Math.random() < .7) G.pickups.push({ x: p.x + rand(-8, 8), y: p.y + rand(-8, 8), k: 'cash', v: (rand(4, 38) | 0), t: 0 });
     if (p.kind === 'cop' && Math.random() < .5) G.pickups.push({ x: p.x, y: p.y, k: 'pistol', v: 12, t: 0 });
@@ -1320,10 +1320,10 @@ function fire(sh, ang, wpn, byPlayer) {
   sfxAt(w.snd, ox, oy, byPlayer ? .9 : .7); part(ox, oy, 'flash');
   for (let n = 0; n < w.n; n++) { const a = ang + rand(-w.spread, w.spread), r = raycast(ox, oy, a, w.range, byPlayer ? P.car : sh, !byPlayer);
     G.tracers.push({ x0: ox, y0: oy, x1: r.x, y1: r.y, t: .07 });
-    const h = r.hit; if (!h) { spark(r.x, r.y, 2); if (r.d < w.range - .5 && G.wallBulletHit84) { const bn = wallNormalAt(r.x, r.y, -Math.cos(a), -Math.sin(a)); G.wallBulletHit84(r.x, r.y, bn[0], bn[1]); } continue; }
+    const h = r.hit; if (!h) { spark(r.x, r.y, 3); if (r.d < w.range - .5 && G.wallBulletHit84) { const bn = wallNormalAt(r.x, r.y, -Math.cos(a), -Math.sin(a)); G.wallBulletHit84(r.x, r.y, bn[0], bn[1]); } continue; }
     if (h === P) hurtPlayer(wpn === 'shotgun' ? 6 : wpn === 'smg' ? 5 : 9, 'gun');
     else if (h.spec) { damageVehicle(h, w.dmg * (byPlayer ? .28 : .16), byPlayer); spark(r.x, r.y, 3); if (G.carBulletHit84) G.carBulletHit84(h, r.x, r.y); if (h === P.car && !byPlayer && Math.random() < .18) hurtPlayer(3, 'gun'); if (byPlayer && (h.type === 'cop' || h.type === 'fed')) addHeat(.3, 'Firing on police'); if (byPlayer && h.driver && h.ai === 'traffic') { h.panic = 5; h.fright = true; } }
-    else { hurtPed(h, w.dmg, byPlayer, sh.x, sh.y); puff(r.x, r.y, '#b44', 3); } }
+    else { hurtPed(h, w.dmg, byPlayer, sh.x, sh.y); puff(r.x, r.y, '#b44', 4); } }
   if (byPlayer) { scare(sh.x, sh.y, 330); cityGunfire(sh.x, sh.y); if (copNear(sh.x, sh.y, 460)) addHeat(.5, 'Discharging a firearm'); }
 }
 G.fire = fire;
