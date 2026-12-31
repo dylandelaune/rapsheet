@@ -32,7 +32,12 @@ const CAST = G.CAST = {
   RADIO: { name: 'On the radio', skin: '#555', hair: '#333', style: 'bald', top: '#333', bg: '#101820', radio: true },
   ROYCE: { name: 'Royce', skin: '#e6b89a', hair: '#d9d2c2', style: 'hat', hatC: '#e8e2d0', top: '#c9b48a', collar: '#f2efe6', tie: '#7a2f2f', bg: '#3a2a14' },
   VACHON: { name: 'Capt. Dudley, N.C.P.D. Vice', skin: '#e8c4a0', hair: '#6b6b6b', style: 'sides', top: '#2f3a4f', collar: '#f2efe6', tie: '#55585e', glasses: 'round', bg: '#1a2a4a' },
-  GOON: { name: 'Clement\'s man', skin: '#d9a47a', hair: '#2a1a10', style: 'crop', top: '#5a5a3a', scar: true, bg: '#3a1a1a' }
+  GOON: { name: 'Clement\'s man', skin: '#d9a47a', hair: '#2a1a10', style: 'crop', top: '#5a5a3a', scar: true, bg: '#3a1a1a' },
+  PICOU: { name: 'Sgt. Picou, N.C.P.D.', skin: '#d9a47a', hair: '#6b6b6b', style: 'crop', top: '#3a5fa8', collar: '#f2efe6', tie: '#222', stache: '#6b6b6b', bg: '#1a2a4a' },
+  LANDRY: { name: 'Capt. Landry, N.C.P.D.', skin: '#c68b5e', hair: '#3a3a3a', style: 'sides', top: '#2f3a4f', collar: '#f2efe6', tie: '#55585e', bg: '#1a2a4a' },
+  REYES: { name: 'Supt. Reyes, N.C.P.D.', skin: '#8a5a3a', hair: '#1a1410', style: 'bald', top: '#2f3a4f', collar: '#f2efe6', tie: '#3d4f7a', bg: '#1a2a4a' },
+  AUCOIN: { name: 'Mayor Aucoin', skin: '#e3b898', hair: '#d9d2c2', style: 'sides', top: '#c9b48a', collar: '#f2efe6', tie: '#7a2f2f', bg: '#3a2a14' },
+  YVETTE: { name: 'Yvette Prudhomme', skin: '#9c6a43', hair: '#1a1014', style: 'curls', top: '#8f5f8a', bg: '#4a2a3a' }
 };
 /* Inked portraits by GPT-6.3 Astra (gptface.js, gptface2.js). face() returns the painter that knows this key; anything unknown falls through to the simple drawing below. */
 const face = key => { for (const F of [window.GPTFACE2, window.GPTFACE]) if (F && F.KEYS.indexOf(key) >= 0) return F; return null; };
