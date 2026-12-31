@@ -1554,8 +1554,8 @@ function stepRing(dt) {
       else { U.sfx('punch'); r.php -= dmg; r.taken += dmg; r.hitFx = .25; r.shake = 8; if (r.p === 'hookw') { r.p = 'rec'; r.pt = .3; } } }
     else { r.os = 'guard'; r.ot = U.rand(.55, 1.5) / (o.aggr || 1); }
   }
-  if (r.php <= 0) { r.php = 0; fin(false, 'DOWN YOU GO'); }
-  else if (r.ohp <= 0) { r.ohp = 0; fin(true, 'KNOCKOUT'); }
+  if (r.ohp <= 0) { r.ohp = 0; fin(true, 'KNOCKOUT'); }
+  else if (r.php <= 0) { r.php = 0; fin(false, 'DOWN YOU GO'); }
   else if (r.time <= 0) {
     if (r.round >= r.last) fin(r.dealt >= r.taken * .9, r.dealt >= r.taken * .9 ? 'THE CROWD CALLS IT FOR YOU' : 'THE CROWD CALLS IT FOR HIM');
     else { r.round++; r.time = 32; r.pause = 1.6; r.msg = 'ROUND ' + r.round; r.msgT = 1.6; r.php = Math.min(100, r.php + 18); r.ohp = Math.min(r.omax, r.ohp + r.omax * .1); r.sta = 100; r.os = 'guard'; r.ot = 1.2; U.sfx('bell');
