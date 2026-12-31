@@ -30,12 +30,13 @@ const mixC = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
 let LOOK = null;
 function buildLook() { // hour keys: lit tone, shadow tone, sky top, sky horizon, fog, cloud, bloom, grade shadows, grade highlights
   const C = n => new THREE.Color(pal(n)), teal = C('deepTeal'), mid = C('midnight'), cer = C('cerulean'), cream = C('cream'), och = C('ochre'), sal = C('salmon'), lav = C('lavender'), W1 = new THREE.Color(0xffffff);
-  const night = { L: mixC('#5f86ac', cer, .25), S: mixC('#27376a', mid, .35), top: mid.clone().multiplyScalar(.8), hor: mixC(teal, '#2a8a84', .45), fog: mixC(teal, mid, .35).lerp(new THREE.Color('#2f7f86'), .25), cloud: mixC(mid, lav, .45), bloom: .42, gs: new THREE.Color('#bcd0ff'), gh: new THREE.Color('#fff0d0') };
+  const night = { L: mixC('#5f86ac', cer, .25), S: mixC('#27376a', mid, .35), top: mid.clone().multiplyScalar(.8), hor: mixC(teal, '#2a8a84', .45), fog: mixC(teal, mid, .35).lerp(new THREE.Color('#2f7f86'), .25), cloud: mixC(mid, lav, .45), bloom: .5, gs: new THREE.Color('#bcd0ff'), gh: new THREE.Color('#fff0d0') };
   const dawn = { L: mixC(W1, sal, .28), S: mixC(lav, '#a89ad6', .6), top: mixC(cer, lav, .35), hor: mixC(sal, cream, .35), fog: mixC(sal, cream, .5).lerp(lav, .15), cloud: mixC(sal, W1, .35), bloom: .3, gs: new THREE.Color('#dcd6ff'), gh: new THREE.Color('#fff0e4') };
   const day = { L: mixC(W1, cream, .35), S: mixC(lav, '#a8a2dc', .72), top: cer.clone(), hor: new THREE.Color('#589aaf'), fog: new THREE.Color('#719fa3'), cloud: mixC(cream, W1, .5), bloom: .16, gs: new THREE.Color('#e4e6ff'), gh: new THREE.Color('#fffaf0') };
-  const gold = { L: mixC(W1, och, .45).lerp(sal, .12), S: mixC(lav, '#8a6aa8', .6), top: mixC(cer, lav, .3), hor: mixC(och, cream, .25), fog: mixC(och, sal, .35).lerp(cream, .25), cloud: mixC(sal, och, .4), bloom: .3, gs: new THREE.Color('#d8ccff'), gh: new THREE.Color('#ffe9c4') };
-  const sunset = { L: mixC(sal, och, .45).lerp(W1, .12), S: mixC(lav, mid, .25), top: mixC(mid, cer, .32), hor: mixC(sal, och, .35), fog: mixC(sal, lav, .45), cloud: mixC(lav, sal, .45), bloom: .4, gs: new THREE.Color('#c8c4ff'), gh: new THREE.Color('#ffe0c0') };
-  const dusk = { L: mixC('#86a6b8', cer, .2), S: mixC('#34427e', mid, .3), top: mid.clone(), hor: mixC(teal, '#2f9a8e', .55), fog: mixC(teal, '#2a7a80', .5), cloud: mixC(lav, mid, .35), bloom: .5, gs: new THREE.Color('#bcd0ff'), gh: new THREE.Color('#fff0d0') };
+  const gold = { L: mixC(W1, och, .45).lerp(sal, .12), S: mixC(lav, '#8a6aa8', .6), top: mixC(cer, lav, .3), hor: mixC(och, cream, .25), fog: mixC(och, sal, .35).lerp(cream, .25), cloud: mixC(sal, och, .4), bloom: .35, gs: new THREE.Color('#d8ccff'), gh: new THREE.Color('#ffe9c4') };
+  const sunset = { L: mixC(sal, och, .45).lerp(W1, .12), S: mixC(lav, mid, .25), top: mixC(mid, cer, .32), hor: mixC(sal, och, .35), fog: mixC(sal, lav, .45), cloud: mixC(lav, sal, .45), bloom: .46, gs: new THREE.Color('#c8c4ff'), gh: new THREE.Color('#ffe0c0') };
+  const dusk = { L: mixC('#86a6b8', cer, .2), S: mixC('#34427e', mid, .3), top: mid.clone(), hor: mixC(teal, '#2f9a8e', .55), fog: mixC(teal, '#2a7a80', .5), cloud: mixC(lav, mid, .35), bloom: .58, gs: new THREE.Color('#bcd0ff'), gh: new THREE.Color('#fff0d0') };
+  for (const lk of [night, dawn, day, gold, sunset, dusk]) lk.S.lerp(W1, .12);   // raise shadow-tone luma floor so shadow sides read dark-but-detailed, not crushed black
   LOOK = [[0, night], [5.1, night], [6.1, dawn], [8, day], [16.2, day], [17.6, gold], [18.7, sunset], [19.7, dusk], [21, night], [24, night]];
 }
 const LK = { L: new THREE.Color(), S: new THREE.Color(), top: new THREE.Color(), hor: new THREE.Color(), fog: new THREE.Color(), cloud: new THREE.Color(), gs: new THREE.Color(), gh: new THREE.Color(), bloom: .2 };
@@ -7990,7 +7991,7 @@ G.init3D = function (canvas) {
   shadowOn = !G.lowSpec && !/[?&]noshadow/.test(location.search);
   renderer.shadowMap.enabled = shadowOn; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xbdd4e6, 520, 1300); camera = new THREE.PerspectiveCamera(60, 1, 4, 3200);
-  hemi = new THREE.HemisphereLight(0xcfe2f5, 0x8a7a66, .7); scene.add(hemi); G.amb3 = new THREE.AmbientLight(0x6a70b0, 0); scene.add(G.amb3); sun = new THREE.DirectionalLight(0xfff0d4, 1.6); scene.add(sun); scene.add(sun.target);
+  hemi = new THREE.HemisphereLight(0xcfe2f5, 0x9f8c75, .7); scene.add(hemi); G.amb3 = new THREE.AmbientLight(0x6a70b0, 0); scene.add(G.amb3); sun = new THREE.DirectionalLight(0xfff0d4, 1.6); scene.add(sun); scene.add(sun.target);
   sun.castShadow = shadowOn; { const sc = sun.shadow.camera, ms = coarse ? 1536 : 2048; sun.shadow.mapSize.set(ms, ms); sc.left = -SHW; sc.right = SHW; sc.top = SHW; sc.bottom = -SHW; sc.near = 20; sc.far = 1700; sun.shadow.bias = -.0005; sun.shadow.normalBias = 1.1; }
   try { propMat = G3M.matLit(); carMat = G3M.matCar(); } catch (e) { propMat = new THREE.MeshLambertMaterial({ vertexColors: true }); carMat = null; }
   toonify(propMat); toonify(carMat);
