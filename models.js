@@ -9366,12 +9366,35 @@ window.GPTFAR={car,ped};
         [111,depth+5,waist+6,0,dark]
       ],false,0);
     } else {
-      a.loft(pants,N,[
+      const pantsRows=[
         [-83,105*mass,hipWidth*.89,-14],
         [12,135*mass,hipWidth,-13],
         [78,depth+9,waist+8,belly*.27],
         [108,depth+9,waist+8,belly*.30,track?dark:ink]
-      ],false,1);
+      ];
+
+      a.loft(pants,N,pantsRows,false,1);
+
+      // Cosmetic inseam groove: the pelvis loft above is a single
+      // radial revolve with no break between the legs, which reads as
+      // a one-piece "dress" silhouette. Overlay thin dark strips at
+      // the front- and back-center of that same surface — purely
+      // additive geometry, the loft's own vertices are untouched.
+      const seamCol=tint(pants,.55);
+      const seamW=7,seamPush=2;
+
+      for(const dir of [1,-1]) {
+        for(let k=1;k<pantsRows.length;k++) {
+          const [y0,x0,,o0=0]=pantsRows[k-1];
+          const [y1,x1,,o1=0]=pantsRows[k];
+          const X0=o0+dir*(x0+seamPush), X1=o1+dir*(x1+seamPush);
+
+          a.quad(seamCol,
+            [X0,y0,-seamW],[X1,y1,-seamW],
+            [X1,y1,seamW],[X0,y0,seamW]
+          );
+        }
+      }
 
       if(cop) {
         for(const s of sides) {
