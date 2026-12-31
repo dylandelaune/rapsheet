@@ -109,7 +109,9 @@ function portrait(cv, key) {
   if (d.scar) { c.strokeStyle = 'rgba(120,40,40,.8)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(60, 34); c.lineTo(64, 50); c.stroke(); }
   if (d.earrings) { E(27, 52, 2.5, 2.5, '#f2c230'); E(69, 52, 2.5, 2.5, '#f2c230'); }
   if (d.cigar) { c.fillStyle = '#6b4a2a'; c.fillRect(54, 57, 16, 4); c.fillStyle = '#ff8a3a'; c.fillRect(70, 57, 3, 4); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(73, 56); c.quadraticCurveTo(78, 46, 74, 38); c.stroke(); }
-  if (d.vo) { c.fillStyle = 'rgba(60,110,120,.28)'; c.fillRect(0, 0, 96, 96); }
+  /* "looking back" flashback tint: soft-light keeps hair/skin contrast (flat source-over here
+     crushed dark hair into a near-black bg, reading as bald on any non-inked 'vo' character) */
+  if (d.vo) { c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(60,110,120,.55)'; c.fillRect(0, 0, 96, 96); c.globalCompositeOperation = 'source-over'; }
 }
 UI.portrait = portrait;
 
