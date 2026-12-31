@@ -131,6 +131,7 @@ function bindInput(canvas) {
     if (e.code === 'KeyQ' || e.code === 'KeyE') I.swap = true;
     if (e.code === 'KeyR') I.radio = true;
     if (e.code === 'KeyL') I.lights = true;
+    if (e.code === 'KeyG') I.sic = true;
   });
   addEventListener('keyup', e => { I.keys[e.code] = false; if (kmap[e.code]) I[kmap[e.code]] = false; if (e.code === 'KeyJ' || e.code === 'ControlLeft' || e.code === 'KeyK') I.fire = false; if (e.code === 'Space') I.brake = false; });
   addEventListener('blur', () => {
