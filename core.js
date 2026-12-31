@@ -787,8 +787,46 @@ function pickClothingAccent(shirtHex) {
   if (match) return { color: match.accent, treatment: match.treatment };
   return { color: null, treatment: 'solid' };
 }
+// Tier 3: Astra's named-cast + police brief. Police proportions/palettes are
+// wired below (four coordinated uniform profiles replacing the old flat cop
+// shirt colour). Named-cast proportions/palettes are kept as reference data
+// for whichever spawn code places Dalton/Theo/Luke/Dizzy/Ti-Boy/Steve in the
+// world (story.js/missions files) -- not wired here to avoid touching the
+// shared ped/model helpers other agents are editing (band/accentBand in
+// models.js, gumboReady/gumboEnemy here). Ti-Boy keeps his bespoke tiboy()
+// model in models.js and isn't affected by this table.
+const POLICE_PROFILES = [
+  { name: 'Rookie',   freq: 25, shirt: '#567FA7', shoulder: '#7496B5', hair: '#513723', moustache: .10, sunglasses: .10 },
+  { name: 'Standard', freq: 35, shirt: '#527BA6', shoulder: '#6D91B4', hair: '#292221', moustache: .35, sunglasses: .20 },
+  { name: 'Veteran',  freq: 25, shirt: '#577895', shoulder: '#7693AB', hair: '#77736D', moustache: .65, sunglasses: .15 },
+  { name: 'Broad',    freq: 15, shirt: '#496F97', shoulder: '#6587A6', hair: '#342722', moustache: .30, sunglasses: .30 }
+];
+const POLICE_SHARED = { pants: '#202F49', hat: '#1D2B43', brim: '#141E2D', belt: '#232329', shoes: '#1C2027', badge: '#D3AC57' };
+// Named-cast proportions (relative to the standard adult male mesh) and
+// palettes from the Tier 3 brief. Reference data only -- see note above.
+const NAMED_CAST_ART = {
+  DALTON: { height: 1.80, shoulders: 1.12, waist: .98, upperArms: 1.14,
+    palette: { skin: '#B37646', hair: '#362219', hairHi: '#65412B', stubble: '#62402E', jacket: '#3A2A22', jacketHi: '#5A4031', jacketLo: '#251C19', shirt: '#F2EFE6', pants: '#303137', shoes: '#2B201B', watch: '#B99758' } },
+  THEO: { height: 1.77, shoulders: 1.09, waist: 1.13, upperArms: 1.05,
+    palette: { jacket: '#303438', jacketHi: '#4B5155', jacketLo: '#202328', shirt: '#EADDC4', pants: '#363A3D', shoes: '#39291F', hair: '#BAB8B0', hairHi: '#DDD8CA', hairLo: '#85837D', glasses: '#59493B', gold: '#BF9958' } },
+  LUKE: { height: 1.85, shoulders: 1.09, waist: .98, upperArms: 1.06,
+    palette: { suit: '#B4946D', suitHi: '#CFB18A', suitLo: '#826747', shirt: '#E9DFCB', tie: '#293F5D', pants: '#A98964', shoes: '#493124', hair: '#211D1C', hairHi: '#413936', moustache: '#302524', belt: '#503526' } },
+  DIZZY: { height: 1.74, shoulders: .96, waist: .90, upperArms: .93,
+    palette: { shirt: '#AE382D', shirtHi: '#CE5842', shirtLo: '#792820', pants: '#303039', shoes: '#422B21', hair: '#201A19', hairHi: '#49342A', chain: '#D6AA52', chainHi: '#EED18B', belt: '#30231E' } },
+  TIBOY: { height: 1.93, shoulders: 1.30, waist: 1.12, upperArms: 1.32,
+    palette: { shirt: '#252831', shirtHi: '#383C47', shirtLo: '#171B25', denim: '#385A7B', denimLo: '#29425F', shoes: '#65442F', hair: '#583721', hairHi: '#AD7440', beard: '#39261E', glasses: '#14202D', lens: '#526879' } },
+  STEVE: { height: 1.88, shoulders: 1.15, waist: 1.04, upperArms: 1.14,
+    palette: { jacket: '#202632', jacketHi: '#3A4351', jacketLo: '#141A23', shirt: '#47515E', pants: '#282D38', shoes: '#191D22', hair: '#92989B', hairHi: '#BCC1C0', hairLo: '#585F64', glasses: '#101923', lens: '#405368', belt: '#1D2128' } }
+};
+G.NAMED_CAST_ART = NAMED_CAST_ART;
 function makeLook(kind) {
-  if (kind === 'cop') return { skin: pick(SKIN), shirt: '#3a5fa8', hair: '#1a1a22', hat: '#1f2f5a', pants: '#1f2a44' };
+  if (kind === 'cop') {
+    const prof = weightedPick(POLICE_PROFILES);
+    return { skin: pick(SKIN), shirt: prof.shirt, shoulder: prof.shoulder, hair: prof.hair,
+      hat: POLICE_SHARED.hat, pants: POLICE_SHARED.pants,
+      moustache: Math.random() < prof.moustache, glasses: Math.random() < prof.sunglasses ? 'tint' : null,
+      copProfile: prof.name };
+  }
   if (S.parade && Math.random() < .7) return { skin: pick(SKIN), shirt: pick(['#7a3fb0','#2fa05a','#f2c230']), hair: pick(HAIR), hat: Math.random() < .5 ? pick(['#7a3fb0','#2fa05a','#f2c230']) : null, pants: '#333', beads: true };
   const outfit = pick((G.era93 && G.era93()) ? OUTFITS93 : OUTFITS);
   const female = Math.random() < .5;
