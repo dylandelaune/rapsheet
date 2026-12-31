@@ -338,14 +338,14 @@ say(
 },
 {
 id: 'side_missing_boat',title: 'Grand Theft Aluminum',giver: 'GUS',start: 'police',reward: 390,
-blurb: 'Lt. Fontenot has misplaced fourteen feet of fishing boat and would prefer to keep the department out of it.',
+blurb: 'Lt. Troullier has misplaced fourteen feet of fishing boat and would prefer to keep the department out of it.',
 steps: [
 say(
 ['GUS', 'Somebody stole my fishing boat off the trailer last night.'],
 ['REMY', 'You file a report?'],
 ['GUS', 'You have any idea what those boys would put on my desk every morning?']
 ),
-go('marina', 'Inspect Fontenot\'s empty trailer at the marina.'),
+go('marina', 'Inspect Troullier\'s empty trailer at the marina.'),
 collect([
 ['marina', 'A torn impound sticker'],
 ['wbdock', 'Carbon copy of a towing slip']
@@ -355,7 +355,7 @@ say(
 ['GUS', 'Which miserable son of a gun authorized that?'],
 ['REMY', 'I got the signature right here. You want to sit down?']
 ),
-go('police', 'Return Fontenot\'s signed impound order.'),
+go('police', 'Return Troullier\'s signed impound order.'),
 say(
 ['GUS', 'They bring me a stack of those things every Friday.'],
 ['REMY', 'You still owe sixty dollars storage.'],
@@ -597,6 +597,60 @@ say(
 ['BOUCH', 'Four hundred. The repairman came too.'],
 ['REMY', 'He fix your freezer?'],
 ['BOUCH', 'Tuesday. Tonight he brought potato salad.']
+)
+]
+},
+{
+id: 'side_lucky_find',title: 'Finders Keepers',giver: 'TOOKIE',start: 'pawn2',reward: 260,
+blurb: 'Tookie swears a winning lottery stub is loose somewhere between three trash cans. He is prepared to split it four ways, which is generous for a stub he has not found.',
+steps: [
+say(
+['TOOKIE', 'I sold a ticket Tuesday and I am almost positive it hit.'],
+['REMY', 'Almost positive?'],
+['TOOKIE', 'The fellow who bought it throws his trash in three different places out of pure spite.']
+),
+collect([
+['carwash', 'A soggy losing stub'],
+['gym', 'A stub torn in half'],
+['bar', 'The winning stub, folded in a coaster']
+], 'Search the trash for the right lottery stub.'),
+heat(1, 'The garbage man recognizes you going through his route twice.'),
+lose('Lose the sanitation department with the stub intact.'),
+go('pawn2', 'Bring Tookie his stub before someone else claims the jackpot.'),
+say(
+['TOOKIE', 'Four hundred dollars. I am a changed man.'],
+['REMY', 'Changed how?'],
+['TOOKIE', 'I am buying two tickets next time.']
+)
+]
+},
+{
+id: 'side_second_dent',title: 'Repeat Business',giver: 'DIZZY',start: 'paint2',reward: 300,
+blurb: 'Dizzy booked a second demonstration. This time the customer insisted on picking the car herself.',
+steps: [
+say(
+['DIZZY', 'Word got around. Lady at the bank wants to see it done to something nicer than a wagon.'],
+['REMY', 'She know what "it" means?'],
+['DIZZY', 'She drew a circle on the fender. Right where she wants it.']
+),
+{
+t: 'do',
+f: function (m, A) {
+A.V('dentTruck2', 'pickup', 'paint2@', { tag: 'Dizzy\'s work truck' });
+A.V('dentCoupe', 'coupe', 'bank@', { tag: 'Circled demonstration car' });
+G.toast('The circle is chalk. Try to hit inside the line.');
+}
+},
+enter('dentTruck2', 'Get in the work truck.'),
+{
+t: 'ram',
+v: 'dentCoupe',
+frac: 0.45,
+txt: 'Dent the coupe at the bank, inside the chalk circle.'
+},
+say(
+['REMY', 'Dizzy, she drew that circle awful small.'],
+['DIZZY', 'She used to be an insurance adjuster. Precision is a professional courtesy.']
 )
 ]
 }

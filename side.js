@@ -5,7 +5,7 @@
 const PAR={side_race_meter:[145,175,225],side_race_shaved:[165,205,265],side_race_whistle:[200,245,320],side_race_sunday:[135,165,210],side_race_exposition:[165,205,265],side_race_crescent:[245,300,390]};
 const G=window.G,W=G.W,T=W.T,S=G.S,P=G.player,U=G.util,UI=G.UI,R=G.R,H=THREE;
 const OR='rgba(255,140,40,1)',VI='rgba(176,120,255,1)';
-const unlock={four_notes:1,last_shift:1,good_boy:1,payable_cash:2,fog:2,cold_feet:3,dent:3,wet_paint:5,story:6,february:7,one_round:7,room_tone:7,live_cargo:8,freezer:8,noise:9,missing_boat:10,ransom:12,long_way:12};
+const unlock={four_notes:1,last_shift:1,good_boy:1,payable_cash:2,fog:2,cold_feet:3,dent:3,lucky_find:3,wet_paint:5,second_dent:5,story:6,february:7,one_round:7,room_tone:7,live_cargo:8,freezer:8,noise:9,missing_boat:10,ransom:12,long_way:12};
 const dist=(a,b=P)=>Math.hypot(a.x-b.x,a.y-b.y);
 const loc=a=>typeof a==='string'?W.LOC[a]:a;
 const road=a=>({x:loc(a).cx,y:loc(a).cy});
@@ -165,7 +165,7 @@ function prompt(d){
  let race=d.side==='race',b=best(d.id);
  let text=d.blurb+'\n'+(race?
  `Gold ${d.gold}s   Silver ${d.silver}s   Bronze ${d.bronze}s\nBest: ${b.m?med[b.m]+' '+b.t.toFixed(2)+'s':'—'}   Purse $${d.reward}`:
- `${G.CAST[d.giver].name}  •  $${d.reward}`);
+ `${(G.CAST[d.giver]||{name:d.giver}).name}  •  $${d.reward}`);
  locks.add(d);asking=true;
  UI.choice(d.title,text,[{k:'yes',label:race?'Race':'Take the job'},{k:'no',label:'Not now'}],k=>{
  asking=false;UI.resume();
