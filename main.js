@@ -286,6 +286,7 @@ function populateStatic() {
   for (const d of G.DBL) if (!S.dbl.includes(d.id)) G.pickups.push({ x: d.x, y: d.y, k: 'dbl', id: d.id, t: 0 });
   G.pickups.push({ x: W.LOC.home.x + 26, y: W.LOC.home.y, k: 'health', t: 0 });
   G.initStreetcar();
+  G.initRiverCraft();
   { const h = W.LOC.home, g = G.gumbo = G.makePed('civ', h.x + 22, h.y, { st: 'idle', look: { dog: true, skin: '#8f4c22', shirt: '#8f4c22', hair: '#2a1a12', pants: '#8f4c22' }, label: 'GUMBO', speed: 60 }); g.pet = true; g.invuln = true; g.keep = true; }
   if (S.flags && S.flags.a2end === 'cab') { const c = W.LOC.cab; G.makeVehicle('taxi', c.cx + 56, c.cy, SIDE_A[c.side] || 0, { ai: 'parked' }); }   // cab number nine, bought at the end of Act Two, waits at the stand
   G.chair = { x: W.LOC.camp.x + 78, y: W.LOC.camp.y + 46 };

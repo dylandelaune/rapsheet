@@ -7,7 +7,7 @@ const PI = Math.PI, TAU = PI * 2, CS = W.CS;
 let renderer, scene, camera, hemi, sun, skyDome, cw = 1, ch = 1;
 const chunks = new Map(), wallMats = new Map(), roofMats = new Map();
 let brakeMat = null, propMat, propFadeMat, carMat, ironMat, groundDetail, shadowOn = false, glowMat, beamMat, shadowMesh, partBig, partSmall, tracerLines, glowTex, doorTrimMat;
-const vehMesh = new Map(), pedMesh = new Map(), pickMesh = new Map(), carGeo = new Map(), markerPool = [];
+const vehMesh = new Map(), pedMesh = new Map(), pickMesh = new Map(), carGeo = new Map(), markerPool = [], riverCraftMesh = new Map();
 let dmgAtlas = null, dmgMat = null;
 const wallDecalList = [], WALL_DMG_CAP = 220, CAR_DMG_CAP = 8;
 let wallDecalMesh = null;
@@ -7861,6 +7861,16 @@ function syncEntities(t, night) {
     m.userData.beam.visible = night > .25 && v.driver && !v.dead && v.type !== 'float' && d < 700;
     if (m.userData.brk) { const ud = m.userData, f = v.vx * Math.cos(v.a) + v.vy * Math.sin(v.a), now = t, ddt = now - (ud.bt || now); if (ddt > .05) { const dec = (Math.abs(ud.bf || 0) - Math.abs(f)) / ddt; ud.bon = (dec > 55 && Math.abs(f) > 6) || (v === P.car && G.input && G.input.brake) ? .25 : Math.max(0, (ud.bon || 0) - ddt); ud.bf = f; ud.bt = now; } else if (!ud.bt) { ud.bt = now; ud.bf = f; } ud.brk.visible = ud.bon > 0 && d < 520 && !v.dead; } }
   for (const [id, m] of vehMesh) if (!seen.has(id)) { scene.remove(m); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.doorMat) m.userData.doorMat.dispose(); if (m.userData.dmgMesh) m.userData.dmgMesh.geometry.dispose(); vehMesh.delete(id); }
+  // river traffic: paddlewheelers and barges running the length of the river, decorative only (not baked - they move)
+  if (window.G3M && G.riverCraft) { const rseen = new Set();
+    for (const r of G.riverCraft) { const d = Math.hypot(r.x - cam3.px, r.y - cam3.pz); if (d > 2200) continue; rseen.add(r.id);
+      let m = riverCraftMesh.get(r.id);
+      if (!m) { try { m = r.kind === 'steamboat' ? G3M.steamboat() : G3M.barge(); } catch (e) { continue; } if (r.kind === 'steamboat' && m.children[1]) m.children[1].name = 'paddle'; toonTree(m); scene.add(m); riverCraftMesh.set(r.id, m); }
+      m.position.set(r.x, -1, r.y); m.rotation.y = -r.a; m.visible = d < 2000;
+      if (r.kind === 'steamboat') { const w = m.getObjectByName('paddle'); if (w) w.rotation.x = t * r.dir * 2.4; }
+    }
+    for (const [id, m] of riverCraftMesh) if (!rseen.has(id)) { scene.remove(m); riverCraftMesh.delete(id); }
+  }
   // pedestrians
   seen.clear(); pedBudget = 5; let si = 0; const sm = shadowMesh, dummy = M4;
   for (const p of G.peds) { if (p.inCar) continue; const d = Math.hypot(p.x - cam3.px, p.y - cam3.pz); if (d > 620) continue; let e = pedMesh.get(p.id);

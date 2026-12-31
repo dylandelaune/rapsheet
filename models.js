@@ -7645,6 +7645,19 @@ function posePed(g, s) {
     });
     return g;
   }
+  function barge() {
+    var g = new T.Group();
+    one(g, 'barge', function () {
+      var b = new B(), HL = 0x3c3f45, DK = 0x5a5d63, RUST = 0x8a5a3a, i;
+      b.bz(HL, -64, 64, 0, 3.2, 17, 'u');                                  // low flat hull
+      b.bz(RUST, -64, 64, 3.2, 4.4, 17, 'd');                              // rust waterline band
+      b.bz(DK, -62, 62, 4.4, 5.4, 16.4, 'ud');                             // deck plating
+      for (i = -3; i <= 3; i++) b.box(RUST, i * 17 - 7.6, i * 17 + 7.6, 5.4, 12.4, -13, 13, 'd'); // stacked cargo containers
+      for (i = -1; i <= 1; i += 2) b.box(0x23252a, -64, -58, 5.4, 9.4, i * 14.4, i * 14.4 + .4, 'd'); // bollards fore/aft
+      return b.build();
+    });
+    return g;
+  }
   function ferris() {
     var g = new T.Group(), R = 34, AX = 41, wheel = new T.Group();
     one(g, 'ferrisBase', function () {
@@ -7830,7 +7843,7 @@ function posePed(g, s) {
   window.G3M = {
     matLit: matLit, matCar: matCar, uEmi: UEMI, uNight: UNIGHT,
     car: car, ped: ped, posePed: posePed, busker: busker, dog: dog,
-    oak: oak, cypress: cypress, palm: palm, lamp: lamp, tomb: tomb, cart: cart, ferry: ferry, boat: boat, steamboat: steamboat, ferris: ferris,
+    oak: oak, cypress: cypress, palm: palm, lamp: lamp, tomb: tomb, cart: cart, ferry: ferry, boat: boat, steamboat: steamboat, barge: barge, ferris: ferris,
     statue: statue, chair: chair, pickup: pickup, marker: marker,
     CAR_TYPES: Object.keys(CARS),
     _stats: function () { return { geometries: Object.keys(GEO).length + Object.keys(BP).length * 4, materials: Object.keys(MAT).length }; }

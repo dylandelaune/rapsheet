@@ -101,6 +101,7 @@ G.resetExertion84 = resetExertion84;
 resetExertion84(P);
 
 G.vehicles = []; G.peds = []; G.pickups = []; G.parts = []; G.tracers = []; G.bubbles = []; G.vendors = []; G.toasts = [];
+G.riverCraft = [];
 G.resetProps84 = resetProps84;
 resetProps84();
 G.tire84 = { now: 0, tick: 0, first: 0, next: 0, cap: 2048,
@@ -4136,6 +4137,27 @@ function stepPlayer(dt) {
 
 /* ---------------- the streetcar & the ferry ---------------- */
 function initStreetcar() { clearStreetcar84(); const y = W.RAIL.y; const v = makeVehicle('streetcar', W.RAIL.x0 + 12 * T, y, 0, { ai: 'rail' }); v.rdir = 1; v.wait = 0; v.driver = true; G.streetcar = v; }
+
+/* river traffic: ambient paddlewheelers and barges running the length of the river (upriver/downriver),
+ * crosswise to the ferries. Purely decorative - no physics, no collision, no interaction hook. */
+function initRiverCraft() {
+  G.riverCraft.length = 0;
+  const x0 = (44 + W.SHIFT) * T, x1 = (358 + W.SHIFT) * T;
+  const mk = (kind, frac, dir, speed, laneOff) => { const id = 'rc' + G.riverCraft.length;
+    const x = x0 + (x1 - x0) * frac;
+    G.riverCraft.push({ id, kind, x, y: W.rc(x / T) * T + laneOff, a: dir > 0 ? 0 : PI, dir, speed, x0, x1 }); };
+  mk('steamboat', .12, 1, 46, -22);
+  mk('barge', .55, -1, 30, 18);
+  mk('barge', .78, 1, 30, -18);
+}
+function stepRiverCraft(dt) {
+  for (const r of G.riverCraft) {
+    r.x += r.dir * r.speed * dt;
+    if (r.x > r.x1) { r.x = r.x1; r.dir = -1; r.a = PI; }
+    else if (r.x < r.x0) { r.x = r.x0; r.dir = 1; r.a = 0; }
+  }
+}
+G.initRiverCraft = initRiverCraft;
 function railAI(v, dt) {
   const x0 = W.RAIL.x0, x1 = W.RAIL.x1; if (v.wait > 0) { v.wait -= dt; v.vx = v.vy = 0; return; }
   let blocked = false; const fx = v.x + v.rdir * (v.spec.L / 2 + 26);
@@ -4163,7 +4185,7 @@ function stepFerry(dt) {
 /* ---------------- world step ---------------- */
 function step(dt) {
   S.time = S.timeLock != null ? S.timeLock : (S.time + dt / 42) % 24;
-  if (G.ferry) { clearStreetcar84(); stepFerry(dt); stepParts(dt); return; }
+  if (G.ferry) { clearStreetcar84(); stepFerry(dt); stepParts(dt); stepRiverCraft(dt); return; }
   stepPlayer(dt);
   fieldT -= dt; if (fieldT <= 0) { fieldT = .45; computeField(); }
   const act = []; const R = Math.max(G.cam.vw, G.cam.vh) / 2 + 520;
@@ -4173,7 +4195,7 @@ function step(dt) {
   collideVehicles(act);
   syncStreetcar84();
   for (const v of act) vehicleVsPeds(v);
-  stepPeds(dt); stepHeat(dt); stepPickups(dt); stepParts(dt); if (!G.streetcarRide84) stepFerry(dt); populate(dt);
+  stepPeds(dt); stepHeat(dt); stepPickups(dt); stepParts(dt); if (!G.streetcarRide84) stepFerry(dt); populate(dt); stepRiverCraft(dt);
   const rideUI84 = G.streetcarRide84;
   streetLabel84(rideUI84 ? (streetStopped84(rideUI84.v) ? 'EXIT' : rideUI84.exitRequested ? 'CANCEL' : 'STOP')
     : canBoardStreetcar84() ? 'RIDE' : '');
