@@ -6882,7 +6882,7 @@ global.GPTCARS=Object.freeze({car,TYPES});
     o.arch = { wx: [19], R: 5.6, Ra: 6.5 }; shell(P, X, o); arches(P, X, o, [19], 5.6);
     P.m(.3, 0); cabin(P, X, { g: [10, 24, 10, 21.4], y0: 15.6, y1: 24.6, hwb: 11.4, hwr: 10.6, win: [[14.5, 20.5]], rear: false, v0: .3, v1: .78, mg: 1.6, belt: false });
     X.m(.2, 0); X.rzz(0x2a4fa8, 12.1, xr + .3, 9.9, 11.5, 15); X.rzz(0x2a4fa8, 12.12, 10, xf - 3.5, 11.5, 14.6);
-    X.m(G_GLASS, 0); X.rzz(GLASS, 12.1, -13, -8, 19, 22); X.rx(GLASS, xr - .1, 18.5, 22, -3.4, 3.4, -1);
+    X.m(G_GLASS, 0); X.rzz([GL_LO, GL_LO, GL_HI, GL_HI], 12.1, -13, -8, 19, 22); X.rx([GL_LO, GL_LO, GL_HI, GL_HI], xr - .1, 18.5, 22, -3.4, 3.4, -1);
     X.m(.1, 0); X.rx(0x1b1c1f, xr - .12, 6, 26, -.3, .3, -1);
     for (i = 0; i < 5; i++) X.rzz(0x55585c, 12.12, xr + 4 + i * 8, xr + 4.5 + i * 8, 6, 27);
     bumper(X, 0x232427, xf, 1, 5, 9.2, 12, 1.3, 2.4, .2); X.bz(0x232427, xr - 1, xr, 5, 8, 12.3, 'f');
@@ -9111,6 +9111,19 @@ window.GPTFAR={car,ped};
     const specs=o.glasses&&o.glasses!=='none';
     const hat=hero?(o.hat||'none'):cop?'police':o.hat||'none';   // COOLER-DALTON: hero can wear a hat (direction B)
 
+    // Tier 3 (Astra): generic-civilian-only clothing colour-blocking + cuts.
+    // Never applied to hero/named-cast/police (o.accent/shirtCut/trouserCut
+    // are only ever set on the civilian path in models.js M.ped).
+    const accent=!hero&&o.accent?o.accent:null;
+    const accentCol=accent&&accent.color?rgb(accent.color):null;
+    function accentBand(treatment,fallback) {
+      return (accent&&accentCol&&accent.treatment===treatment)?accentCol:fallback;
+    }
+    const sc=!hero&&o.shirtCut?o.shirtCut:null;
+    const tc=!hero&&o.trouserCut?o.trouserCut:null;
+    const shoulderCut=sc?sc.shoulder:1, waistCut=sc?sc.waist:1, hemCut=sc?sc.hem:1;
+    const thighCut=tc?tc.thigh:1, kneeCut=tc?tc.knee:1, cuffCut=tc?tc.cuff:1;
+
     const N=low?4:hi?8:6;
     const M=low?4:6;
 
@@ -9346,7 +9359,7 @@ window.GPTFAR={car,ped};
 
     if(dress) {
       a.loft(top,N,[
-        [(x,z)=>-397+9*x*z,169*mass,hipWidth+33],
+        [(x,z)=>-397+9*x*z,169*mass,hipWidth+33,0,accentBand('hem',null)],
         [-243,161*mass,hipWidth+8,-4],
         [-65,169*mass,hipWidth+16,-9],
         [38,150*mass,hipWidth+6,-6],
@@ -9418,8 +9431,8 @@ window.GPTFAR={car,ped};
       a.panel(dark,-dx-34,101,2,-D-2,202,2);
     } else {
       const r=[
-        [suit?-86:2,dx+6,wx+(suit?25:0),belly*.43],
-        [196,D,wx+11,belly*.58]
+        [suit?-86:2,(dx+6)*hemCut,(wx+(suit?25:0))*hemCut,belly*.43,accentBand('waistband',null)],
+        [196,D*waistCut,(wx+11)*waistCut,belly*.58]
       ];
 
       if(belly>0) {
@@ -9460,9 +9473,9 @@ window.GPTFAR={car,ped};
 
     a.loft(top,N,[
       [-18,D,wx+(hero?21:11),belly*.58],
-      [126,D+16,U,3],
+      [126,(D+16)*shoulderCut,U*shoulderCut,3,accentBand('shoulder-yoke',null)],
       [211,D-10,U+2,-4,hero?light:top],
-      [269,76*neckSize,84*neckSize,-5,hero?light:top]
+      [269,76*neckSize,84*neckSize,-5,accentBand('collar',hero?light:top)]
     ],false,2);
 
     if(open) {
@@ -10059,10 +10072,10 @@ window.GPTFAR={car,ped};
       a=batch(shoulder);
 
       const sleeve=[
-        [-344,41,40,0,short?skin:top],
+        [-344,41,40,0,accentBand('shoulder-yoke',short?skin:top)],
         [dress?-112:-181,57,50,0,short?skin:top],
         [-16,67,60],
-        [35,41,37]
+        [35,41,37,0,accentBand('rolled-sleeves',null)]
       ];
 
       if(low) {
@@ -10085,7 +10098,7 @@ window.GPTFAR={car,ped};
       const fore=[
         [-267,31,26],
         [-94,48,44],
-        [34,42,39]
+        [34,42,39,0,accentBand('sleeve-trim',null)]
       ];
 
       if(hi) fore.splice(1,0,[-226,39,34,0,dark]);
@@ -10190,6 +10203,8 @@ window.GPTFAR={car,ped};
         ]);
       }
 
+      if(!dress&&tc) { for(const r of thigh) { r[1]*=thighCut; r[2]*=thighCut; } }
+
       limb(dress?skin:pants,thigh,1);
       a.finish();
 
@@ -10205,6 +10220,11 @@ window.GPTFAR={car,ped};
       ];
 
       if(low||track) shin.splice(1,1);
+
+      if(!dress&&tc) {
+        const last=shin.length-1;
+        shin.forEach((r,i)=>{ const k=i===last?cuffCut:kneeCut; r[1]*=k; r[2]*=k; });
+      }
 
       limb(dress?skin:pants,shin,2);
       a.finish();
@@ -11446,6 +11466,9 @@ window.GPTFAR={car,ped};
       if (look.beard) o.beard = look.beard;
       if (look.glasses) o.glasses = look.glasses;
       if (look.hairProfile) o.hairProfile = look.hairProfile;
+      if (look.accent) o.accent = look.accent;
+      if (look.shirtCut) o.shirtCut = look.shirtCut;
+      if (look.trouserCut) o.trouserCut = look.trouserCut;
     }
     if (c) { o.beard = c.beard || null; o.glasses = c.glasses || 'none'; o.apron = !!c.apron; o.hairStyle = HAIRMAP[c.style] || o.hairStyle; o.female = !!FEM[c.key]; o.outfit = o.female ? 'dress' : c.collar ? (c.tie || c.bowtie ? 'suit' : 'jacket') : 'shirt'; o.top = c.top; if (c.shoes) o.shoes = c.shoes; if (o.outfit !== 'shirt') o.bottom = o.female ? c.top : '#2b2b33';
       if (c.style === 'hat') { o.hat = 'fedora'; o.hatColor = c.hatC; } else o.hat = 'none';
