@@ -1,4 +1,5 @@
 /* LAGNIAPPE — main.js : boot, loop, mission runner, services, save. */
+console.log('[boot] script-parse-complete: ' + performance.now().toFixed(0) + 'ms');
 (function () {
 'use strict';
 const G = window.G, W = G.W, T = W.T, S = G.S, P = G.player, U = G.util, UI = G.UI, R = G.R;
@@ -469,11 +470,15 @@ G.continueGame = function (chosen) {
 };
 
 function boot() {
-  W.generate(); G.buildColliders();
+  const bootT0 = performance.now();
+  const tW0 = performance.now(); W.generate(); const tW1 = performance.now(); console.log('[boot] W.generate: ' + (tW1 - tW0).toFixed(0) + 'ms');
+  const tC0 = performance.now(); G.buildColliders(); const tC1 = performance.now(); console.log('[boot] G.buildColliders: ' + (tC1 - tC0).toFixed(0) + 'ms');
   // Signs that disagreed with the story text. world.js is the source of these two strings; they are corrected here, after generation, because world.js was frozen for another change (see MERGE notes).
   { const FIX = { "EDDIE'S": 'DEGAS', 'ELYSIAN ARMS APTS': 'ROSIER ARMS APTS' }; for (const b of W.buildings) if (b.sign && FIX[b.sign]) b.sign = FIX[b.sign]; }
-  const cv = $('cv'); G.init3D(cv); G.initRender($('hud')); G.bindInput(cv); initServices();
-  populateStatic();
+  const cv = $('cv');
+  const t3D0 = performance.now(); G.init3D(cv); const t3D1 = performance.now(); console.log('[boot] G.init3D: ' + (t3D1 - t3D0).toFixed(0) + 'ms');
+  G.initRender($('hud')); G.bindInput(cv);
+  const tSvc0 = performance.now(); initServices(); populateStatic(); const tSvc1 = performance.now(); console.log('[boot] initServices+populateStatic: ' + (tSvc1 - tSvc0).toFixed(0) + 'ms');
   // attract mode: the Quarter at night
   P.x = W.SPOTS.attract.x; P.y = W.SPOTS.attract.y; G.cam.x = P.x; G.cam.y = P.y; G.hidePlayer = true; G.camOverride = { x: W.SPOTS.attract.x, y: W.SPOTS.attract.y - 16 }; S.timeLock = 21.5; S.time = 21.5; G.computeField();
   const sv = loadObj(); if (sv && (sv.mi > 0 || sv.money !== 40 || (sv.dbl && sv.dbl.length))) $('tCont').style.display = '';
@@ -503,6 +508,7 @@ function boot() {
     else $('tTip').textContent = 'Load expired or invalid. Select the file again.';
   }
 
+  console.log('[boot] total boot(): ' + (performance.now() - bootT0).toFixed(0) + 'ms');
   let warm = 40;
   G.booting = 2; let last = performance.now();
   function frame(ts) {
@@ -527,5 +533,5 @@ document.addEventListener('visibilitychange', () => {
 G.debug = { startMission, next, fail, pass, M, pos, tickMission };
 G.failMission = fail;   // public handle for story data that has to blow its own job (Act Two, job 26)
 titlePoster();
-if (document.fonts && document.fonts.ready) { let done = false; const start = () => { if (!done) { done = true; requestAnimationFrame(() => setTimeout(boot, 30)); } }; document.fonts.ready.then(start); setTimeout(start, 1800); } else boot();
+if (document.fonts && document.fonts.ready) { let done = false; const start = () => { if (!done) { done = true; requestAnimationFrame(() => setTimeout(boot, 30)); } }; document.fonts.ready.then(start); setTimeout(start, 400); } else boot();
 })();

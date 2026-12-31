@@ -4,7 +4,7 @@
 'use strict';
 const G = window.G, S = G.S, W = G.W, T = W.T, P = G.player, K = T / 32;   // K: map scale against the 32-unit tile these scripts were laid out on
 const say = (...L) => ({ t: 'say', L });
-const card = (over, title, under, poster) => ({ t: 'card', over, title, under, poster });
+const card = (over, title, under, poster, ms) => ({ t: 'card', over, title, under, poster, ms });
 const node = (i, j) => ({ x: (W.VX[i] + 1) * T, y: (W.HY[j] + 1) * T });
 
 /* The Crescent Courier front page after each job, and Dalton's loading lines: drafted by ChatGPT, checked against the period notes. */
@@ -31,14 +31,14 @@ G.endLines = function (kind) { const X = G.ENDX || {}, C = G.CEL || [], dirty = 
   else { if (C[0]) out.push(['CELESTE', C[0]]); const t = X[S.flags.threw ? 'ferry_dove' : 'ferry_fought']; if (t) out.push(['VO', t]); }
   return out; };
 G.PROLOGUE = [
-  card('ASH WEDNESDAY, 1985 \u00b7 5:40 A.M.', "Clotilde's All-Nite", 'chicory, beignets, and a bad idea'),
+  card('ASH WEDNESDAY, 1985 \u00b7 5:40 A.M.', "Clotilde's All-Nite", 'chicory, beignets, and a bad idea', undefined, 2800),
   say(['TOOKIE', "Day after Mardi Gras, Jolene. Every register in the King's Ward is fat and every cop is asleep in his car. And she's the only door open."],
       ['JOLENE', 'And the fella in the corner with the trombone case?'],
       ['TOOKIE', "Musician. Look at him. Up all night and broke. That's a musician."],
       ['CLO', 'You two want another caf\u00e9 au lait, or you want to keep whispering about my register? And leave my sugar jar be. The lid sticks.'],
       ['VO', "That's me in the corner. I'm not a musician, and that isn't a trombone."],
       ['VO', 'To explain how I got here, on Ash Wednesday, with half the city looking for me, I have to go back to when the Fair opened and people still thought it would make money.']),
-  card('NINE MONTHS EARLIER \u00b7 MAY 1984', 'Chapter One', 'Errand Boy', 'title')
+  card('NINE MONTHS EARLIER \u00b7 MAY 1984', 'Chapter One', 'Errand Boy', 'title', 2800)
 ];
 
 G.MISSIONS = [
