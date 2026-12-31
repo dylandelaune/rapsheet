@@ -748,7 +748,8 @@ function scare(x, y, rad) { for (const p of G.peds) { if (p.kind !== 'civ' || p.
 G.scare = scare;
 function bark(p, kind, force) {
   const F = window.FLAVOR && window.FLAVOR.barks; if (!F) return; if (!force && G.bubbles.length > 2) return;
-  let a = F[kind]; if (kind === 'idle') { const z = W.districtAt(p.x, p.y); const X = G.X2 && G.X2.street; if (X && !S.parade && Math.random() < .28) { for (const b of G.bubbles) if (b.e === p) return; const c = S.mi < 3 ? X.ch1 : S.mi < 6 ? X.ch2 : S.mi < 9 ? X.ch3 : S.mi < 11 ? X.ch4 : S.mi < 15 ? X.ch5 : (S.mi < 19 ? X.ch6 : S.mi < 24 ? X.ch7 : S.mi < 27 ? X.ch8 : X.ch9) || X.ch5; G.bubbles.push({ e: p, text: pick(c), t: 3.4 }); return; } if (S.parade && Math.random() < .7) a = F.parade; else if (z === 1 && Math.random() < .6) a = F.quarter; else if ((z === 3 || z === 11) && Math.random() < .5) a = F.uptown; else if ((z === 15 || z === 16) && Math.random() < .6) a = F.bayou; }
+  const P93 = window.FLAVOR.pick93;
+  let a = P93('barks', kind, F[kind]); if (kind === 'idle') { const z = W.districtAt(p.x, p.y); const X = G.X2 && G.X2.street; if (X && !S.parade && Math.random() < .28) { for (const b of G.bubbles) if (b.e === p) return; const c = S.mi < 3 ? X.ch1 : S.mi < 7 ? X.ch2 : S.mi < 10 ? X.ch3 : S.mi < 12 ? X.ch4 : S.mi < 15 ? X.ch5 : (S.mi < 19 ? X.ch6 : S.mi < 24 ? X.ch7 : S.mi < 27 ? X.ch8 : X.ch9) || X.ch5; G.bubbles.push({ e: p, text: pick(c), t: 3.4 }); return; } if (S.parade && Math.random() < .7) a = P93('barks', 'parade', F.parade); else if (z === 1 && Math.random() < .6) a = P93('barks', 'quarter', F.quarter); else if ((z === 3 || z === 11) && Math.random() < .5) a = P93('barks', 'uptown', F.uptown); else if ((z === 15 || z === 16) && Math.random() < .6) a = P93('barks', 'bayou', F.bayou); }
   if (!a || !a.length) return; for (const b of G.bubbles) if (b.e === p) return; G.bubbles.push({ e: p, text: pick(a), t: 3.2 });
 }
 G.bark = bark; G.say = (p, text, t) => { for (let i = G.bubbles.length - 1; i >= 0; i--) if (G.bubbles[i].e === p) G.bubbles.splice(i, 1); G.bubbles.push({ e: p, text, t: t || 3.5 }); };
@@ -1753,7 +1754,7 @@ function playerAttack() {
     P._chainUntil = fightTime + P.cd + .34; cancelTell(p);
     hurtPed(p, Math.max(1, Math.round(w.dmg * (big ? 1.16 : .53) * (counter ? 1.55 : 1))), true, P.x, P.y);
     p._stun = big ? .44 : counter ? .32 : .22; p._stunEnd = fightTime + p._stun; p.cd = Math.max(p.cd || 0, p._stun + .11); p._ka = a; p._kick = big ? 25 : 7; p.vx = Math.cos(a) * p._kick * 12; p.vy = Math.sin(a) * p._kick * 12;
-    if (p.st !== 'dead' && p.kind === 'civ' && !p.mission) { if (Math.random() < .4) { p.prev = 'walk'; p.st = 'down'; p.t = 1.6; } bark(p, 'hit', true); }
+    if (p.st !== 'dead' && p.kind === 'civ' && !p.mission && !p.invuln && !p.pet) { if (Math.random() < .4) { p.prev = 'walk'; p.st = 'down'; p.t = 1.6; } bark(p, 'hit', true); }
     sfx('punch'); scare(P.x, P.y, 150); return;
   }
   P._chain = 0; if (S.cur === 'pistol') { const interval = Math.max(.55, w.rate), previous = P._nextPistol || 0, lateness = fightTime - previous; P._nextPistol = previous > 0 && lateness >= 0 && lateness <= streetDt + 1e-6 ? previous + interval : fightTime + interval; P.cd = Math.max(.01, P._nextPistol - fightTime - 1e-7); }
@@ -4074,7 +4075,7 @@ function stepPlayer(dt) {
   }
   if (G.streetcarRide84) { rideInput84(dt); return; }
   if (I.swap) { I.swap = false; swapWeapon(); }
-  if (I.radio) { I.radio = false; if (P.car && window.AudioSys) { let st = AudioSys.nextStation(); if (st && st.id === 'neon' && G.era93 && G.era93()) st = Object.assign({}, st, { name: 'N-97 "Neon Nights" (Now 24hr Hits)', dj: 'Roxy Lamarque (syndicated)', genre: '1993 dance-pop' }); G.radioFx = { st, t: 5, line: st && window.FLAVOR && FLAVOR.radio[st.id] ? pick(FLAVOR.radio[st.id]) : '' }; } }
+  if (I.radio) { I.radio = false; if (P.car && window.AudioSys) { let st = AudioSys.nextStation(); if (st && st.id === 'neon' && G.era93 && G.era93()) st = Object.assign({}, st, { name: 'N-97 "Neon Nights" (Now 24hr Hits)', dj: 'Roxy Lamarque (syndicated)', genre: '1993 dance-pop' }); G.radioFx = { st, t: 5, line: st && window.FLAVOR && FLAVOR.radio[st.id] ? pick(FLAVOR.pick93('radio', st.id, FLAVOR.radio[st.id])) : '' }; } }
   const v = P.car;
   if (v) {
     exertion84(P, dt, false, 0);
