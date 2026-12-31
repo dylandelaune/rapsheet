@@ -7475,20 +7475,26 @@ function carMesh(v) {
     }
     if (!src) { src = new THREE.Mesh(new THREE.BoxGeometry(v.spec.L, 14, v.spec.Wd), new THREE.MeshLambertMaterial({ color: hexInt(v.color) })); src.position.y = 9; const gp = new THREE.Group(); gp.add(src); src = gp; }
     bake(src, b, null); g = batchGeo(b); g.computeBoundingBox(); g.userData.siren = (src.userData && src.userData.siren) || null; carGeo.set(key, g);
-    if (src.userData && src.userData.doorNeg && src.userData.doorPos) { carGeo.set(key + '|doorNeg', src.userData.doorNeg); carGeo.set(key + '|doorPos', src.userData.doorPos); }
-    if (src.userData && src.userData.doorNeg2 && src.userData.doorPos2) { carGeo.set(key + '|doorNeg2', src.userData.doorNeg2); carGeo.set(key + '|doorPos2', src.userData.doorPos2); }
+    // Door paint geometry is shared (by type/low/wreck only) across every paint colour, so its
+    // vertex-colour buffer is still the raw white/grey shading bake, never multiplied by v.color -
+    // tint a clone here, once per type+color key, so it carries the same baked-in paint colour the
+    // body mesh's vertex colours do (see bake(): out.c = material.color * geometry vertex colour).
+    const tintDoorPaint = bundle => { if (!bundle || !bundle.paint || !bundle.paint.attributes.color) return bundle; const src84 = bundle.paint.attributes.color, col84 = new THREE.Color(v.color), out84 = new Float32Array(src84.count * 3); for (let i = 0; i < src84.count; i++) { out84[i * 3] = src84.getX(i) * col84.r; out84[i * 3 + 1] = src84.getY(i) * col84.g; out84[i * 3 + 2] = src84.getZ(i) * col84.b; } const paint84 = bundle.paint.clone(); paint84.setAttribute('color', new THREE.Float32BufferAttribute(out84, 3)); return Object.assign({}, bundle, { paint: paint84 }); };
+    if (src.userData && src.userData.doorNeg && src.userData.doorPos) { carGeo.set(key + '|doorNeg', tintDoorPaint(src.userData.doorNeg)); carGeo.set(key + '|doorPos', tintDoorPaint(src.userData.doorPos)); }
+    if (src.userData && src.userData.doorNeg2 && src.userData.doorPos2) { carGeo.set(key + '|doorNeg2', tintDoorPaint(src.userData.doorNeg2)); carGeo.set(key + '|doorPos2', tintDoorPaint(src.userData.doorPos2)); }
     auditCar84(v, key, src, g, box84, errors84); }
   const m = shad(new THREE.Mesh(g, carMat || propMat)); m.userData.key = key; m.userData.hi = g; m.userData.lo = carGeo.get(key + '|lo') || g; m.userData.far = carGeo.get(key + '|far') || m.userData.lo;
   { const doorNegGeo = carGeo.get(key + '|doorNeg'), doorPosGeo = carGeo.get(key + '|doorPos');
     if (doorNegGeo && doorPosGeo && !v.dead) {
-      // doorPaintMat is tinted per-instance to match the body's paint mesh; doorTrimMat stays
-      // white/vertex-colored like the body's trim mesh, so rocker/jamb panels aren't double-tinted.
-      const doorMat = new THREE.MeshLambertMaterial({ color: v.color, vertexColors: true, side: THREE.DoubleSide });
+      // Paint color is already baked into the (tinted) vertex colours above, so doors use the same
+      // shared carMat (Phong, specular+envMap) as the body paint mesh - matching its shading exactly
+      // instead of a separate Lambert material that looked flatter/duller even with the same hue.
+      const doorPaintMat = carMat || propMat;
       if (!doorTrimMat) doorTrimMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide });
-      const mkDoor84 = bundle => { const dp = new THREE.Mesh(bundle.paint, doorMat), dt = new THREE.Mesh(bundle.trim, doorTrimMat); dp.castShadow = dt.castShadow = true; dp.receiveShadow = dt.receiveShadow = true; const piv = new THREE.Group(); piv.position.set(bundle.hingeX, 0, bundle.hingeZ); piv.add(dp); piv.add(dt); return piv; };
+      const mkDoor84 = bundle => { const dp = new THREE.Mesh(bundle.paint, doorPaintMat), dt = new THREE.Mesh(bundle.trim, doorTrimMat); dp.castShadow = dt.castShadow = true; dp.receiveShadow = dt.receiveShadow = true; const piv = new THREE.Group(); piv.position.set(bundle.hingeX, 0, bundle.hingeZ); piv.add(dp); piv.add(dt); return piv; };
       const doorNeg = mkDoor84(doorNegGeo), doorPos = mkDoor84(doorPosGeo);
       m.add(doorNeg); m.add(doorPos);
-      m.userData.doorNeg = doorNeg; m.userData.doorPos = doorPos; m.userData.doorMat = doorMat;
+      m.userData.doorNeg = doorNeg; m.userData.doorPos = doorPos; m.userData.doorMat = doorPaintMat;
       const doorNeg2Geo = carGeo.get(key + '|doorNeg2'), doorPos2Geo = carGeo.get(key + '|doorPos2');
       if (doorNeg2Geo && doorPos2Geo) {
         const doorNeg2 = mkDoor84(doorNeg2Geo), doorPos2 = mkDoor84(doorPos2Geo);
@@ -7965,6 +7971,7 @@ G.init3D = function (canvas) {
   sun.castShadow = shadowOn; { const sc = sun.shadow.camera, ms = coarse ? 1536 : 2048; sun.shadow.mapSize.set(ms, ms); sc.left = -SHW; sc.right = SHW; sc.top = SHW; sc.bottom = -SHW; sc.near = 20; sc.far = 1700; sun.shadow.bias = -.0005; sun.shadow.normalBias = 1.1; }
   try { propMat = G3M.matLit(); carMat = G3M.matCar(); } catch (e) { propMat = new THREE.MeshLambertMaterial({ vertexColors: true }); carMat = null; }
   toonify(propMat); toonify(carMat);
+  if (carMat) carMat.side = THREE.DoubleSide;   // doors reuse carMat so their open/inner face still renders
   { const base = propMat.onBeforeCompile; propFadeMat = propMat.clone(); propFadeMat.onBeforeCompile = function (sh, r) { if (base) base.call(this, sh, r);   // chunk props (trees, lamps): Astra's Bayer screen-door fade near the camera
       sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ float dist2 = dot(vViewPosition,vViewPosition);\n if (dist2 < 4900.0) { vec2 pixel = mod(floor(gl_FragCoord.xy),4.0); vec2 lo = mod(pixel,2.0); vec2 hi = floor(pixel*.5);\n float rank = 4.0*(2.0*abs(lo.x-lo.y)+lo.y)+2.0*abs(hi.x-hi.y)+hi.y;\n float cutoff = 28.0 + (42.0/16.0)*(rank+.5);\n if (dist2 < cutoff*cutoff) discard; } }'); }; propFadeMat.customProgramCacheKey = () => 'fade'; toonify(propFadeMat); }
 
