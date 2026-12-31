@@ -308,6 +308,7 @@ const STAGE2 = [
     { t: 'go', at: CORRIDOR, r: 150, veh: 'cruiser', keep: ['cruiser'], txt: 'Chase Picou along the Seawall Boulevard / Shoreline Drive corridor toward the levee.' },
     { t: 'go', at: kerb(LEVEE), r: 120, veh: 'cruiser', keep: ['cruiser'], txt: 'Run him down to the levee near Front Levee Street for the final standoff.' },
     afoot(LEVEE, 'Get out for the standoff.'),
+    { t: 'do', f: () => { const g = G.gumbo; if (g && !g.gone) { g.x = P.x + 24; g.y = P.y + 16; g.inCar = false; g.st = 'follow'; } } },
     { t: 'kill', g: 'picouFinal', txt: "Final confrontation. Sic 'Em is available as the non-lethal finishing option \u2014 lethal force here is costlier than anywhere else in the stage." },
     { t: 'do', f: () => { S.flags.picouFate = S.flags.lethalM39 ? 'killed' : (S.flags.a3burn === 'hold' ? 'captured' : 'escaped'); } }
   ] },
