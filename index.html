@@ -49,6 +49,8 @@ body.car #bHB{display:flex}
 #bGas{right:110px;bottom:208px;width:72px;height:72px;font-size:18px;display:none;box-sizing:border-box;touch-action:none;border-color:rgba(111,224,208,.85);color:var(--teal)}
 body.car #bGas{display:flex}
 #bRadio{right:110px;bottom:124px;width:56px;height:56px;font-size:16px;border-color:rgba(255,255,255,.5);color:#fff}
+#bLights{right:206px;bottom:124px;width:56px;height:56px;font-size:13px;display:none;border-color:rgba(90,150,255,.8);color:#5a96ff}
+body.car #bLights{display:flex}
 /* TOUCH: steering zone: left 40% of the lower screen. Only live in a car (body.car). */
 #steer{position:absolute;left:0;bottom:0;width:40%;height:60vh;display:none;pointer-events:none;touch-action:none}
 body.car #steer{display:block;pointer-events:auto}
@@ -349,7 +351,7 @@ body.car #bRadio {
 /* Preserve the original button elements,
    dimensions, display rules and pointer events. */
 
-:is(#bGas,#bAlt,#bFire,#bAct,#bHB,#bRadio)[data-ng-face] {
+:is(#bGas,#bAlt,#bFire,#bAct,#bHB,#bRadio,#bLights)[data-ng-face] {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
@@ -404,6 +406,10 @@ body.car #bRadio {
 }
 
 #bRadio[data-ng-face]::after {
+  font-size: 9px;
+}
+
+#bLights[data-ng-face]::after {
   font-size: 9px;
 }
 
@@ -488,7 +494,7 @@ body.car #bRadio {
   <button id="bPause" aria-label="Pause and map">II</button>
   <div id="touch">
     <div id="steer"><div id="steerRing" class="idle"><div class="sr out"></div><div class="sr dz"></div><div class="sr knob"></div></div></div>
-    <div class="tb" id="bFire">FIRE</div><div class="tb" id="bAct">ENTER</div><div class="tb" id="bAlt">SWAP</div><div class="tb" id="bHB">HAND<br>BRAKE</div><div class="tb" id="bGas">GAS</div><div class="tb" id="bRadio">RADIO</div>
+    <div class="tb" id="bFire">FIRE</div><div class="tb" id="bAct">ENTER</div><div class="tb" id="bAlt">SWAP</div><div class="tb" id="bHB">HAND<br>BRAKE</div><div class="tb" id="bGas">GAS</div><div class="tb" id="bRadio">RADIO</div><div class="tb" id="bLights">LIGHTS</div>
   </div>
   <div id="keys"><b>W/S</b> go &middot; <b>A/D</b> turn &middot; <b>F</b> car &middot; <b>J</b> or click fire &middot; <b>Space</b> handbrake &middot; <b>Q</b> weapon &middot; <b>R</b> radio &middot; <b>M</b> map</div>
   <div class="ov" id="bars"></div>

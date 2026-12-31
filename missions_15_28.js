@@ -527,7 +527,10 @@ const ACT2 = [
         ['VO', "Butcher paper, from Dufrene's smokehouse. I'd had a roll of it, and at the time I thought it was funny. Gumbo had been trying to get into those cans since August."]),
     { t: 'until', at: 'home', txt: "Walk up to Gumbo on the porch at home, three blocks down Chandler Street. She's coming along.", f: () => gumOn() },
     { t: 'do', f: (m, A) => { A.V('pick', 'pickup', 'home@', { tag: 'THE PICKUP', color: '#b9783a' }); const c = W.LOC.camp; A.P('maw', 'civ', { x: c.x - 40, y: c.y + 44 }, { look: A.look('MAWMAW'), st: 'idle', invuln: true, label: 'MAW-MAW' });
-        m.cans = [[-170, -40], [130, -120], [60, 160]].map(o => { const q = free({ x: c.x + o[0], y: c.y + o[1] }); return { x: q.x, y: q.y, up: false, got: false }; }); } },
+        m.cans = [[-170, -40], [130, -120], [60, 160]].map(o => { const q = free({ x: c.x + o[0], y: c.y + o[1] }); return { x: q.x, y: q.y, up: false, got: false }; });
+        // Decoys: old crab-trap and raccoon-dig spots that smell just as interesting to Gumbo but hold no can,
+        // so the search has real near-misses instead of a single clean detection radius.
+        m.decoys = [[-60, 120], [220, 30], [-130, 170]].map(o => { const q = free({ x: c.x + o[0], y: c.y + o[1] }); return { x: q.x, y: q.y, spent: false }; }); } },
     { t: 'go', at: () => A2.bridge(), r: 130, txt: 'Put Gumbo in the pickup and take the Harbor Gate Bridge across the river.' },
     say(['VO', 'Gumbo rode with her head out the window the whole length of the bridge. Halfway over she sneezed, and bit the wind for it.'],
         ['VO', "Past Last Light the pavement quits. The Shell Road is the last road upriver, and Maw-Maw's camp is the last thing on it. After that it's only water that hasn't made up its mind to be land."]),
@@ -542,7 +545,13 @@ const ACT2 = [
         for (const c of m.cans) { if (c.got) { got++; continue; } if (c.up) continue; const d = on ? far(g, c) : 1e9;
           if (d < 74) { c.up = true; G.say(g, 'Woof!', 2); G.toast('Gumbo is digging. Coffee can!', 3); G.pickups.push({ x: c.x, y: c.y, k: 'item', t: 0, col: '#f2c230', label: 'COFFEE CAN', on: () => { c.got = true; G.toast('A chicory can, heavier than coffee.', 2.5); } }); }
           else if (d < 200 && st.t - (st.w == null ? -9 : st.w) > 4) { st.w = st.t; G.say(g, 'Sniff. Sniff.', 1.6); } }
-        G.R.objective = 'Walk Gumbo around the camp on foot. When her nose goes down you are close; when she barks, dig. (' + got + '/3 cans)'; return got === m.cans.length; } },
+        // Decoys: same sniff cue, but a short dig that turns up nothing — false positives so the
+        // nose-down cue alone doesn't guarantee a can, without adding a second UI element.
+        for (const dcy of m.decoys || []) { if (dcy.spent) continue; const d = on ? far(g, dcy) : 1e9;
+          if (d < 74) { dcy.spent = true; G.say(g, 'Huff.', 1.6); G.toast("Just an old crab trap. Nothing here.", 2.2); }
+          else if (d < 200 && st.t - (dcy.w == null ? -9 : dcy.w) > 4) { dcy.w = st.t; G.say(g, 'Sniff. Sniff.', 1.6); } }
+        G.R.objective = 'Walk Gumbo around the camp on foot. When her nose goes down you are close; when she barks, dig. Not every sniff is a can. (' + got + '/3 cans)'; return got === m.cans.length; } },
+    { t: 'wait', s: 4, txt: "Last can's up. Something's coming up the bayou.", f: m => { if (!m.warned) { m.warned = true; G.toast('An outboard motor, close. Get ready.', 2.6); } } },
     { t: 'do', f: (m, A) => { const c = W.LOC.camp, n = S.flags.a2skim === 'deep' ? 4 : 3; [[250, -150, 'fist'], [286, -120, 'pistol'], [226, -110, 'fist'], [270, -180, 'fist']].slice(0, n).forEach((o, i) => { const q = free({ x: c.x + o[0], y: c.y + o[1] }); A.P('f' + i, 'goon', q, { wpn: o[2], label: 'POLO SHIRT', group: 'polo', hostile: true, hp: 65 }); }); } },
     say(['MAWMAW', "There's your fishermen. They found the landing. And they left the rods in the boat, so I guess we're done pretending."],
         ['REMY', 'Go inside, Maw-Maw.'],

@@ -1187,6 +1187,7 @@ hold('bGas', () => { if (G.player && G.player.car) { I.src = 'touch'; I.gas = tr
 hold('bAlt', () => { if (G.player && G.player.car) { I.src = 'touch'; I.brake = true; } else { I.swap = true; } }, () => { I.brake = false; });
 hold('bHB', () => { if (G.player && G.player.car) { I.src = 'touch'; I.touchHB = true; } }, () => { I.touchHB = false; }); /* TOUCH: HANDBRAKE (car only) */
 hold('bRadio', () => { I.radio = true; });
+hold('bLights', () => { I.lights = true; });
 function releaseTouchPedals() { I.gas = false; I.touchHB = false; if (I.src === 'touch') I.brake = false; $('bGas').classList.remove('dn'); $('bAlt').classList.remove('dn'); $('bHB').classList.remove('dn'); }
 window.addEventListener('blur', releaseTouchPedals);
 document.addEventListener('visibilitychange', () => { if (document.hidden) releaseTouchPedals(); });
@@ -1464,7 +1465,7 @@ const syncTouchArt = (() => {
   };
 
 })();
-UI.labels = function () { const car = !!G.player.car; $('bAct').textContent = car ? 'EXIT' : (G.actLabel || 'ENTER'); $('bFire').textContent = car ? (S.cur === 'fist' ? 'HORN' : 'FIRE') : (S.cur === 'fist' ? 'PUNCH' : S.cur === 'sicem' ? 'SIC' : 'FIRE'); $('bAlt').textContent = car ? 'BRAKE' : 'SWAP'; $('bGas').textContent = 'GAS'; $('bRadio').style.display = car ? 'flex' : 'none'; syncTouchArt(); };
+UI.labels = function () { const car = !!G.player.car; const isCop = car && (G.player.car.type === 'cop' || G.player.car.type === 'fed'); $('bAct').textContent = car ? 'EXIT' : (G.actLabel || 'ENTER'); $('bFire').textContent = car ? (S.cur === 'fist' ? 'HORN' : 'FIRE') : (S.cur === 'fist' ? 'PUNCH' : S.cur === 'sicem' ? 'SIC' : 'FIRE'); $('bAlt').textContent = car ? 'BRAKE' : 'SWAP'; $('bGas').textContent = 'GAS'; $('bRadio').style.display = car ? 'flex' : 'none'; $('bLights').style.display = isCop ? 'flex' : 'none'; $('bLights').classList.toggle('dn', !!(isCop && G.player.car.siren)); syncTouchArt(); };
 
 /* TOUCH: steering zone, left 40% of the lower screen, car only. Floating anchor where the thumb lands; dead zone 8% of the radius; soft near centre, full at edge. */
 G.DRIVE = Object.assign({ steer: 'medium', slide: 'on', cam: 'far' }, (() => { try { return JSON.parse(localStorage.getItem('lagniappe84.drive')) || {}; } catch (e) { return {}; } })());
