@@ -1626,7 +1626,7 @@ function remove(walk){
 }
 function spawn(){
  let pool=data.encounters.filter(e=>!flags().enc.includes(e.id)&&dog(e)&&
- !(e.where==='fair'&&S.mi>=6)&&(e.where==='any'||(dist(loc(e.where))>=190&&dist(loc(e.where))<=750)));
+ !(e.where==='fair'&&S.mi>=7)&&(e.where==='any'||(dist(loc(e.where))>=190&&dist(loc(e.where))<=750)));
  for(let k=0;k<100&&pool.length;k++){
  let e=U.pick(pool),any=e.where==='any',a=any?P:loc(e.where),r=any?17*32/T:3;
  let x=Math.floor(a.x/T+U.rand(-r,r)),y=Math.floor(a.y/T+U.rand(-r,r));
@@ -1647,7 +1647,7 @@ function street(dt){
  if(!G.peds.includes(enc.ped)){enc=null;return}
  let e=enc,n=dist(e.ped);
  e.t+=dt;
- if((e.t>100&&n>550)||!dog(e)||(e.where==='fair'&&S.mi>=6)){
+ if((e.t>100&&n>550)||!dog(e)||(e.where==='fair'&&S.mi>=7)){
  remove(false);return;
  }
  if(P.car||n>30||G.heatLevel()||asking)return;
