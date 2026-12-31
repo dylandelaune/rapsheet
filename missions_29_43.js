@@ -201,8 +201,11 @@ const STAGE2 = [
 { id: 'm36', poster: 'quarter', title: 'Static on the Line', blurb: 'A recon van, a signal meter, and a patrol that won\u2019t stay away.', start: 'police', glyph: 'T', reward: 450, time: 1.5,
   steps: [
     { t: 'do', f: (m, A) => { S.flags.signal = 0; A.V('reconvan', 'van', () => STASH(), { tag: 'RECON VAN' }); A.P('landryPatrol', 'cop', off(STASH, 220, 60), { wpn: 'fist', label: "LANDRY'S PATROL", group: 'landryPatrol', hostile: false, patrol: true }); } },
+    say(['VO', "Doucette wanted a wiretap on the stash house, not a confession. The recon van was supposed to be invisible. In this neighborhood, nothing parked for ten minutes was invisible."],
+        ['VO', "Landry ran a patrol past Chandler Street like clockwork. Every pass was a coin flip I hadn't agreed to make."]),
     { t: 'enter', v: 'reconvan', txt: 'Take the recon van to the stash house block off Chandler Street, near Front Levee Street.' },
     { t: 'go', at: kerb(STASH), r: 130, veh: 'reconvan', keep: ['reconvan'], txt: 'Park the recon van near the stash house.' },
+    say(['VO', "I killed the engine and watched the needle twitch, like it was trying to decide whether it trusted me either."]),
     { t: 'until', at: () => STASH(), txt: 'Hold the recon van near the stash house. Keep the signal up.', f: m => {
         const st = m.st, d = Math.min(.1, st.t - (st.q || 0)); st.q = st.t;
         const p = STASH(), near = Math.hypot(P.x - p.x, P.y - p.y) < 160, patrol = alive('landryPatrol').some(g => Math.hypot(g.x - P.x, g.y - P.y) < 220);
@@ -272,12 +275,21 @@ const STAGE2 = [
 { id: 'm41', poster: 'pelican', title: 'Full Weight', blurb: 'A coordinated raid on the Tchoupitoulas House.', start: 'police', glyph: 'T', reward: 1500, time: 2.5,
   steps: [
     { t: 'do', f: (m, A) => { A.P('landry2', 'goon', TCH, { wpn: 'pistol', label: 'CAPT. LANDRY', group: 'raid', hostile: true, hp: 110 }); [0, 1, 2].forEach(i => A.P('inner' + i, 'goon', off(TCH, 60 * (i - 1), 40), { wpn: 'pistol', label: "LANDRY'S INNER CIRCLE", group: 'raid', hostile: true, hp: 80 })); S.flags.raidTimer = 0; } },
+    say(['LANDRY', "Villere. Tell me you're not part of this."],
+        ['VO', "I didn't answer him. Some questions you let sit so the silence can answer them for you."]),
     afoot(TCH, 'Move in on the Tchoupitoulas House from the inside.'),
     { t: 'kill', g: 'raid', txt: "Protect Reyes's people, isolate Landry, and neutralize his inner circle \u2014 non-lethally where possible \u2014 before the raid's timer runs out." },
+    say(['LANDRY', "Reyes's office owns tonight. That doesn't mean she owns tomorrow."]),
     { t: 'do', f: () => { const n = (S.flags.locker || []).length;
         if (n >= 4) { S.flags.raidOutcome = 'full'; }
         else if (n >= 2) { S.flags.raidOutcome = 'partial'; G.toast('Reyes: "It\u2019s not enough to touch Maurepas."', 5); }
-        else { S.flags.raidOutcome = 'disrupted'; G.toast('The raid disrupts the house but dismantles nothing.', 5); } } },
+        else { S.flags.raidOutcome = 'disrupted'; G.toast('The raid disrupts the house but dismantles nothing.', 5); }
+        S.flags.landryFate = S.flags.raidOutcome === 'full' ? 'convicted' : S.flags.raidOutcome === 'partial' ? 'indicted' : 'reassigned'; } },
+    { t: 'sayf', f: () => (S.flags.raidOutcome === 'full'
+        ? [['DOUCETTE', "Every name in that locker just became a subpoena. Landry's lawyer already knows it."]]
+        : S.flags.raidOutcome === 'partial'
+          ? [['DOUCETTE', "It's enough to break the house. It isn't enough to touch Maurepas."]]
+          : [['DOUCETTE', "We scattered them. Scattered isn't the same as gone."]]) },
     { t: 'choice', key: 'a3maurepas', title: 'Maurepas', text: 'Does the syndicate get taken down alongside the cops, or walk in exchange for testimony? (Only matters if the locker supported a full takedown.)', opts: [
         { k: 'take', label: 'Take Maurepas down too', sub: 'Full-network ending, if the locker was strong enough.' },
         { k: 'deal', label: 'Let him walk for testimony', sub: 'Cops fall; the syndicate survives under a different name.' }] }
@@ -299,6 +311,16 @@ const STAGE2 = [
     { t: 'do', f: (m, A) => { A.P('aucoin', 'civ', HQ, { look: A.look('AUCOIN'), st: 'idle', invuln: true, label: 'MAYOR AUCOIN' }); } },
     say(['REYES', "I didn't come here to make friends in that building. I came here to make sure there's a building left worth saving."]),
     { t: 'sayf', f: () => (S.flags.yvetteAlive ? [['YVETTE', "I filed that complaint so the next mother in Gentilly don't have to. Looks like maybe she won't."]] : [['AUCOIN', "This city owes her the truth, and I intend for it to get one."]]) },
+    { t: 'sayf', f: () => { const lf = S.flags.landryFate;
+        return [['VO', lf === 'convicted' ? "Landry went down with the house he built. A jury didn't need long."
+          : lf === 'indicted' ? "Landry was indicted, out on bond, and still finding reporters who'd print his version."
+          : "Landry got reassigned to a desk at Cypress Avenue Central \u2014 same pension, different door. Some lines don't bend. That one just moved."]]; } },
+    { t: 'sayf', f: () => [['DOUCETTE', (S.flags.locker || []).includes('suggs-link')
+        ? "Suggs is a name in an indictment now, not a rumor on a bar napkin. Whatever's left of him, it's public."
+        : "Suggs is still a ghost on paper. Somebody in that house made sure of it."]] },
+    { t: 'sayf', f: () => [['REYES', S.flags.suppressedComplaint
+        ? "We found Yvette's complaint in a drawer, in the sergeant's own handwriting. Buried, not destroyed. He wasn't even smart about it."
+        : "Yvette's complaint is the first page of the file that buried this house. She filed it so somebody would have to look."]] },
     { t: 'branch', f: () => (S.flags.crewTrust | 0) >= 70 && (S.flags.tfConfidence | 0) >= 70 && S.flags.raidOutcome === 'full', yes: [
         card('STAGE TWO \u00b7 THE END', 'Full and Fair', 'a department New Crescent can trust', 'title') ],
       no: [ { t: 'branch', f: () => S.flags.raidOutcome === 'disrupted', yes: [
