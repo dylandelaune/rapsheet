@@ -313,12 +313,17 @@ const STAGE2 = [
 { id: 'm43', poster: 'pelican', title: 'Neutral Ground (Epilogue)', blurb: 'What the campaign cost, and what it bought.', start: 'police', glyph: 'T', reward: 0, time: 8,
   steps: [
     { t: 'do', f: (m, A) => { A.P('aucoin', 'civ', HQ, { look: A.look('AUCOIN'), st: 'idle', invuln: true, label: 'MAYOR AUCOIN' }); } },
-    say(['REYES', "I didn't come here to make friends in that building. I came here to make sure there's a building left worth saving."]),
+    say(['REYES', "I came into that building promising to make it worth trusting again. Whether I did is for you to decide, not me."]),
     { t: 'sayf', f: () => (S.flags.yvetteAlive ? [['YVETTE', "I filed that complaint so the next mother in Gentilly don't have to. Looks like maybe she won't."]] : [['AUCOIN', "This city owes her the truth, and I intend for it to get one."]]) },
     { t: 'sayf', f: () => { const lf = S.flags.landryFate;
         return [['VO93', lf === 'convicted' ? "Landry went down with the house he built. A jury didn't need long."
           : lf === 'indicted' ? "Landry was indicted, out on bond, and still finding reporters who'd print his version."
           : "Landry got reassigned to a desk at Cypress Avenue Central \u2014 same pension, different door. Some lines don't bend. That one just moved."]]; } },
+    { t: 'sayf', f: () => { const pf = S.flags.picouFate;
+        return [['VO93', pf === 'killed' ? "Picou didn't walk out of that house. Nobody's written his eulogy yet, but somebody will have to."
+          : pf === 'captured' ? "Picou's in a cell at Cypress Avenue, waiting on a lawyer and a judge who both already know how this ends."
+          : pf === 'escaped' ? "Picou's still out there somewhere. New Crescent's a small town to disappear in, but he's managing it."
+          : "Nobody's heard from Picou since the house burned. Some files just stay open."]]; } },
     { t: 'sayf', f: () => [['DOUCETTE', (S.flags.locker || []).includes('suggs-link')
         ? "Suggs is a name in an indictment now, not a rumor on a bar napkin. Whatever's left of him, it's public."
         : "Suggs is still a ghost on paper. Somebody in that house made sure of it."]] },

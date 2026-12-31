@@ -4071,7 +4071,7 @@ function stepPlayer(dt) {
   }
   if (G.streetcarRide84) { rideInput84(dt); return; }
   if (I.swap) { I.swap = false; swapWeapon(); }
-  if (I.radio) { I.radio = false; if (P.car && window.AudioSys) { const st = AudioSys.nextStation(); G.radioFx = { st, t: 5, line: st && window.FLAVOR && FLAVOR.radio[st.id] ? pick(FLAVOR.radio[st.id]) : '' }; } }
+  if (I.radio) { I.radio = false; if (P.car && window.AudioSys) { let st = AudioSys.nextStation(); if (st && st.id === 'neon' && G.era93 && G.era93()) st = Object.assign({}, st, { name: 'N-97 "Neon Nights" (Now 24hr Hits)', dj: 'Roxy Lamarque (syndicated)', genre: '1993 dance-pop' }); G.radioFx = { st, t: 5, line: st && window.FLAVOR && FLAVOR.radio[st.id] ? pick(FLAVOR.radio[st.id]) : '' }; } }
   const v = P.car;
   if (v) {
     exertion84(P, dt, false, 0);
