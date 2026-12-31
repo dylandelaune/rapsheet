@@ -42,13 +42,13 @@ function next() {
   const s = m.step = m.steps[m.i]; m.st = { t: 0 };
   switch (s.t) {
     case 'say': m.step = null; UI.dialog(s.L, () => { if (M.cur === m) next(); }); break;
-    case 'sayf': { m.step = null; const L = s.f(m) || []; if (L.length) UI.dialog(L, () => { if (M.cur === m) next(); }); else next(); break; }
+    case 'sayf': { m.step = null; let L; try { L = s.f(m) || []; } catch (e) { console.error('mission sayf-step failed', e); return fail('Something glitched starting this job — try it again.'); } if (L.length) UI.dialog(L, () => { if (M.cur === m) next(); }); else next(); break; }
     case 'card': m.step = null; UI.card(s, () => { if (M.cur === m) next(); }); break;
     case 'do': try { s.f(m, api(m)); } catch (e) { console.error('mission do-step failed', e); return fail('Something glitched starting this job — try it again.'); } if (M.cur === m) next(); break;
-    case 'branch': { const list = s.f(m) ? s.yes : s.no; m.steps.splice(m.i + 1, 0, ...(list || [])); next(); break; }
+    case 'branch': { let list; try { list = s.f(m) ? s.yes : s.no; } catch (e) { console.error('mission branch-step failed', e); return fail('Something glitched starting this job — try it again.'); } m.steps.splice(m.i + 1, 0, ...(list || [])); next(); break; }
     case 'box': m.step = null; UI.boxing(s.o, res => { if (M.cur !== m) return; m.res = res; if (!res.win && !res.threw) fail(s.failTxt || 'You lost the fight.'); else next(); }); break;
     case 'choice': m.step = null; UI.choice(s.title, s.text, s.opts, k => { S.flags[s.key] = k; if (M.cur === m) next(); }); break;
-    case 'collect': m.st.left = s.items.length; m.st.items = s.items.map(it => { const p = freeSpot(pos(it.at, m)); const k = { x: p.x, y: p.y, k: 'item', car: true, t: 0, label: it.label, on: () => { m.st.left--; k.got = true; if (it.line) G.toast(it.line, 4); if (it.f) it.f(m); } }; G.pickups.push(k); return k; }); break;
+    case 'collect': { let items; try { items = s.items.map(it => { const p = freeSpot(pos(it.at, m)); const k = { x: p.x, y: p.y, k: 'item', car: true, t: 0, label: it.label, on: () => { m.st.left--; k.got = true; if (it.line) G.toast(it.line, 4); if (it.f) it.f(m); } }; G.pickups.push(k); return k; }); } catch (e) { console.error('mission collect-step failed', e); return fail('Something glitched starting this job — try it again.'); } m.st.left = s.items.length; m.st.items = items; break; }
     case 'kill': for (const p of G.peds) if (p.mission && p.group === s.g) { p.keep = false; } break;
   }
 }
