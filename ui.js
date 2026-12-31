@@ -34,8 +34,8 @@ const CAST = G.CAST = {
   VACHON: { name: 'Capt. Dudley, N.C.P.D. Vice', skin: '#e8c4a0', hair: '#6b6b6b', style: 'sides', top: '#2f3a4f', collar: '#f2efe6', tie: '#55585e', glasses: 'round', bg: '#1a2a4a' },
   GOON: { name: 'Clement\'s man', skin: '#d9a47a', hair: '#2a1a10', style: 'crop', top: '#5a5a3a', scar: true, bg: '#3a1a1a' },
   PICOU: { name: 'Sgt. Picou, N.C.P.D.', skin: '#d9a47a', hair: '#6b6b6b', style: 'crop', top: '#3a5fa8', collar: '#f2efe6', tie: '#222', stache: '#6b6b6b', bg: '#1a2a4a' },
-  LANDRY: { name: 'Capt. Landry, N.C.P.D.', skin: '#c68b5e', hair: '#3a3a3a', style: 'sides', top: '#2f3a4f', collar: '#f2efe6', tie: '#55585e', bg: '#1a2a4a' },
-  REYES: { name: 'Supt. Reyes, N.C.P.D.', skin: '#8a5a3a', hair: '#1a1410', style: 'bald', top: '#2f3a4f', collar: '#f2efe6', tie: '#3d4f7a', bg: '#1a2a4a' },
+  LANDRY: { name: 'Capt. Landry, N.C.P.D.', skin: '#c68b5e', hair: '#3a3a3a', style: 'sides', top: '#2f3a4f', collar: '#f2efe6', tie: '#55585e', bg: '#262a2f' },
+  REYES: { name: 'Supt. Reyes, N.C.P.D.', skin: '#8a5a3a', hair: '#1a1410', style: 'bald', top: '#2f3a4f', collar: '#f2efe6', tie: '#3d4f7a', bg: '#1f2a24' },
   AUCOIN: { name: 'Mayor Aucoin', skin: '#e3b898', hair: '#d9d2c2', style: 'sides', top: '#c9b48a', collar: '#f2efe6', tie: '#7a2f2f', bg: '#3a2a14' },
   YVETTE: { name: 'Yvette Prudhomme', skin: '#9c6a43', hair: '#1a1014', style: 'curls', top: '#8f5f8a', bg: '#4a2a3a' }
 };
@@ -45,6 +45,28 @@ const MOOD = { GUMBO: 'happy' };
 /* the painters blink for .155 s in every 5.13 s, offset by the key's index; ph picks the moment (1 = eyes open) */
 function inked(cv, key, ph) { const F = face(key); if (!F) return false; const n = window.GPTFACE ? Math.max(0, GPTFACE.KEYS.indexOf(key)) : 0; try { F.draw(cv, key, { mood: MOOD[key] || 'neutral', time: 5.13 * 5 + ph - n * .719 - 1.25 }); return true; } catch (e) { console.warn('portrait', key, e.message); return false; } }
 UI.inked = inked;
+/* hex -> HSL -> hex, used to derive readable eyebrow/shading tones from any hair color (incl. grays/whites) */
+function hexToHsl(hex) {
+  const n = parseInt(hex.slice(1), 16), r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
+  if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+    if (mx === r) h = (g - b) / d + (g < b ? 6 : 0); else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h /= 6; }
+  return [h, s, l];
+}
+function hslToHex(h, s, l) {
+  const hue2rgb = (p, q, t) => { if (t < 0) t += 1; if (t > 1) t -= 1; if (t < 1 / 6) return p + (q - p) * 6 * t; if (t < 1 / 2) return q; if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6; return p; };
+  let r, g, b;
+  if (s === 0) { r = g = b = l; } else { const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; r = hue2rgb(p, q, h + 1 / 3); g = hue2rgb(p, q, h); b = hue2rgb(p, q, h - 1 / 3); }
+  const hx = v => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, '0');
+  return '#' + hx(r) + hx(g) + hx(b);
+}
+/* derives an eyebrow/root tone from the hair color's own HSL lightness, so grays/whites still read
+   instead of the hardcoded hex-string allowlist this replaced */
+function hairTone(hex) {
+  const [h, s, l] = hexToHsl(hex);
+  const targetL = l > .55 ? Math.max(.28, l - .35) : Math.max(0, l - .12);
+  return hslToHex(h, s, targetL);
+}
 function portrait(cv, key) {
   if (inked(cv, key, 1)) return;
   const d = CAST[key] || CAST.REMY, c = cv.getContext('2d'), s = cv.width / 96; c.setTransform(s, 0, 0, s, 0, 0); c.clearRect(0, 0, 96, 96);
@@ -62,7 +84,10 @@ function portrait(cv, key) {
   if (d.chain) { c.strokeStyle = '#f2c230'; c.lineWidth = 2; c.beginPath(); c.arc(48, 62, 13, .3, Math.PI - .3); c.stroke(); }
   if (d.style === 'big') { E(48, 38, 27, 26, d.hair); } if (d.style === 'shag') { E(48, 40, 23, 24, d.hair); } if (d.style === 'curls') { for (let i = 0; i < 9; i++) E(48 + Math.cos(Math.PI + i * Math.PI / 8) * 19, 36 + Math.sin(Math.PI + i * Math.PI / 8) * 17, 7, 7, d.hair); }
   E(27, 44, 4, 6, W.shade(d.skin, -.1)); E(69, 44, 4, 6, W.shade(d.skin, -.1));         // ears
-  E(48, 42, d.thin ? 17.5 : 19.5, 23, d.skin);                                           // head
+  const hrx = d.thin ? 17.5 : 19.5, hry = 23;
+  const headG = c.createRadialGradient(41, 34, 3, 48, 42, hrx * 1.35);                  // soft key light from upper-left
+  headG.addColorStop(0, W.shade(d.skin, .12)); headG.addColorStop(.55, d.skin); headG.addColorStop(1, W.shade(d.skin, -.14));
+  c.fillStyle = headG; c.beginPath(); c.ellipse(48, 42, hrx, hry, 0, 0, TAU); c.fill();  // head
   c.fillStyle = 'rgba(0,0,0,.10)'; c.beginPath(); c.ellipse(54, 44, 14, 21, 0, -1.2, 1.4); c.fill();
   // hair
   c.fillStyle = d.hair;
@@ -74,7 +99,7 @@ function portrait(cv, key) {
   else if (d.style === 'wrap') { c.fillStyle = d.hair; c.beginPath(); c.moveTo(26, 38); c.quadraticCurveTo(22, 6, 48, 6); c.quadraticCurveTo(74, 6, 70, 38); c.quadraticCurveTo(60, 26, 48, 27); c.quadraticCurveTo(36, 26, 26, 38); c.fill(); c.fillStyle = W.shade(d.hair, -.2); c.beginPath(); c.moveTo(34, 20); c.quadraticCurveTo(48, 8, 62, 20); c.quadraticCurveTo(48, 16, 34, 20); c.fill(); E(64, 12, 7, 5, d.hair, .5); }
   else if (d.style === 'hat') { c.fillStyle = d.hatC; c.fillRect(22, 27, 52, 5); c.beginPath(); c.moveTo(30, 28); c.quadraticCurveTo(30, 10, 48, 10); c.quadraticCurveTo(66, 10, 66, 28); c.closePath(); c.fill(); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(30, 23, 36, 4); }
   // face
-  c.fillStyle = '#1a1210'; if (d.glasses !== 'shades') { E(40, 42.5, 4, 3, '#f4efe6'); E(56, 42.5, 4, 3, '#f4efe6'); E(40.6, 42.6, 2.3, 2.6, '#1a1210'); E(56.6, 42.6, 2.3, 2.6, '#1a1210'); c.fillStyle = d.hair === '#c9c9c9' || d.hair === '#e6e6e6' || d.hair === '#bdbdbd' || d.hair === '#9a9a9a' ? '#8a8a8a' : W.shade(d.hair, -.1); if (d.style === 'wrap' || d.style === 'hat') c.fillStyle = '#1a1410'; c.fillRect(35, 36, 10, 2); c.fillRect(51, 36, 10, 2); }
+  c.fillStyle = '#1a1210'; if (d.glasses !== 'shades') { E(40, 42.5, 4, 3, '#f4efe6'); E(56, 42.5, 4, 3, '#f4efe6'); E(40.6, 42.6, 2.3, 2.6, '#1a1210'); E(56.6, 42.6, 2.3, 2.6, '#1a1210'); c.fillStyle = hairTone(d.hair); if (d.style === 'wrap' || d.style === 'hat') c.fillStyle = '#1a1410'; c.fillRect(35, 36, 10, 2); c.fillRect(51, 36, 10, 2); }
   if (d.glasses === 'round') { c.strokeStyle = '#d9c98a'; c.lineWidth = 1.6; c.beginPath(); c.arc(40, 42, 6.5, 0, TAU); c.stroke(); c.beginPath(); c.arc(56, 42, 6.5, 0, TAU); c.stroke(); c.beginPath(); c.moveTo(46.5, 42); c.lineTo(49.5, 42); c.stroke(); }
   if (d.glasses === 'shades' || d.glasses === 'tint') { c.fillStyle = d.glasses === 'tint' ? 'rgba(90,50,20,.75)' : '#0c0c10'; W.rr(c, 32, 37, 14, 10, 3); c.fill(); W.rr(c, 50, 37, 14, 10, 3); c.fill(); c.fillRect(46, 40, 4, 2); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(34, 39, 5, 2); c.fillRect(52, 39, 5, 2); }
   c.strokeStyle = W.shade(d.skin, -.3); c.lineWidth = 1.6; c.beginPath(); c.moveTo(48, 44); c.quadraticCurveTo(51, 52, 46, 53); c.stroke();
