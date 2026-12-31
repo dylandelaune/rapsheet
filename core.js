@@ -112,7 +112,7 @@ const WEAPON = {
 G.WEAPON = WEAPON;
 
 /* ---------------- input ---------------- */
-const I = G.input = { mx: 0, my: 0, fire: false, brake: false, act: false, swap: false, radio: false, src: 'kb', keys: {}, joy: null, up: false, down: false, left: false, right: false };
+const I = G.input = { mx: 0, my: 0, fire: false, brake: false, act: false, swap: false, radio: false, lights: false, src: 'kb', keys: {}, joy: null, up: false, down: false, left: false, right: false };
 function bindInput(canvas) {
   const kmap = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
   addEventListener('keydown', e => {
@@ -125,6 +125,7 @@ function bindInput(canvas) {
     if (e.code === 'Space') { I.brake = true; e.preventDefault(); }
     if (e.code === 'KeyQ' || e.code === 'KeyE') I.swap = true;
     if (e.code === 'KeyR') I.radio = true;
+    if (e.code === 'KeyL') I.lights = true;
   });
   addEventListener('keyup', e => { I.keys[e.code] = false; if (kmap[e.code]) I[kmap[e.code]] = false; if (e.code === 'KeyJ' || e.code === 'ControlLeft' || e.code === 'KeyK') I.fire = false; if (e.code === 'Space') I.brake = false; });
   addEventListener('blur', () => {
@@ -464,7 +465,7 @@ G.damageVehicle = damageVehicle;
 function explode(v) {
   v.fireT = 0; v.dead = true; v.ai = 'parked'; v.driver = false; v.siren = false; v.vx = v.vy = 0;
   sfxAt('explode', v.x, v.y, 1); G.cam.shake = 14; for (let i = 0; i < 26; i++) part(v.x + rand(-14, 14), v.y + rand(-14, 14), i % 3 ? 'fire' : 'smoke', rand(-80, 80), rand(-80, 80));
-  if (P.car === v) { console.log('[DEBUG audio] player car exploded under them; P.car nulled without AudioSys.engine/radio stop', { carType: v.type }); P.car = null; try { AudioSys.engine(false); AudioSys.radio(false); } catch (e) {} hurtPlayer(200, 'fire'); }
+  if (P.car === v) { console.log('[DEBUG audio] player car exploded under them; P.car nulled without AudioSys.engine/radio stop', { carType: v.type }); P.car = null; try { AudioSys.engine(false); AudioSys.radio(false); AudioSys.siren(false, 0); } catch (e) {} hurtPlayer(200, 'fire'); }
   if (!P.car && Math.hypot(P.x - v.x, P.y - v.y) < 85) hurtPlayer(70, 'fire');
   for (const p of G.peds) if (p.st !== 'dead' && Math.hypot(p.x - v.x, p.y - v.y) < 85) hurtPed(p, 200, null, v.x, v.y);
   for (const o of G.vehicles) if (o !== v && !o.dead && Math.hypot(o.x - v.x, o.y - v.y) < 95) { damageVehicle(o, 60); const d = Math.hypot(o.x - v.x, o.y - v.y) || 1; o.vx += (o.x - v.x) / d * 120; o.vy += (o.y - v.y) / d * 120; }
@@ -3914,7 +3915,7 @@ if (G.streetcarRide84) return;
     const o = v.spec.Wd / 2 + 11, A = [v.x + s * o, v.y - c * o], B = [v.x - s * o, v.y + c * o], tg = G.R && G.R.target, sc = q => W.solidPx(q[0], q[1]) ? 1e9 : (tg ? Math.hypot(q[0] - tg.x, q[1] - tg.y) : (W.roadLike(W.tileAt(Math.floor(q[0] / T), Math.floor(q[1] / T))) ? 1 : 0)); const best = sc(A) <= sc(B) ? A : B; let ex = best[0], ey = best[1];
     if (W.solidPx(ex, ey)) { ex = v.x - c * (v.spec.L / 2 + 10); ey = v.y - s * (v.spec.L / 2 + 10); }
     v.doorAnimStart = performance.now(); v.doorSide = (-(ex - v.x) * s + (ey - v.y) * c) >= 0 ? 1 : -1;
-    P.x = ex; P.y = ey; P.car = null; v.driver = false; v.ai = 'parked'; v.used = true; G.lastCar = v; sfx('door'); console.log('[DEBUG audio] normal car exit: door sfx + engine/radio off', { carType: v.type }); try { AudioSys.engine(false); AudioSys.radio(false); } catch (e) {}
+    P.x = ex; P.y = ey; P.car = null; v.driver = false; v.ai = 'parked'; v.used = true; v.siren = false; G.lastCar = v; sfx('door'); console.log('[DEBUG audio] normal car exit: door sfx + engine/radio off', { carType: v.type }); try { AudioSys.engine(false); AudioSys.radio(false); AudioSys.siren(false, 0); } catch (e) {}
     for (const p of G.peds) if (p.inCar) { p.inCar = false; p.x = v.x + s * (v.spec.Wd / 2 + 10); p.y = v.y - c * (v.spec.Wd / 2 + 10); pushOut(p, 6); }
     if (G.onExitCar) G.onExitCar(v); return; }
   const v = nearestVehicle(P.x, P.y, 46 * T / 32); if (!v) return; if (v.locked) { G.toast(v.locked); return; }
@@ -4031,7 +4032,7 @@ function leaveStreetcar84(r) {
 
 function rideInput84(dt) {
   const r = G.streetcarRide84, act = I.act;
-  I.act = I.swap = I.radio = false;
+  I.act = I.swap = I.radio = I.lights = false;
   exertion84(P, dt, false, 0);
   if (!act) return;
   if (streetStopped84(r.v)) { leaveStreetcar84(r); return; }
@@ -4075,6 +4076,11 @@ function stepPlayer(dt) {
     try { AudioSys.engine(true, clamp(spd / v.spec.max, 0, 1), true); } catch (e) {}
     if (v.skid && spd > 60) { v.skT = (v.skT || 0) - dt; if (v.skT <= 0) { v.skT = .28; sfx('skid', { vol: .35 }); } const skx = v.x - Math.cos(v.a) * 18, sky = v.y - Math.sin(v.a) * 18; if (W.tileAt(Math.floor(skx / T), Math.floor(sky / T)) === TT.GRASS) puff(skx, sky, '#7a6a3a', 2); else part(skx, sky, 'dust'); }
     if (I.fire) { if (S.cur !== 'fist' && S.wpn[S.cur] > 0) playerAttack(); else if (P.cd <= 0) { P.cd = .6; sfx('horn'); if (G.onHorn) G.onHorn(); cityHorn(P.x, P.y); } } else P._sicHeld = false;
+    if (I.lights) { I.lights = false; if (v.type === 'cop' || v.type === 'fed') { v.siren = !v.siren; sfx(v.siren ? 'door' : 'door'); G.toast(v.siren ? 'Lights and siren on.' : 'Lights and siren off.', 1.6); } else G.toast("This car doesn't have a lightbar.", 1.4); }
+    // Player-driven lightbar/siren: v.siren already drives the flashing lightbar render (render3d.js)
+    // and the chase-siren volume logic elsewhere keys off AI pursuit, not this manual toggle, so drive
+    // the siren audio here too whenever the player has it switched on, regardless of heat/pursuit state.
+    if (v.siren && v.driver) { try { AudioSys.siren(true, 0); } catch (e) {} }
   } else {
     const px84 = P.x, py84 = P.y;
     const m = Math.hypot(I.mx, I.my); P.moving = false; let mvx = 0, mvy = 0, sp = 0; const slow = surface(P.x, P.y) < .6 ? .6 : 1;
