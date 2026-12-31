@@ -9,8 +9,8 @@ const TAU = Math.PI * 2;
 
 /* ---------- cast ---------- */
 const CAST = G.CAST = {
-  REMY: { name: 'Dalton Degas', skin: '#b37646', hair: '#362219', style: 'pomp', top: '#3a2a22', collar: '#f2efe6', bg: '#3b2450' },
-  VO: { name: 'Dalton \u00b7 looking back', skin: '#e0ac80', hair: '#1a1410', style: 'pomp', top: '#3a2a22', collar: '#f2efe6', bg: '#1f3a40', vo: true },
+  REMY: { name: 'Dalton Degas', skin: '#b37646', hair: '#362219', style: 'pomp', top: '#4f3426', collar: '#f2efe6', bg: '#3b2450' },
+  VO: { name: 'Dalton \u00b7 looking back', skin: '#e0ac80', hair: '#1a1410', style: 'pomp', top: '#4f3426', collar: '#f2efe6', bg: '#1f3a40', vo: true },
   SIL: { name: 'Mr. Sil Fontenelli', skin: '#e8c4a0', hair: '#c9c9c9', style: 'slick', top: '#1f1f26', collar: '#f2efe6', glasses: 'tint', cigar: true, bg: '#40202a' },
   DIZZY: { name: 'Jamey "Dizzy" Perque', skin: '#d9a47a', hair: '#0f0c0a', style: 'slick', top: '#b3262e', chain: true, scar: true, bg: '#4a2a1a' },
   PROF: { name: 'The Professor', skin: '#f0d0b0', hair: '#d8d0bf', style: 'sides', top: '#9fb6bd', bowtie: '#7a3fb0', glasses: 'round', bg: '#22384a' },

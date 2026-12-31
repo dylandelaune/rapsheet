@@ -626,13 +626,13 @@ G.gridRoute = function (nodes, o) { const pts = []; for (let n = 0; n < nodes.le
 
 /* ---------------- pedestrians ---------------- */
 const SKIN = ['#f0c9a0','#e0ac80','#c68b5e','#9c6a43','#7a4f30','#5c3a22','#f2d3b4'];
-const SHIRT = ['#d94f4f','#4f8fd9','#e8c24a','#5fb36b','#e8e2d0','#a05fc9','#e88a3a','#3f9c9c','#d96fa0','#8a8f96','#2f4f7f','#c9b07a'];
+const SHIRT = ['#d94f4f','#4f8fd9','#e8c24a','#5fb36b','#e8e2d0','#a05fc9','#e88a3a','#3f9c9c','#d96fa0','#8a8f96','#3a5a94','#c9b07a'];
 const SHIRT93 = ['#6b7fa0','#8a9c8f','#b0a08a','#5a6b6b','#9c8aa0','#7a8a6b','#c9b8a0','#4f5f6b'];
 const HAIR = ['#1a1410','#3a2a1c','#6b4a2a','#b08a4a','#8a8a8a','#d9d2c2','#7a2f1a'];
 function makeLook(kind) {
   if (kind === 'cop') return { skin: pick(SKIN), shirt: '#3a5fa8', hair: '#1a1a22', hat: '#1f2f5a', pants: '#1f2a44' };
   if (S.parade && Math.random() < .7) return { skin: pick(SKIN), shirt: pick(['#7a3fb0','#2fa05a','#f2c230']), hair: pick(HAIR), hat: Math.random() < .5 ? pick(['#7a3fb0','#2fa05a','#f2c230']) : null, pants: '#333', beads: true };
-  return { skin: pick(SKIN), shirt: pick((G.era93 && G.era93()) ? SHIRT93 : SHIRT), hair: pick(HAIR), hat: Math.random() < .16 ? pick(['#e8e2d0','#3a2a1c','#c9b07a','#b33']) : null, pants: pick(['#2f3a4f','#4a4038','#6b6b5a','#333']) };
+  return { skin: pick(SKIN), shirt: pick((G.era93 && G.era93()) ? SHIRT93 : SHIRT), hair: pick(HAIR), hat: Math.random() < .16 ? pick(['#e8e2d0','#3a2a1c','#c9b07a','#b33']) : null, pants: pick(['#2f3a4f','#4a4038','#6b6b5a','#453f3a']) };
 }
 let pid = 1;
 function makePed(kind, x, y, o) {
