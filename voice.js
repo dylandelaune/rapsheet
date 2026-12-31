@@ -17,6 +17,7 @@
   let on = true, touched = false, tapped = false, primed = false;
   let ctx, audio, current, mission, djTimer;
   let generation = 0, lastBark = -Infinity, fading = Promise.resolve();
+  let duckPending = false;
 
   try { on = w.localStorage.getItem('ng_voice') !== '0'; } catch (_) {}
 
@@ -224,8 +225,12 @@
       if (r.dialog) duck(0.6);
       // Only clear the duck once the screen itself is unducked ('play'); any overlay
       // state (dialog, pause, box, menu, card) owns its own duck level and must not have
-      // it stomped by an unrelated bark/voice clip finishing underneath it.
+      // it stomped by an unrelated bark/voice clip finishing underneath it. If the
+      // screen isn't back to 'play' yet, remember to flush the duck later (tick())
+      // once it is, so a bark/radio line that outlasts its overlay doesn't leave the
+      // duck stuck forever.
       else if (!w.G || w.G.state === 'play') duck(0);
+      else duckPending = true;
     }
 
     if (r.release) safe(r.release)(fade);
@@ -254,7 +259,7 @@
     else stats.otherStarted++;
 
     if (!r.prio) lastBark = now();
-    if (r.duck) duck(r.duck);
+    if (r.duck) { duckPending = false; duck(r.duck); }
   }
 
   // Web Audio playback.
@@ -511,9 +516,9 @@
       if (s.startsWith('RADIO NEWS: ')) {
         who = 'NEWS';
         text = s.slice(12);
-      } else if (s.startsWith('EDDIE: ')) {
+      } else if (s.startsWith('DALTON: ')) {
         who = 'VO';
-        text = s.slice(7);
+        text = s.slice(8);
       } else if (s[0] === '"' && s.lastIndexOf('"') > 1) {
         who = 'TOAST';
         text = s.slice(1, s.lastIndexOf('"'));
@@ -643,6 +648,15 @@
       clearTimeout(djTimer);
       if (current && !current.dialog) finish(current, true);
       return;
+    }
+
+    // Flush a duck that got stuck because its owning clip finished underneath an
+    // overlay (see finish()). Only once the screen is truly 'play' again, and only
+    // once nothing is current, so an active request's own duck level - or another
+    // overlay's - is never stomped.
+    if (duckPending && !current && g.state === 'play') {
+      duckPending = false;
+      duck(0);
     }
 
     const time = now();
