@@ -840,13 +840,13 @@ const ACT2 = [
         ['REMY', 'And if I say five points?'],
         ['VACHON', "Then I'm sorry about the day. It's a nice one for it."]),
     { t: 'do', f: (m, A) => { S.noHeat = true; S.wpn.pistol = Math.max(S.wpn.pistol, 24); P.hp = Math.max(P.hp, 90); const t = A2.tomb(); if (!gumWith()) gumFetch(off(t, -20, 12));
-        A.P('vachon', 'civ', free({ x: t.x + 150, y: t.y - 30 }), { look: look(A, 'VACHON'), st: 'idle', invuln: true, label: 'CAPT. VACHON' });
-        [[120, 40, 'pistol'], [170, -80, 'pistol'], [90, -110, 'shotgun']].forEach((o, i) => A.P('l' + i, 'goon', free({ x: t.x + o[0], y: t.y + o[1] }), { wpn: o[2], label: "VACHON'S MAN", group: 'last', hostile: true, hp: 75 })); } },
+        A.P('vachon', 'civ', free({ x: t.x + 150, y: t.y - 30 }), { look: look(A, 'VACHON'), st: 'idle', invuln: true, label: 'CAPT. DUDLEY' });
+        [[120, 40, 'pistol'], [170, -80, 'pistol'], [90, -110, 'shotgun']].forEach((o, i) => A.P('l' + i, 'goon', free({ x: t.x + o[0], y: t.y + o[1] }), { wpn: o[2], label: "DUDLEY'S MAN", group: 'last', hostile: true, hp: 75 })); } },
     { t: 'kill', g: 'last', txt: "Three of Dudley's men, among the tombs. Use the stone for cover, and Sic 'Em for the one with the shotgun." },
     { t: 'do', f: () => { S.noHeat = false; G.setHeat(0); } },
     say(['GUS', "That's enough, Dudley. I've been whitewashing my mother's tomb for forty minutes, two rows over, listening to you ask for things."],
         ['VACHON', "You'll be the loneliest man in that building, Luke."],
-        ['VO', "\"The Lieutenant.\" Nobody called him that so cold since his mother, and she's buried thirty feet from where he was standing. Vachon used it like a pocketknife."],
+        ['VO', "\"The Lieutenant.\" Nobody called him that so cold since his mother, and she's buried thirty feet from where he was standing. Dudley used it like a pocketknife."],
         ['GUS', "I've eaten lunch by myself for eleven years. I've gotten good at it. Half my district takes envelopes. As of this morning it's half, less one."],
         ['GUS', "Dalton. I owe you a cup of coffee. I'm going to be a long time paying it off."],
         ['CLO', "Now carry me across the river. Alphonse's sister is on the Point, and she'll want to hear this from me before she reads it."]),
