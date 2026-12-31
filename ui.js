@@ -1769,8 +1769,12 @@ function ngTouchBounds(w, h) {
   const a = alt && alt.getBoundingClientRect();
   const b = hb && hb.getBoundingClientRect();
   if (!a || !b || !a.width || !b.height) return [w - 185, h - 265, 185, 265];
+  // bRadio and bLights can sit above bAlt/bHB's row (bLights in particular, right:206px), so fold their
+  // tops into the exclusion rect too or HUD overlays (toasts, street label) can land on top of them.
+  let top = Math.floor(b.top);
+  for (const id of ['bRadio', 'bLights']) { const el = document.getElementById(id); const r = el && el.style.display !== 'none' && el.getBoundingClientRect(); if (r && r.width) top = Math.min(top, Math.floor(r.top)); }
   const x = Math.floor(a.left) - 3;
-  const y = Math.floor(b.top) - 4;
+  const y = top - 4;
   const rect = [x, y, w - x, h - y];
   ngTouchRect = { w, h, rect };
   return rect;

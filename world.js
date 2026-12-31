@@ -974,7 +974,9 @@ function generate() {
     for (const p of fair.pads) {
       addB(p.x, p.y, 2, 2, 'pavilion', p.c1, p.c2, () => p.roll, { sign: '' });
     }
-    decor.push({ k: 'wheel', x: (150.5 + SHIFT) * T, y: 141 * T }); decor.push({ k: 'label', x: (127 + SHIFT) * T, y: 136.6 * T, t: NAMES.wonderwall.toUpperCase() }); decor.push({ k: 'label', x: (134.5 + SHIFT) * T, y: 129.5 * T, t: NAMES.fair.toUpperCase() });
+    // fair84: true marks ground-painted Fair-only signage (the wheel hub and these two name labels) so
+    // drawDecor can skip them on the Stage Two (1993) map, where the Wonderwall and the Fair are long gone.
+    decor.push({ k: 'wheel', fair84: true, x: (150.5 + SHIFT) * T, y: 141 * T }); decor.push({ k: 'label', fair84: true, x: (127 + SHIFT) * T, y: 136.6 * T, t: NAMES.wonderwall.toUpperCase() }); decor.push({ k: 'label', fair84: true, x: (134.5 + SHIFT) * T, y: 129.5 * T, t: NAMES.fair.toUpperCase() });
     // Astra: visual-only metadata for the fair pavilions (period roof style + the three landmark towers). No tile/collision changes.
     { const pads = buildings.filter(b => b.kind === 'pavilion' && b.x >= 108 + SHIFT && b.x < 165 + SHIFT && b.y >= 130 && b.y < 148);
       for (const b of pads) { b.expoRoof = ((b.x - SHIFT - 108) / 3 + b.y - 130) & 3; b.expoTower = 0; }
@@ -1655,7 +1657,10 @@ function drawBuilding(c, b) {
       break; }
     case 'pavilion': {
       c.save();
-      if (b.expoPlaza) { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#f5dfac' : '#1a827f'; c.beginPath(); c.moveTo(150.5 * T, 141 * T); c.arc(150.5 * T, 141 * T, .96 * T, i * Math.PI / 8, (i + 1) * Math.PI / 8); c.closePath(); c.fill(); } }
+      // By Stage Two (1993) this plaza is the Convention Center's grounds, not the Fair's old wheel hub,
+      // so skip baking this rainbow ring into the ground texture on the new map only (matches the
+      // equivalent 3D-mesh gate in render3d.js for the same expoPlaza decoration).
+      if (b.expoPlaza && !(G.era93 && G.era93())) { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#f5dfac' : '#1a827f'; c.beginPath(); c.moveTo(150.5 * T, 141 * T); c.arc(150.5 * T, 141 * T, .96 * T, i * Math.PI / 8, (i + 1) * Math.PI / 8); c.closePath(); c.fill(); } }
       const r0 = Math.min(W, H) / 2 - 2, k = b.expoRoof | 0, pcol = ['#e95540', '#129787', '#327dc0', '#884f95'][k];
       c.translate(X + W / 2, Y + H / 2); c.rotate(-(b.expoYaw || 0));
       for (let i = 0; i < 8; i++) {

@@ -846,6 +846,7 @@ const ACT2 = [
     { t: 'do', f: () => { S.noHeat = false; G.setHeat(0); } },
     say(['GUS', "That's enough, Dudley. I've been whitewashing my mother's tomb for forty minutes, two rows over, listening to you ask for things."],
         ['VACHON', "You'll be the loneliest man in that building, Luke."],
+        ['VO', "Luke Troullier. Nobody called him that to his face since his mother, and she's buried thirty feet from where he was standing. Vachon used it like a pocketknife."],
         ['GUS', "I've eaten lunch by myself for eleven years. I've gotten good at it. Half my district takes envelopes. As of this morning it's half, less one."],
         ['GUS', "Dalton. I owe you a cup of coffee. I'm going to be a long time paying it off."],
         ['CLO', "Now carry me across the river. Alphonse's sister is on the Point, and she'll want to hear this from me before she reads it."]),

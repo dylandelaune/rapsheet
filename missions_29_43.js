@@ -124,8 +124,8 @@ const STAGE2 = [
     say(['PICOU', "Every rookie in this house takes the envelope his first month. It's not a test you can fail quiet \u2014 only loud."],
         ['PICOU', "You're gonna hear things in this house that sound ugly from the outside. Just remember \u2014 the outside's never had to keep this city from eating itself."]),
     { t: 'choice', key: 'a3env', title: 'Taking the envelope', text: 'Picou slides it across. Refusing outright burns you before you have any cover built. How do you log it for Doucette after?', opts: [
-        { k: 'disclose', label: 'Full disclosure to Doucette', sub: '+Task Force Confidence, \u2212Crew Trust' },
-        { k: 'partial', label: 'Partial \u2014 a lie of omission', sub: '+Crew Trust, \u2212Task Force Confidence (Doucette can call it back later)' }] },
+        { k: 'disclose', label: 'Full disclosure to Doucette', sub: "She'll trust the report. The house won't trust you." },
+        { k: 'partial', label: 'Partial \u2014 a lie of omission', sub: "The house breathes easier. Doucette files it, and keeps the receipt." }] },
     { t: 'do', f: m => { if (S.flags.a3env === 'disclose') meterDelta(-10, 15); else { meterDelta(10, -5); S.flags.a2envelope = 'partial'; } } },
     say(['VO', "Two hundred dollars, folded in a bar napkin. I logged it the way I logged everything that month \u2014 carefully, and not quite completely."])
   ] },
@@ -150,8 +150,8 @@ const STAGE2 = [
     { t: 'go', at: kerb(() => GARDENS('m32')), r: 160, veh: 'cruiser', keep: ['cruiser'], withP: 'picou2', txt: 'Drive Picou on a guided loop through Gentilly Gardens, past Castelar Street, ending at Maurepas\u2019s numbers window.' },
     say(['PICOU', "Every building you see, somebody in my building gets paid. That's not corruption, rook. That's zoning."]),
     { t: 'choice', key: 'a3gardens', title: 'Riding along', text: 'A small dialogue choice \u2014 nothing here fails the mission.', opts: [
-        { k: 'nod', label: 'Nod along', sub: 'Keeps Picou comfortable.' },
-        { k: 'push', label: 'Ask one question too many', sub: 'Minor Crew Trust cost.' }] },
+        { k: 'nod', label: 'Nod along', sub: "Picou likes a rookie who listens." },
+        { k: 'push', label: 'Ask one question too many', sub: "Picou's smile doesn't move, but something behind it does." }] },
     { t: 'do', f: m => { if (S.flags.a3gardens === 'push') meterDelta(-5, 0); } }
   ] },
 /* ---- m33 Paper Trail ---- */
@@ -174,8 +174,8 @@ const STAGE2 = [
     say(['YVETTE', "I didn't file that complaint for an apology. I filed it so the next mother in Gentilly don't have to."],
         ['VO', "Picou and Suggs had roughed up her nephew. She wanted it on paper where it couldn't be quietly lost."]),
     { t: 'choice', key: 'a3complaint', title: "Yvette's complaint", text: 'Slow-walk it, or flag it up to Reyes\u2019s office.', opts: [
-        { k: 'slow', label: 'Slow-walk it', sub: 'Protects Crew Trust; logged in the Locker as a suppressed document.' },
-        { k: 'flag', label: "Flag it to Reyes's office", sub: "Protects Task Force Confidence; raises Picou's suspicion immediately." }] },
+        { k: 'slow', label: 'Slow-walk it', sub: "It goes in a drawer. The house owes you one." },
+        { k: 'flag', label: "Flag it to Reyes's office", sub: "It goes in a file that doesn't get lost. Picou will notice by morning." }] },
     /* NOT locked into S.flags.locker: the Appendix's locker.length gate counts exactly 4 entries, from missions
        5/8/9/12 (ledger, wiretap, suggs-link, handover) \u2014 the slow-walked complaint is tracked as its own flag
        rather than a 5th locker entry, so the 2/3/4-entry thresholds in mission 13 (m41) stay exactly as spec'd. */
@@ -191,9 +191,9 @@ const STAGE2 = [
     { t: 'do', f: (m, A) => { A.P('picou3', 'civ', TCH, { look: A.look('PICOU'), st: 'idle', invuln: true, label: 'SGT. PICOU' }); } },
     afoot(TCH, 'Walk up to Picou.'),
     say(['PICOU', "Funny thing about a leak. Everybody looks guilty once you start looking."]),
-    { t: 'choice', key: 'a3whisper', title: 'The confrontation', text: 'Survive it without a Crew Trust collapse.', opts: [
-        { k: 'steady', label: 'Hold steady, give him nothing', sub: 'Survives clean. +15 Crew Trust (pacing fix, per the Appendix).' },
-        { k: 'rattle', label: 'Let him see you rattled', sub: 'Fails the confrontation \u2014 pulls mission 10 (Burn Notice) forward.' }] },
+    { t: 'choice', key: 'a3whisper', title: 'The confrontation', text: "He's not asking a question. He's reading your face for the answer.", opts: [
+        { k: 'steady', label: 'Hold steady, give him nothing', sub: "Fifteen years reading faces, and yours gives him nothing back." },
+        { k: 'rattle', label: 'Let him see you rattled', sub: "Just a flicker. Picou doesn't need more than that." }] },
     { t: 'branch', f: () => S.flags.a3whisper === 'rattle', yes: [ { t: 'do', f: () => { meterDelta(-15, 0); S.flags.a3pulled10 = true; } }, say(['VO', "He saw it. That was the mistake."]) ],
       no: [ { t: 'do', f: () => meterDelta(15, 0) }, say(['VO', "I gave him nothing. Fifteen years in that house taught him to read a face, but mine had six months of practice he didn't know about."]) ] }
   ] },
@@ -220,9 +220,9 @@ const STAGE2 = [
     afoot(DINER, 'Walk into the diner.'),
     say(['VO', "Suggs and a civilian associate had robbed the place and it had spiraled into a triple homicide \u2014 one of them an off-duty officer who'd been working security and recognized him."],
         ['LANDRY', "Process it the way I taught you, Villere. Nice and clean."]),
-    { t: 'choice', key: 'a3diner', title: 'Processing the scene', text: 'You can plant the first hard physical link between Suggs and the Maurepas Syndicate in the Evidence Locker while appearing to process the scene exactly as Landry expects \u2014 or act on it now and burn your cover.', opts: [
-        { k: 'plant', label: 'Plant the link quietly', sub: 'Cleanly logged. +Crew Trust, +Task Force Confidence.' },
-        { k: 'act', label: 'Act on it immediately', sub: 'Flagged option \u2014 triggers an early cover-burn.' }] },
+    { t: 'choice', key: 'a3diner', title: 'Processing the scene', text: 'The first hard link between Suggs and the Maurepas Syndicate is sitting on this table, and Landry is watching you bag it.', opts: [
+        { k: 'plant', label: 'Log it quietly, exactly as taught', sub: "Clean paperwork. Landry never blinks. Doucette gets what he needs without ever knowing how." },
+        { k: 'act', label: 'Move on Suggs right now', sub: "Landry's hand goes for his radio before you finish the sentence." }] },
     { t: 'branch', f: () => S.flags.a3diner === 'act', yes: [ { t: 'do', f: () => blow("You went for Suggs in front of Landry. The house knows now.") } ],
       no: [ { t: 'do', f: () => { meterDelta(5, 10); lock('suggs-link'); } }, say(['VO', "I processed it exactly the way he taught me, and I hated how easy that had gotten."]) ] }
   ] },
@@ -263,9 +263,9 @@ const STAGE2 = [
     { t: 'go', at: kerb(HQ), r: 120, veh: 'cruiser', keep: ['cruiser'], txt: "Drive to Cypress Avenue Central \u2014 Reyes's office, NCPD HQ." },
     afoot(HQ, "Walk up to Reyes's office."),
     say(['REYES', "I didn't come here to make friends in that building. I came here to make sure there's a building left worth saving."]),
-    { t: 'choice', key: 'a3handover', title: 'The handover', text: 'How much of the Evidence Locker do you finally hand over? (Gate: tfConfidence < 25 removes the full option.)', opts: [
-        { k: 'full', label: 'Hand over everything', sub: 'Only available if Task Force Confidence \u2265 25.' },
-        { k: 'partial', label: 'Hand over what you can justify', sub: 'Caps mission 13\u2019s raid outcome.' }] },
+    { t: 'choice', key: 'a3handover', title: 'The handover', text: "Reyes is waiting on everything in the Locker. Whether she gets it depends on how much of this building still trusts you to ask.", opts: [
+        { k: 'full', label: 'Hand over everything', sub: "She'll move on the whole thing \u2014 if she believes you." },
+        { k: 'partial', label: 'Hand over what you can justify', sub: "Enough to act on. Not enough to finish it." }] },
     { t: 'do', f: m => { if (S.flags.a3handover === 'full' && (S.flags.tfConfidence | 0) >= 25) { lock('handover'); } else { S.flags.a3handover = 'partial'; G.toast('Doucette: "I can\u2019t sell the rest of this upstairs yet."', 4); } } }
   ] },
 /* ---- m41 Full Weight ---- */
