@@ -2200,21 +2200,21 @@ white: 0xffffff
 const C = {
 skin: 0xd99a6c,
 skinShadow: 0xba7851,
-hair: 0x4a2a16,
+hair: 0x583721,
 hairShade: 0x381f12,
-highlight: 0xc98a3a,
-beard: 0x2e1a10,
+highlight: 0xad7440,
+beard: 0x39261e,
 mouth: 0x1c1010,
 teeth: 0xffffff,
-shirt: 0x17181c,
+shirt: 0x252831,
 shirtEdge: 0x222329,
-jeans: 0x2f4f86,
+jeans: 0x385a7b,
 denim: 0x213b69,
 cuff: 0x42629a,
 belt: 0x211c1b,
-boot: 0x292321,
+boot: 0x65442f,
 sole: 0x141416,
-frame: 0x090a0d,
+frame: 0x14202d,
 lens: 0x181d27,
 reflection: 0x475362,
 chrome: 0xc9d2da,
@@ -8219,7 +8219,7 @@ function dressHero(T, body, J, look) {
   }));
 }
 /*DH1*/
-  function isTiboy(L) { return S2.tiboy && L.skin === '#d99a70' && L.hair === '#4b2a21'; }      // CAST.TIBOY in ui.js
+  function isTiboy(L) { return S2.tiboy && L.skin === '#d99a70' && L.hair === '#583721'; }      // CAST.TIBOY in ui.js
   M.ped = function (look, q) {
     look = look || {};
     var old = OLD.ped(look, 0), gun = old.userData.parts.gun, tb = isTiboy(look), g = new T.Group(), rig = new T.Group(), body, J, p;
@@ -11405,10 +11405,10 @@ window.GPTFAR={car,ped};
   'use strict';
   var T = window.THREE, M = window.G3M; if (!T || !M) return;
   var K = 26 / 1.8, OLD = { ped: M.ped, posePed: M.posePed, dog: M.dog, busker: M.busker }, inBusk = false;
-  function isTiboy(L) { return L.skin === '#d99a70' && L.hair === '#4b2a21'; }      // CAST.TIBOY in ui.js
+  function isTiboy(L) { return L.skin === '#d99a70' && L.hair === '#583721'; }      // CAST.TIBOY in ui.js
   function lin(o) { o.traverse(function (m) { var g = m.isMesh && m.geometry, c = g && g.attributes.color, a, i, v; if (!c || g.userData.lin) return; g.userData.lin = 1; a = c.array; for (i = 0; i < a.length; i++) { v = a[i]; a[i] = v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); } c.needsUpdate = true; }); return o; }   // Astra's colours are sRGB; the engine's vertex colours are linear
   var HAIRMAP = { pomp: 'short', slick: 'slick', sides: 'crop', shag: 'long', curls: 'curls', bald: 'bald', crop: 'crop', big: 'curls', wrap: 'curls', hat: 'short' }, FEM = { MAWMAW: 1, CLO: 1, ODESSA: 1, CELESTE: 1, JOLENE: 1 };
-  function castOf(L) { var C = window.G && window.G.CAST, k, c; if (!C) return null; for (k in C) { c = C[k]; if (k !== 'REMY' && k !== 'VO' && k !== 'GUMBO' && k !== 'STL' && c.skin === L.skin && c.hair === L.hair) { c.key = k; return c; } } return null; }   // story cast by their ui.js colours (TIBOY is skin #d99a70, hair #4b2a21)
+  function castOf(L) { var C = window.G && window.G.CAST, k, c; if (!C) return null; for (k in C) { c = C[k]; if (k !== 'REMY' && k !== 'VO' && k !== 'GUMBO' && k !== 'STL' && c.skin === L.skin && c.hair === L.hair) { c.key = k; return c; } } return null; }   // story cast by their ui.js colours (TIBOY is skin #d99a70, hair #583721)
   function hashOf(L) { var s = '' + L.shirt + L.pants + L.hair + L.skin + (L.hat || ''), h = 7, i; for (i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return h; }
   M.ped = function (look, q) {
     var GP = window.GPTPEOPLE; look = look || {};
@@ -11418,9 +11418,9 @@ window.GPTFAR={car,ped};
     o.height = hero ? 1.8 : o.female ? 1.57 + ((h >>> 4) % 17) / 100 : 1.68 + ((h >>> 4) % 23) / 100; o.build = hero ? 1 : [.9, 1, 1, 1.08, 1.2][(h >>> 13) % 5];
     if (look.pomp || hero) o.hairStyle = 'short';
     var c = hero ? null : castOf(look);
-    if (c) { o.beard = c.beard || null; o.glasses = c.glasses || 'none'; o.apron = !!c.apron; o.hairStyle = HAIRMAP[c.style] || o.hairStyle; o.female = !!FEM[c.key]; o.outfit = o.female ? 'dress' : c.collar ? (c.tie || c.bowtie ? 'suit' : 'jacket') : 'shirt'; o.top = c.top; if (o.outfit !== 'shirt') o.bottom = o.female ? c.top : '#2b2b33';
+    if (c) { o.beard = c.beard || null; o.glasses = c.glasses || 'none'; o.apron = !!c.apron; o.hairStyle = HAIRMAP[c.style] || o.hairStyle; o.female = !!FEM[c.key]; o.outfit = o.female ? 'dress' : c.collar ? (c.tie || c.bowtie ? 'suit' : 'jacket') : 'shirt'; o.top = c.top; if (c.shoes) o.shoes = c.shoes; if (o.outfit !== 'shirt') o.bottom = o.female ? c.top : '#2b2b33';
       if (c.style === 'hat') { o.hat = 'fedora'; o.hatColor = c.hatC; } else o.hat = 'none';
-      o.build = c.key === 'TIBOY' ? 1.38 : c.key === 'BOUCH' ? 1.28 : c.thin ? .87 : c.key === 'SIL' ? 1.14 : o.female ? .95 : 1.04; o.height = c.key === 'TIBOY' ? 1.93 : o.female ? 1.62 : c.thin ? 1.84 : 1.77; if (c.key === 'TIBOY') o.bottom = '#2c4f86'; }
+      o.build = c.key === 'TIBOY' ? 1.38 : c.key === 'BOUCH' ? 1.28 : c.thin ? .87 : c.key === 'SIL' ? 1.14 : o.female ? .95 : 1.04; o.height = c.key === 'TIBOY' ? 1.93 : o.female ? 1.62 : c.thin ? 1.84 : 1.77; if (c.key === 'TIBOY') o.bottom = '#385a7b'; }
     body = lin(GP.person(o)); body.scale.setScalar(K); g.add(body); g.userData.gp = body; g.userData.hero = hero;
     return g;
   };

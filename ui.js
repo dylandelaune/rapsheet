@@ -14,7 +14,7 @@ const CAST = G.CAST = {
   SIL: { name: 'Mr. Sil Fontenelli', skin: '#e8c4a0', hair: '#c9c9c9', style: 'slick', top: '#1f1f26', collar: '#f2efe6', glasses: 'tint', cigar: true, bg: '#40202a' },
   DIZZY: { name: 'Jamey "Dizzy" Perque', skin: '#d9a47a', hair: '#0f0c0a', style: 'slick', top: '#b3262e', chain: true, scar: true, bg: '#4a2a1a' },
   PROF: { name: 'The Professor', skin: '#f0d0b0', hair: '#d8d0bf', style: 'sides', top: '#9fb6bd', bowtie: '#7a3fb0', glasses: 'round', bg: '#22384a' },
-  TIBOY: { name: 'Chad "Ti-Boy" Perque', skin: '#d99a70', hair: '#4b2a21', style: 'shag', top: '#191b23', beard: '#28191b', glasses: 'shades', bg: '#2f4a30' },
+  TIBOY: { name: 'Chad "Ti-Boy" Perque', skin: '#d99a70', hair: '#583721', style: 'shag', top: '#252831', beard: '#39261e', glasses: 'shades', shoes: '#65442f', bg: '#2f4a30' },
   MAWMAW: { name: 'Maw-Maw Comeaux', skin: '#e3b898', hair: '#e6e6e6', style: 'curls', top: '#32669a', glasses: 'round', bg: '#2f4a30' },
   BOUCH: { name: 'Clement "Boucherie" Dufrene', skin: '#e6b89a', hair: '#3a2a1c', style: 'bald', top: '#f2efe6', beard: '#3a2a1c', apron: true, bg: '#4a1f1f' },
   GUS: { name: 'Lt. Luke Troullier, N.C.P.D.', skin: '#7a4f30', hair: '#1a1410', style: 'crop', top: '#b9a888', collar: '#f2efe6', tie: '#3d4f7a', stache: '#1a1410', bg: '#26324a' },
@@ -1715,7 +1715,7 @@ function drawRing() {
     c.restore();
   };
   const ps = r.block ? 'block' : r.p;
-  fighter(250, 1, '#2f5a8a', '#d99a70', '#4b2a21', ps === 'idle' ? '' : ps, r.hitFx);
+  fighter(250, 1, '#385a7b', '#d99a70', '#583721', ps === 'idle' ? '' : ps, r.hitFx);
   fighter(470, -1, o.trunks || '#8a2f2f', o.skin || '#c68b5e', o.hair || '#1a1410', r.os === 'guard' ? '' : r.os, r.ohitFx);
   if (r.os === 'wind') { c.fillStyle = r.heavy ? '#ff5a4a' : '#ffd95a'; c.font = '400 54px "Limelight",serif'; c.textAlign = 'center'; c.fillText('!', 470, 132); }
   c.restore();
