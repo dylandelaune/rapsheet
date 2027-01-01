@@ -13,6 +13,7 @@ const wallDecalList = [], WALL_DMG_CAP = 220, CAR_DMG_CAP = 8;
 let wallDecalMesh = null;
 window.vehMeshDebug84 = vehMesh;   // test rigs only: read-only lookup of live vehicle meshes by id
 let playerMesh = null, statics = null, ferris = [], seaTex = null;
+G.rebuildPlayerMesh = function () { if (playerMesh) { scene.remove(playerMesh.m); playerMesh.m.geometry.dispose(); playerMesh = null; } };
 const cam3 = G.cam3 = { yaw: 0, dist: 120, h: 52, px: 0, py: 0, pz: 0, init: false };
 G.camYaw = 0;
 const STOREY = 30; // Dylan 2026-12-29: height-doubling was wrong fix for scale complaint; reverted to 30, footprint widened instead (see world.js)
@@ -7494,7 +7495,7 @@ function carMesh(v) {
     if (src.userData && src.userData.doorNeg && src.userData.doorPos) { carGeo.set(key + '|doorNeg', tintDoorPaint(src.userData.doorNeg)); carGeo.set(key + '|doorPos', tintDoorPaint(src.userData.doorPos)); }
     if (src.userData && src.userData.doorNeg2 && src.userData.doorPos2) { carGeo.set(key + '|doorNeg2', tintDoorPaint(src.userData.doorNeg2)); carGeo.set(key + '|doorPos2', tintDoorPaint(src.userData.doorPos2)); }
     auditCar84(v, key, src, g, box84, errors84); }
-  const m = shad(new THREE.Mesh(g, carMat || propMat)); m.userData.key = key; m.userData.hi = g; m.userData.lo = carGeo.get(key + '|lo') || g; m.userData.far = carGeo.get(key + '|far') || m.userData.lo;
+  const m = shad(new THREE.Mesh(g, (carMat || propMat).clone())); m.userData.key = key; m.userData.hi = g; m.userData.lo = carGeo.get(key + '|lo') || g; m.userData.far = carGeo.get(key + '|far') || m.userData.lo;
   { const doorNegGeo = carGeo.get(key + '|doorNeg'), doorPosGeo = carGeo.get(key + '|doorPos');
     if (doorNegGeo && doorPosGeo && !v.dead) {
       // Paint color is already baked into the (tinted) vertex colours above, so doors use the same
@@ -7821,18 +7822,25 @@ function syncEntities(t, night) {
   // vehicles
   const seen = new Set();
   for (const v of G.vehicles) { const d = Math.hypot(v.x - cam3.px, v.y - cam3.pz); if (d > 1300) continue; seen.add(v.id); let m = vehMesh.get(v.id);
-    const key = v.type + '|' + v.color + (v.dead ? '|x' : ''); if (m && m.userData.key !== key) { scene.remove(m); m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } if (m.userData.doorMat) m.userData.doorMat.dispose(); if (m.userData.dmgMesh) m.userData.dmgMesh.geometry.dispose(); m = null; }
+    const key = v.type + '|' + v.color + (v.dead ? '|x' : ''); if (m && m.userData.key !== key) { scene.remove(m); m.material.dispose(); m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } if (m.userData.doorMat) m.userData.doorMat.dispose(); if (m.userData.dmgMesh) m.userData.dmgMesh.geometry.dispose(); m = null; }
     if (!m) { m = carMesh(v); vehMesh.set(v.id, m); }
+    { const fk = v.flash > 0 ? Math.min(1, v.flash / .15) : 0; const em = m.material.emissive; if (em) em.setRGB(fk * .7, fk * .5, fk * .5); }   // hit-flash: brief emissive tint on this vehicle's own cloned material, decays with v.flash
     m.position.set(v.x, v.z || 0, v.y); m.rotation.y = -v.a; m.castShadow = d < 700; { const still = !v.driver && v.ai === 'parked';
+      const hiT84 = (G.lowSpec ? LODK.hi : 300), farT84 = (still ? LODK.park : LODK.far) * (G.lowSpec ? 1 : 1.5), hb84 = hiT84 * .1, fb84 = farT84 * .1;   // hysteresis bands (~10% of each threshold) so a hovering camera distance doesn't flicker between tiers
+      const prev84 = m.userData.lvl84;
       const level84 =
-        (d < (G.lowSpec ? LODK.hi : 300) ||
-         v === P.car)
+        v === P.car
           ? 'hi'
-          : d >
-            (still ? LODK.park : LODK.far) *
-            (G.lowSpec ? 1 : 1.5)
-            ? 'far'
-            : 'lo';
+          : prev84 === 'hi'
+            ? (d > hiT84 + hb84 ? (d > farT84 + fb84 ? 'far' : 'lo') : 'hi')
+            : prev84 === 'far'
+              ? (d < farT84 - fb84 ? (d < hiT84 - hb84 ? 'hi' : 'lo') : 'far')
+              : d < hiT84 - hb84
+                ? 'hi'
+                : d > farT84 + fb84
+                  ? 'far'
+                  : 'lo';
+      m.userData.lvl84 = level84;
 
       const data84 = m.userData;
       const natural84 = data84[level84];
@@ -7870,7 +7878,7 @@ function syncEntities(t, night) {
     if (v.doorAnimStart && v === (P.car || G.lastCar)) doorFlash84(v);
     m.userData.beam.visible = night > .25 && v.driver && !v.dead && v.type !== 'float' && d < 700;
     if (m.userData.brk) { const ud = m.userData, f = v.vx * Math.cos(v.a) + v.vy * Math.sin(v.a), now = t, ddt = now - (ud.bt || now); if (ddt > .05) { const dec = (Math.abs(ud.bf || 0) - Math.abs(f)) / ddt; ud.bon = (dec > 55 && Math.abs(f) > 6) || (v === P.car && G.input && G.input.brake) ? .25 : Math.max(0, (ud.bon || 0) - ddt); ud.bf = f; ud.bt = now; } else if (!ud.bt) { ud.bt = now; ud.bf = f; } ud.brk.visible = ud.bon > 0 && d < 520 && !v.dead; } }
-  for (const [id, m] of vehMesh) if (!seen.has(id)) { scene.remove(m); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.doorMat) m.userData.doorMat.dispose(); if (m.userData.dmgMesh) m.userData.dmgMesh.geometry.dispose(); vehMesh.delete(id); }
+  for (const [id, m] of vehMesh) if (!seen.has(id)) { scene.remove(m); m.material.dispose(); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.doorMat) m.userData.doorMat.dispose(); if (m.userData.dmgMesh) m.userData.dmgMesh.geometry.dispose(); vehMesh.delete(id); }
   // river traffic: paddlewheelers and barges running the length of the river, decorative only (not baked - they move)
   if (window.G3M && G.riverCraft) { const rseen = new Set();
     for (const r of G.riverCraft) { const d = Math.hypot(r.x - cam3.px, r.y - cam3.pz); if (d > 2200) continue; rseen.add(r.id);
@@ -7884,16 +7892,19 @@ function syncEntities(t, night) {
   // pedestrians
   seen.clear(); pedBudget = 5; let si = 0; const sm = shadowMesh, dummy = M4;
   for (const p of G.peds) { if (p.inCar) continue; const d = Math.hypot(p.x - cam3.px, p.y - cam3.pz); if (d > 620) continue; let e = pedMesh.get(p.id);
-    if (!e) { if (pedBudget-- <= 0) continue; const fr = bakePed(p.look, p.busk); const m = shad(new THREE.Mesh(fr[0], propMat)); scene.add(m); e = { m, fr }; pedMesh.set(p.id, e); }
-    seen.add(p.id); const f = (p.pet && G.dogFrameDbg != null) ? G.dogFrameDbg : (p.pet && p.st === 'idle') ? 7 : pedFrame(p, false); if (e.far === undefined) { e.far = null; try { if (window.GPTPEOPLE && !p.busk && !(p.look && p.look.dog) && !p.pet && p.label !== '???') e.far = (window.GPTPEOPLE && pedBudget > 0) ? bakePed(p.look, null, false, true) : undefined; } catch (er) { e.far = null; } } { const wg = (e.far && d > LODK.ped * (G.lowSpec ? 1 : 1.6) && !(p.tell > 0)) ? e.far[f] : e.fr[f]; if (wg && wg.isBufferGeometry && e.m.geometry !== wg) {
+    if (!e) { if (pedBudget-- <= 0) continue; const fr = bakePed(p.look, p.busk); const m = shad(new THREE.Mesh(fr[0], propMat.clone())); scene.add(m); e = { m, fr }; pedMesh.set(p.id, e); }
+    seen.add(p.id); const f = (p.pet && G.dogFrameDbg != null) ? G.dogFrameDbg : (p.pet && p.st === 'idle') ? 7 : pedFrame(p, false); if (e.far === undefined) { e.far = null; try { if (window.GPTPEOPLE && !p.busk && !(p.look && p.look.dog) && !p.pet && p.label !== '???') e.far = (window.GPTPEOPLE && pedBudget > 0) ? bakePed(p.look, null, false, true) : undefined; } catch (er) { e.far = null; } } { const pedT84 = LODK.ped * (G.lowSpec ? 1 : 1.6), pedB84 = pedT84 * .15, wantFar84 = e.far && !(p.tell > 0) && (e.isFar84 ? d > pedT84 - pedB84 : d > pedT84 + pedB84); e.isFar84 = wantFar84;   // hysteresis band around the near/far swap distance to avoid flicker as the camera's distance to a ped oscillates
+      const wg = wantFar84 ? e.far[f] : e.fr[f]; if (wg && wg.isBufferGeometry && e.m.geometry !== wg) {
 e.m.geometry = wg;
 } } const idleStill = p.st !== 'dead' && p.st !== 'down' && !p.pet && !(p.look && p.look.dog) && (Math.abs(p.vx) + Math.abs(p.vy) <= 4); const idleBob = idleStill ? .012 * Math.sin(t * 1.3 + p.id * 2.63) : 0; e.m.position.set(p.x, (p.st === 'dead' ? -.5 : 0) + idleBob, p.y); e.m.rotation.y = -p.a + (idleStill ? .025 * Math.sin(t * .9 + p.id * 1.71) : 0); e.m.scale.setScalar((p.label === '???' ? 1.5 : 1) * ((p.pet || (p.look && p.look.dog)) ? ((window.G3M && G3M.TRUE_DOG && G3M.TRUE_DOG()) ? PSC.ped : PSC.dog) : PSC.ped)); if (p.tell > 0) { const w = .5 + .5 * Math.sin(t * 26), k = e.m.scale.x; e.m.scale.set(k * (1.1 + .06 * w), k * (.9 - .04 * w), k * (1.1 + .06 * w)); }   // wind-up: a coiled crouch that shivers before the attack
   // subtle idle sway: a cheap per-frame sine nudge on the existing transform (no new pose geometry), seeded by ped id so civs aren't in lockstep
+    { const fk = p.flash > 0 ? Math.min(1, p.flash / .15) : 0; const em = e.m.material.emissive; if (em) em.setRGB(fk * .7, fk * .5, fk * .5); }   // hit-flash: brief emissive tint on this ped's own cloned material, decays with p.flash
     e.m.castShadow = d < 420;
     if (!shadowOn && si < 120 && p.st !== 'dead') { dummy.makeScale(PSC.blob, 1, PSC.blob); dummy.setPosition(p.x, .35, p.y); sm.setMatrixAt(si++, dummy); } }
-  for (const [id, e] of pedMesh) if (!seen.has(id)) { scene.remove(e.m); const done = new Set(); for (const g of e.fr.concat(e.far || [])) if (!done.has(g)) { done.add(g); g.dispose(); } pedMesh.delete(id); }
+  for (const [id, e] of pedMesh) if (!seen.has(id)) { scene.remove(e.m); e.m.material.dispose(); const done = new Set(); for (const g of e.fr.concat(e.far || [])) if (!done.has(g)) { done.add(g); g.dispose(); } pedMesh.delete(id); }
   // the player
-  if (!playerMesh) { const fr = bakePed(G.PLOOK, null, true); playerMesh = { m: shad(new THREE.Mesh(fr[0], propMat)), fr }; scene.add(playerMesh.m); }
+  if (!playerMesh) { const fr = bakePed(G.PLOOK, null, true); playerMesh = { m: shad(new THREE.Mesh(fr[0], propMat.clone())), fr }; scene.add(playerMesh.m); }
+  { const fk = P.flash > 0 ? Math.min(1, P.flash / .15) : 0; const em = playerMesh.m.material.emissive; if (em) em.setRGB(fk * .7, fk * .5, fk * .5); }   // hit-flash on the player's own cloned material
   if (!G.syncParks84) G.syncParks84 = makeParkRenderer84(G, THREE, T);
   G.syncParks84(scene, P);
   const pv = !P.car && !P.dead && !G.hidePlayer; playerMesh.m.visible = pv || (P.dead && !P.car && !G.hidePlayer);
@@ -7973,8 +7984,14 @@ function updateCamera(dt, t) {
   { const ex = tx - Math.cos(cam3.yaw) * dd, ez = tz - Math.sin(cam3.yaw) * dd; if (window.G3M && G3M.OAK_R) for (const t of treesNear(ex | 0, ez | 0)) { if (t.k !== 0) continue; const R = G3M.OAK_R(t.r) + 14; if ((t.x - ex) * (t.x - ex) + (t.y - ez) * (t.y - ez) < R * R) hh = Math.min(hh, G3M.OAK_Y(t.r) - 15); } }   // stay under the oaks
   cam3.dist += (dd - cam3.dist) * Math.min(1, dt * (dd < cam3.dist ? 12 : 3)); cam3.h += (hh - cam3.h) * Math.min(1, dt * 6);
   let sx = 0, sy = 0; if (G.cam.shake > 0) { sx = U.rand(-1, 1) * G.cam.shake * .5; sy = U.rand(-1, 1) * G.cam.shake * .5; G.cam.shake *= .86; if (G.cam.shake < .3) G.cam.shake = 0; }
-  camera.position.set(tx - Math.cos(cam3.yaw) * cam3.dist + sx, cam3.h + sy, tz - Math.sin(cam3.yaw) * cam3.dist);
-  const la = car ? 40 : 24; camera.lookAt(tx + Math.cos(cam3.yaw) * la, lookH, tz + Math.sin(cam3.yaw) * la);
+  // Dialogue/cutscene camera: a slow, barely-there drift + gentle push-in while a non-driving
+  // dialog box is up, so the shot doesn't feel frozen. Purely cosmetic — it only nudges the
+  // yaw/distance used for this frame's position+lookAt, never cam3.yaw/cam3.dist themselves,
+  // so normal gameplay (driving, combat, free-roam) and the post-cutscene camera are untouched.
+  if (G.state === 'dialog' && !car) cam3.dlgT = (cam3.dlgT || 0) + dt; else cam3.dlgT = Math.max(0, (cam3.dlgT || 0) - dt * 2.5);
+  const dlgK = Math.min(1, (cam3.dlgT || 0) / 3), yawUse = cam3.yaw + (dlgK ? Math.sin((cam3.dlgT || 0) * .18) * .045 * dlgK : 0), distUse = cam3.dist * (1 - dlgK * .05);
+  camera.position.set(tx - Math.cos(yawUse) * distUse + sx, cam3.h + sy, tz - Math.sin(yawUse) * distUse);
+  const la = car ? 40 : 24; camera.lookAt(tx + Math.cos(yawUse) * la, lookH, tz + Math.sin(yawUse) * la);
   const fov = 58 + (car ? Math.min(14, Math.hypot(car.vx, car.vy) * .045) : 0) + (cw < ch ? 12 : 0); if (Math.abs(camera.fov - fov) > .2) { camera.fov += (fov - camera.fov) * .1; camera.updateProjectionMatrix(); }
   cam3.px = tx; cam3.pz = tz; G.camYaw = cam3.yaw;
 }
