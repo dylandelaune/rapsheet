@@ -280,11 +280,11 @@ const STAGE2 = [
 /* ---- m41 Full Weight ---- */
 { id: 'm41', poster: 'pelican', title: 'Full Weight', blurb: 'A coordinated raid on the Tchoupitoulas House.', start: 'police', glyph: 'T', reward: 1500, time: 2.5,
   steps: [
-    { t: 'do', f: (m, A) => { A.P('landry2', 'goon', TCH, { wpn: 'pistol', label: 'CAPT. LANDRY', group: 'raid', hostile: true, hp: 110 }); [0, 1, 2].forEach(i => A.P('inner' + i, 'goon', off(TCH, 60 * (i - 1), 40), { wpn: 'pistol', label: "LANDRY'S INNER CIRCLE", group: 'raid', hostile: true, hp: 80 })); S.flags.raidTimer = 0; } },
+    { t: 'do', f: (m, A) => { A.P('landry2', 'goon', TCH, { wpn: 'pistol', label: 'CAPT. LANDRY', group: 'raid', hostile: true, hp: 110 }); [0, 1, 2].forEach(i => A.P('inner' + i, 'goon', off(TCH, 60 * (i - 1), 40), { wpn: 'pistol', label: "LANDRY'S INNER CIRCLE", group: 'raid', hostile: true, hp: 80 })); } },
     say(['LANDRY', "Villere. Tell me you're not part of this."],
         ['VO93', "I didn't answer him. Some questions you let sit so the silence can answer them for you."]),
     afoot(TCH, 'Move in on the Tchoupitoulas House from the inside.'),
-    { t: 'kill', g: 'raid', txt: "Protect Reyes's people, isolate Landry, and neutralize his inner circle \u2014 non-lethally where possible \u2014 before the raid's timer runs out." },
+    { t: 'kill', g: 'raid', txt: "Protect Reyes's people, isolate Landry, and neutralize his inner circle \u2014 non-lethally where possible \u2014 before reinforcements arrive." },
     say(['LANDRY', "Reyes's office owns tonight. That doesn't mean she owns tomorrow."]),
     { t: 'do', f: () => { const n = (S.flags.locker || []).length;
         if (n >= 4) { S.flags.raidOutcome = 'full'; }
