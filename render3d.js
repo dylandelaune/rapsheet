@@ -7994,7 +7994,7 @@ function updateCamera(dt, t) {
   if (G.camDebug) { const o = G.camDebug; camera.position.set(o[0], o[1], o[2]); camera.lookAt(o[3], o[4], o[5]); if (camera.fov !== (o[6] || 40)) { camera.fov = o[6] || 40; camera.updateProjectionMatrix(); } cam3.px = P.x; cam3.pz = P.y; return; }   // test rigs only
   if (G.camOverride) { const o = G.camOverride; const a = t * .08; camera.position.set(o.x + Math.cos(a) * 230, 150, o.y + Math.sin(a) * 230); camera.lookAt(o.x, 20, o.y); cam3.px = o.x; cam3.pz = o.y; cam3.yaw = a + PI; G.camYaw = cam3.yaw; return; }
   if (G.riverFx) G.riverFx.tick(dt, G.input.steerV);
-  if (car) { const spd = Math.hypot(car.vx, car.vy), vf = car.vx * Math.cos(car.a) + car.vy * Math.sin(car.a); wantYaw = car.a; cam3.revT = vf < -30 ? (cam3.revT || 0) + dt : 0; if (cam3.revT > .8) wantYaw = car.a + PI; wantDist = 230 + car.spec.L * .5; wantH = 70 + (car.spec.L > 60 ? 16 : 0); lookH = 14; const k = Math.min(1, dt * (4.5 + spd * .012)); cam3.yaw += U.angd(wantYaw, cam3.yaw) * k; }
+  if (car) { const spd = Math.hypot(car.vx, car.vy), vf = car.vx * Math.cos(car.a) + car.vy * Math.sin(car.a); wantYaw = car.a; cam3.revT = vf < -30 ? (cam3.revT || 0) + dt : 0; if (cam3.revT > .8) wantYaw = car.a + PI; wantDist = 160 + car.spec.L * .5; wantH = 49 + (car.spec.L > 60 ? 16 : 0); lookH = 14; const k = Math.min(1, dt * (4.5 + spd * .012)); cam3.yaw += U.angd(wantYaw, cam3.yaw) * k; }
   else { wantDist = 58; wantH = 34; lookH = 16.5;   /* closer and lower now that people are true to scale, eased back out per owner feedback */ const I = G.input; if (I.src === 'kb') cam3.yaw += U.angd(P.a, cam3.yaw) * Math.min(1, dt * 5); else if (P.moving) { const df = U.angd(P.a, cam3.yaw); if (Math.abs(df) < 1.75) cam3.yaw += U.clamp(df, -1, 1) * Math.min(1, dt * 1.6); } }
   if (car && G.DRIVE && G.DRIVE.cam === 'close') { wantDist *= .72; wantH *= .8; } /* TOUCH */
   if (G.riverFx) G.riverFx.camera(camera);
@@ -8014,7 +8014,7 @@ function updateCamera(dt, t) {
   const dlgK = Math.min(1, (cam3.dlgT || 0) / 3), yawUse = cam3.yaw + (dlgK ? Math.sin((cam3.dlgT || 0) * .18) * .045 * dlgK : 0), distUse = cam3.dist * (1 - dlgK * .05);
   camera.position.set(tx - Math.cos(yawUse) * distUse + sx, cam3.h + sy, tz - Math.sin(yawUse) * distUse);
   const la = car ? 40 : 24; camera.lookAt(tx + Math.cos(yawUse) * la, lookH, tz + Math.sin(yawUse) * la);
-  const fov = 58 + (car ? Math.min(14, Math.hypot(car.vx, car.vy) * .045) : 0) + (cw < ch ? 12 : 0); if (Math.abs(camera.fov - fov) > .2) { camera.fov += (fov - camera.fov) * .1; camera.updateProjectionMatrix(); }
+  const fov = 58 + (cw < ch ? 12 : 0); if (Math.abs(camera.fov - fov) > .2) { camera.fov += (fov - camera.fov) * .1; camera.updateProjectionMatrix(); }
   cam3.px = tx; cam3.pz = tz; G.camYaw = cam3.yaw;
 }
 G.project = function (x, y, h) { V3.set(x, h || 0, y).project(camera); return { x: (V3.x * .5 + .5) * cw, y: (-V3.y * .5 + .5) * ch, vis: V3.z < 1 && V3.z > -1 && Math.abs(V3.x) < 1.15 && Math.abs(V3.y) < 1.15 }; };
