@@ -2098,7 +2098,7 @@ function clearLane(p, v, spd, c, s) {
         p.anim = (p.anim || 0) + moved * (13 / 148);
       }
     } else {
-      p.a = Math.atan2(p.vy, p.vx);
+      p.a += angd(Math.atan2(p.vy, p.vx), p.a) * (1 - Math.exp(-14 * streetDt));
       p.anim = (p.anim || 0) + streetDt * 13;
     }
   }
