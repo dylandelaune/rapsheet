@@ -167,7 +167,7 @@ const STAGE2 = [
     say(['VO93', "The evidence room introduces a new kind of fear: not getting caught holding a gun, but getting caught holding a camera."]),
     { t: 'collect', keep: ['cruiser'], clean: true, txt: 'Photograph the ledger pages before the suspicion meter maxes.', items: [
         { at: () => TCH(), label: 'EVIDENCE ROOM LEDGER', line: 'The dates match Picou\u2019s overtime slips exactly.', f: () => lock('ledger') } ] },
-    { t: 'until', txt: 'Slip out before anyone notices you were in there.', f: m => { m.st.q = (m.st.q || 0) + .1; S.flags.suspicion33 = Math.min(100, (S.flags.suspicion33 || 0) + .4);
+    { t: 'until', txt: 'Slip out before anyone notices you were in there.', f: (m, dt) => { m.st.q = (m.st.q || 0) + .1; S.flags.suspicion33 = Math.min(100, (S.flags.suspicion33 || 0) + 24 * (dt || 0));
         if (S.flags.suspicion33 >= 100) { meterDelta(-10, 0); G.toast('Somebody noticed the evidence room door. Cover strained, not blown.', 4); return true; }
         return m.st.t > 6; } }
   ] },

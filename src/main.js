@@ -172,7 +172,7 @@ function tickMission(dt) {
       if (st.sus >= 1) return fail('They made you. The guards radioed it in.'); if (st.lost > 7) return fail('You lost the truck.'); if (G.heatLevel() >= 2) return fail('Too much police attention.');
       if (v.routeDone) { v.ai = 'parked'; v.driver = false; next(); } break; }
     case 'wait': R.objective = s.txt || ''; if (s.f) s.f(m); if (st.t >= s.s) next(); break;
-    case 'until': { const tp = pos(s.at, m); R.objective = s.txt; R.target = tp; if (tp) M.stepMarkers.push({ x: tp.x, y: tp.y, r: 20, col: 'rgba(255,90,170,1)' }); if (s.f(m)) next(); break; }
+    case 'until': { const tp = pos(s.at, m); R.objective = s.txt; R.target = tp; if (tp) M.stepMarkers.push({ x: tp.x, y: tp.y, r: 20, col: 'rgba(255,90,170,1)' }); if (s.f(m, dt)) next(); break; }
   }
 }
 function cleanupMission(passed) {
