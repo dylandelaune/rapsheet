@@ -4,7 +4,7 @@ console.log('[boot] script-parse-complete: ' + performance.now().toFixed(0) + 'm
 'use strict';
 // Title-screen "Test: Stage Two" debug button. Defaults to true (no visible change) so that
 // hiding it for a real release is a one-line flip to false, staged here pending approval.
-const SHOW_DEBUG_BUTTON = true;
+const SHOW_DEBUG_BUTTON = false;
 const G = window.G, W = G.W, T = W.T, S = G.S, P = G.player, U = G.util, UI = G.UI, R = G.R;
 const $ = id => document.getElementById(id), PI = Math.PI;
 const SAVE_KEY = 'lagniappe84.v1';
