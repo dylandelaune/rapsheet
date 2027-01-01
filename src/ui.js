@@ -217,6 +217,42 @@ UI.shop = function () { const L = $('shopL'); L.innerHTML = ''; G.state = 'menu'
     }
   }
   drawGear84(false);
+  const closetRows = [];
+  function closetState() { if (!S.flags.cosmetics) S.flags.cosmetics = { unlocked: ['base'], equipped: 'base' }; return S.flags.cosmetics; }
+  function drawCloset() {
+    for (const row of closetRows) row.remove();
+    closetRows.length = 0;
+    const c = closetState();
+    G.OUTFIT_PRESETS.forEach(preset => {
+      const owned = c.unlocked.indexOf(preset.k) >= 0;
+      const equipped = c.equipped === preset.k;
+      const row = document.createElement('div');
+      row.className = 'item';
+      row.innerHTML = '<b></b><span></span>';
+      row.children[0].textContent = preset.n + (preset.p ? ' \u2014 $' + preset.p : '');
+      row.children[1].textContent = preset.d;
+      const b = document.createElement('button');
+      b.className = 'btn alt';
+      b.textContent = equipped ? 'Worn' : owned ? 'Wear' : 'Buy';
+      b.disabled = equipped;
+      b.addEventListener('click', () => {
+        if (b.disabled) return;
+        if (!owned) {
+          if (S.money < preset.p) { b.textContent = 'Short'; U.sting('fail'); return; }
+          S.money -= preset.p;
+          c.unlocked.push(preset.k);
+          U.sfx('cash');
+        }
+        c.equipped = preset.k;
+        G.applyOutfit(preset.k);
+        drawCloset();
+      });
+      row.appendChild(b);
+      L.appendChild(row);
+      closetRows.push(row);
+    });
+  }
+  drawCloset();
   show('shop', true); };
 $('shopX').addEventListener('click', () => { show('shop', false); G.state = 'play'; UI.playChrome(true); G.save && G.save(); });
 
@@ -1196,7 +1232,7 @@ window.addEventListener('keydown', e => {
 }, true);
 
 $('pResume').addEventListener('click', UI.resume); $('bPause').addEventListener('click', UI.pause);
-$('ptabs').addEventListener('click', e => { const p = e.target.dataset && e.target.dataset.p; if (!p) return; for (const b of $('ptabs').children) b.classList.toggle('on', b === e.target); for (const id of ['pMap', 'pStory', 'pGloss', 'pHelp', 'pDrive']) $(id).classList.toggle('on', id === p); /* TOUCH: pDrive */ if (p === 'pMap') UI.bigMap($('mapcv')); });
+$('ptabs').addEventListener('click', e => { const p = e.target.dataset && e.target.dataset.p; if (!p) return; for (const b of $('ptabs').children) b.classList.toggle('on', b === e.target); for (const id of ['pMap', 'pStory', 'pGloss', 'pHelp', 'pDrive', 'pKeys']) $(id).classList.toggle('on', id === p); /* TOUCH: pDrive, pKeys */ if (p === 'pMap') UI.bigMap($('mapcv')); if (p === 'pKeys') paintKeys(); });
 $('pSound').addEventListener('click', () => { try { const m = !AudioSys.isMuted(); AudioSys.setMuted(m); $('pSound').textContent = 'Sound: ' + (m ? 'off' : 'on'); } catch (e) {} });
 /* MUSIC */ $('pTapes').addEventListener('click', () => { try { AudioSys.init(); } catch (e) {} $('tapeIn').click(); });
 /* MUSIC */ $('tapeIn').addEventListener('change', e => { try { const n = AudioSys.addTapes(e.target.files); $('pTapes').textContent = n ? 'Your Tapes: ' + n + (n > 1 ? ' songs' : ' song') + ' \u00b7 add more' : 'Play your own songs'; } catch (x) {} e.target.value = ''; });
@@ -1505,7 +1541,9 @@ const syncTouchArt = (() => {
 UI.labels = function () { const car = !!G.player.car; const isCop = car && (G.player.car.type === 'cop' || G.player.car.type === 'fed'); $('bAct').textContent = car ? 'EXIT' : (G.actLabel || 'ENTER'); $('bFire').textContent = car ? (S.cur === 'fist' ? 'HORN' : 'FIRE') : (S.cur === 'fist' ? 'PUNCH' : S.cur === 'sicem' ? 'SIC' : 'FIRE'); $('bAlt').textContent = car ? 'BRAKE' : 'SWAP'; $('bGas').textContent = 'GAS'; $('bRadio').style.display = car ? 'flex' : 'none'; $('bLights').style.display = isCop ? 'flex' : 'none'; $('bLights').classList.toggle('dn', !!(isCop && G.player.car.siren)); syncTouchArt(); };
 
 /* TOUCH: steering zone, left 40% of the lower screen, car only. Floating anchor where the thumb lands; dead zone 8% of the radius; soft near centre, full at edge. */
-G.DRIVE = Object.assign({ steer: 'medium', slide: 'on', cam: 'far' }, (() => { try { return JSON.parse(localStorage.getItem('lagniappe84.drive')) || {}; } catch (e) { return {}; } })());
+G.DRIVE = Object.assign({ steer: 'medium', slide: 'on', cam: 'far', uiScale: '1', cb: 'off' }, (() => { try { return JSON.parse(localStorage.getItem('lagniappe84.drive')) || {}; } catch (e) { return {}; } })());
+function applyUiScale() { try { document.documentElement.style.setProperty('--uis', Number(G.DRIVE.uiScale) || 1); } catch (e) {} }
+applyUiScale();
 const STEER_R = { low: 92, medium: 64, high: 44 };
 (function steerZone() {
   const zone = $('steer'), ring = $('steerRing'), outR = ring.children[0], dzR = ring.children[1], knob = ring.children[2];
@@ -1555,8 +1593,48 @@ const STEER_R = { low: 92, medium: 64, high: 44 };
 
 /* TOUCH: driving assist settings on the pause screen, saved in localStorage 'lagniappe84.drive' */
 function paintDrive() { document.querySelectorAll('.setrow').forEach(row => { const k = row.dataset.set; row.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(G.DRIVE[k]))); }); }
-document.querySelectorAll('.setrow button').forEach(b => b.addEventListener('click', () => { const k = b.parentNode.dataset.set; G.DRIVE[k] = b.dataset.v; try { localStorage.setItem('lagniappe84.drive', JSON.stringify(G.DRIVE)); } catch (e) {} paintDrive(); if (UI.steerRefresh) UI.steerRefresh(); }));
+document.querySelectorAll('.setrow button').forEach(b => b.addEventListener('click', () => { const k = b.parentNode.dataset.set; G.DRIVE[k] = b.dataset.v; try { localStorage.setItem('lagniappe84.drive', JSON.stringify(G.DRIVE)); } catch (e) {} paintDrive(); if (k === 'uiScale') applyUiScale(); if (UI.steerRefresh) UI.steerRefresh(); }));
 paintDrive();
+
+/* TOUCH: keybind remapping, saved by core.js in localStorage 'lagniappe84.keymap' */
+const KEY_LABELS = { up: 'Move up', down: 'Move down', left: 'Move left', right: 'Move right', fire: 'Attack / fire', act: 'Interact (enter car, talk)' };
+const KEYS_RESERVED = { Escape: 1, KeyM: 1, KeyP: 1 };
+function codeLabel(code) { return code ? code.replace(/^Key/, '').replace(/^Arrow/, '') : '—'; }
+let keyListening = null;
+function paintKeys() {
+  const rows = $('keyRows');
+  if (!rows) return;
+  rows.innerHTML = '';
+  for (const action in KEY_LABELS) {
+    const row = document.createElement('div');
+    row.className = 'setrow';
+    const b = document.createElement('button');
+    b.dataset.action = action;
+    b.textContent = KEY_LABELS[action] + ': ' + (keyListening === action ? 'press a key\u2026' : codeLabel(G.KEYMAP[action]));
+    b.classList.toggle('on', keyListening === action);
+    b.addEventListener('click', () => startKeyListen(action));
+    row.appendChild(b);
+    rows.appendChild(row);
+  }
+}
+function startKeyListen(action) {
+  if (keyListening) return;
+  keyListening = action;
+  paintKeys();
+  const onKey = e => {
+    e.preventDefault();
+    keyListening = null;
+    removeEventListener('keydown', onKey, true);
+    if (KEYS_RESERVED[e.code]) { paintKeys(); return; }
+    const taken = G.keymapCodeToAction(e.code);
+    if (taken && taken !== action) { paintKeys(); return; }
+    G.setKeymapBind(action, e.code);
+    paintKeys();
+  };
+  addEventListener('keydown', onKey, true);
+}
+const pKeysResetBtn = $('pKeysReset');
+if (pKeysResetBtn) pKeysResetBtn.addEventListener('click', () => { for (const action in G.KEYMAP_DEFAULT) G.setKeymapBind(action, G.KEYMAP_DEFAULT[action]); paintKeys(); });
 
 /* ---------- the ring: bare-knuckle boxing ---------- */
 let ring = null;
@@ -1778,6 +1856,8 @@ const TEAL = "#b9e3cd";
 const PINK = "#ee896c";
 const BOX = "#000";
 
+const uiScale = () => Number(G.DRIVE && G.DRIVE.uiScale) || 1;
+
 const empty = [];
 const mask = {id:-1,name:"",t:0};
 const seen = new WeakSet();
@@ -1974,6 +2054,10 @@ return text.slice(0,a).trimEnd()+"…";
 
 function wrap(key,text,width,hi,lo,count,style) {
 text=String(text);
+
+const scale=uiScale();
+hi=Math.round(hi*scale);
+lo=Math.round(lo*scale);
 
 const prev=cache[key];
 if(prev &&
@@ -2270,7 +2354,7 @@ begin(b);
 
 line(
 time,
-"700 "+Math.min(26,b.h-1)+"px "+FONT,
+"700 "+Math.min(26*uiScale(),b.h-1)+"px "+FONT,
 n<=10?PINK:GOLD,
 b.w/2,b.h/2,b.w-8
 );
@@ -2326,7 +2410,7 @@ begin(b,fade(t),radio);
 if(radio) {
 const compact=b.h<75;
 const tiny=b.h<55;
-const size=tiny?16:compact?21:24;
+const size=(tiny?16:compact?21:24)*uiScale();
 
 const q=t.quote && wrap(
 "quote",t.quote,b.w-16,
@@ -2366,7 +2450,7 @@ tiny?13:15
 } else {
 const car=t.kind==="car";
 
-c.font=(car?26:w<520?30:36)+"px "+SCRIPT;
+c.font=(car?26:w<520?30:36)*uiScale()+"px "+SCRIPT;
 c.lineJoin="round";
 c.strokeStyle="rgba(16,10,22,.95)";
 c.lineWidth=4;
@@ -2386,8 +2470,9 @@ const b=message;
 
 begin(b,fade(toast));
 
-const hi84=Math.max(20,Math.min(34,Math.floor(b.h*.42)));
-const lo84=Math.max(18,Math.min(hi84-2,Math.floor(b.h*.3)));
+const scale84=uiScale();
+const hi84=Math.max(20*scale84,Math.min(34*scale84,Math.floor(b.h*.42*scale84)));
+const lo84=Math.max(18*scale84,Math.min(hi84-2,Math.floor(b.h*.3*scale84)));
 const p=wrap(
 "toast",toast.text,b.w-16,
 hi84,lo84,b.h>=60?3:2,"600"
@@ -2952,9 +3037,12 @@ return result;
       const p = list[i];
 
       if (p && p.label && p.st !== 'dead' && !p.inCar) {
+        const hostileLabel84 = p.hostile || p.kind === 'goon';
         add(
-          p, p, 'ped', 3, p.label, 420, 34, 1,
-          p.hostile || p.kind === 'goon' ? '#ff8a7a' : gold
+          p, p, 'ped', 3,
+          (G.DRIVE && G.DRIVE.cb === 'on' && hostileLabel84 ? '\u2620 ' : '') + p.label,
+          420, 34, 1,
+          hostileLabel84 ? '#ff8a7a' : gold
         );
       }
     }
