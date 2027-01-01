@@ -137,7 +137,9 @@ UI.tick = function (dt) { if (dlg && dlg.n < dlg.text.length) { dlg.n = Math.min
       dlg.wait += dt;
       if (dlg.wait > 1.4 + dlg.text.length * .035) { dlg.i++; if (dlg.i >= dlg.lines.length) endDialog(); else setLine(); }
     }
-  } if (ring) stepRing(dt); };
+  } if (ring) stepRing(dt);
+  if (!G.keysSeen) { const cab = G.player && G.player.car && G.player.car.type === 'taxi' && G.S.cur === 'fist';
+    $('keys').innerHTML = '<b>W/S</b> go &middot; <b>A/D</b> turn &middot; <b>F</b> car &middot; <b>J</b> or click ' + (cab ? 'horn' : 'fire') + ' &middot; <b>Space</b> handbrake &middot; <b>Q</b> weapon &middot; <b>R</b> radio &middot; <b>M</b> map'; } };
 $('dialog').addEventListener('pointerdown', e => { if (e.target.id === 'dskip') return; e.preventDefault(); advance(); });
 // Skip Scene must clear the whole scripted scene, not just this dialog box: the mission
 // runner's next() chains several say/sayf/card steps into one cutscene, so flag the chain
