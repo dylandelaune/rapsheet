@@ -135,7 +135,9 @@ UI.tick = function (dt) { { /* subtitles off: the words hide only while that lin
     // player's hands stay on the wheel.
     if (dlg.driving && dlg.n >= dlg.text.length) {
       dlg.wait += dt;
-      if (dlg.wait > 1.4 + dlg.text.length * .035) { dlg.i++; if (dlg.i >= dlg.lines.length) endDialog(); else setLine(); }
+      const vd = window.VoiceSys && VoiceSys.duration && VoiceSys.duration(dlg.lines[dlg.i][0], dlg.text);
+      const waitFor = (typeof vd === 'number' && vd > 0) ? vd + 0.4 : 1.4 + dlg.text.length * .035;
+      if (dlg.wait > waitFor) { dlg.i++; if (dlg.i >= dlg.lines.length) endDialog(); else setLine(); }
     }
   } if (ring) stepRing(dt);
   if (!G.keysSeen) { const cab = G.player && G.player.car && G.player.car.type === 'taxi' && G.S.cur === 'fist';

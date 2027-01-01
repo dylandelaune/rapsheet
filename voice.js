@@ -58,6 +58,11 @@
     return {id, pack, start, count, speaker};
   }
 
+  function duration(speaker, text) {
+    const c = lookup(speaker, text);
+    return c ? c.count * 0.024 : null;
+  }
+
   function voicePlayback(r) {
     const sp = r.clip.speaker || '';
     const dry = w.NG_VOICE_DRY === true || sp === 'GUMBO';
@@ -724,6 +729,7 @@
     say: safe(say),
     stop: safe(stop),
     kick: safe(unlock),
+    duration: safe(duration),
     enabled: () => on,
     /* true only while a dialogue line's clip is audibly playing (subtitles-off setting in ui.js) */
     speaking: () => !!(current && current.dialog && current.clip && current.started && on && !muted()),
