@@ -710,7 +710,7 @@ steps: [
 say(
 ['BEA', 'Leon! You get your ass back in here!'],
 ['LEON', 'Stay inside, Miss Bea!'],
-['LANDRY', 'POLICE! DROP IT! EVERYBODY DOWN! GET ON THE GODDAMN GROUND!'],
+['COP', 'POLICE! DROP IT! EVERYBODY DOWN! GET ON THE GODDAMN GROUND!'],
 ['LEON', 'Mister. Please don\'t get down. Please.']
 ),
 say(
@@ -719,7 +719,7 @@ say(
 ['REMY', 'All right, Leon. Look at me. You keep pointing that thing at him, he might shoot.'],
 ['LEON', 'I didn\'t shoot anybody.'],
 ['BEA', 'He didn\'t, Al!'],
-['LANDRY', 'I can see the goddamn gun, Beatrice!']
+['COP', 'I can see the goddamn gun, Beatrice!']
 ),
 say(
 ['REMY', 'How much you get?'],
@@ -740,7 +740,7 @@ say(
 ['REMY', 'Give it to me.'],
 ['LEON', 'He\'s gonna shoot me when I move.'],
 ['REMY', 'Al. He\'s giving it to me.'],
-['LANDRY', 'Then let him.']
+['COP', 'Then let him.']
 ),
 say(
 ['BEA', 'Hundred and fifty dollars.'],

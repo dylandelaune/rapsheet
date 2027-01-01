@@ -129,7 +129,7 @@ const STAGE2 = [
     say(['PICOU', "Every rookie in this house takes the envelope his first month. It's not a test you can fail quiet \u2014 only loud."],
         ['PICOU', "You're gonna hear things in this house that sound ugly from the outside. Just remember \u2014 the outside's never had to keep this city from eating itself."]),
     { t: 'choice', key: 'a3env', title: 'Taking the envelope', text: 'Picou slides it across. Refusing outright burns you before you have any cover built. How do you log it for Doucette after?', opts: [
-        { k: 'disclose', label: 'Full disclosure to Doucette', sub: "She'll trust the report. The house won't trust you." },
+        { k: 'disclose', label: 'Full disclosure to Doucette', sub: "He'll trust the report. The house won't trust you." },
         { k: 'partial', label: 'Partial \u2014 a lie of omission', sub: "The house breathes easier. Doucette files it, and keeps the receipt." }] },
     { t: 'do', f: m => { if (S.flags.a3env === 'disclose') meterDelta(-10, 15); else { meterDelta(10, -5); S.flags.a2envelope = 'partial'; } } },
     say(['VO93', "Two hundred dollars, folded in a bar napkin. I logged it the way I logged everything that month \u2014 carefully, and not quite completely."])
@@ -256,9 +256,12 @@ const STAGE2 = [
     { t: 'choice', key: 'a3hit', title: "Race or fight", text: "Yvette's apartment at Gentilly Gardens is the scene. Race Doucette's extraction team there along Lock Street and Cypress Avenue, or go in yourself.", opts: [
         { k: 'race', label: 'Race to Cypress Avenue Central and call it in', sub: 'Fastest if the roads are clear.' },
         { k: 'fight', label: 'Go in yourself, non-lethal priority', sub: 'Lethal force here spikes suspicion hard and forecloses the best epilogue.' }] },
+    { t: 'do', f: m => { m.hitDriveStart = performance.now(); } },
     { t: 'go', at: kerb(() => GARDENS('m39')), r: 140, veh: 'cruiser', keep: ['cruiser'], txt: "Get to Yvette's apartment at Gentilly Gardens." },
+    { t: 'do', f: m => { S.flags.hitRace = (performance.now() - m.hitDriveStart) / 1000; } },
     { t: 'until', txt: 'How it plays out depends on whether you made it in time and how.', f: m => { m.st.q = (m.st.q || 0) + .1;
-        if (m.st.t > 14) { const lethal = S.flags.a3hit === 'fight' && Math.random() < .15;
+        if (m.st.t > 14) { const drive = S.flags.hitRace || 10, swing = Math.max(-1, Math.min(1, (drive - 10) / 10)) * .05;
+          const lethal = S.flags.a3hit === 'fight' && Math.random() < (.15 + swing);
           if (lethal) { S.flags.yvetteAlive = false; S.flags.lethalM39 = true; meterDelta(0, -20); }
           else { S.flags.yvetteAlive = true; }
           return true; } return false; } },
@@ -330,6 +333,9 @@ const STAGE2 = [
     { t: 'sayf', f: () => [['DOUCETTE', (S.flags.locker || []).includes('suggs-link')
         ? "Suggs is a name in an indictment now, not a rumor on a bar napkin. Whatever's left of him, it's public."
         : "Suggs is still a ghost on paper. Somebody in that house made sure of it."]] },
+    { t: 'sayf', f: () => [['VO93', S.flags.a2envelope === 'partial'
+        ? "Two hundred dollars in a bar napkin, my first month. I never did tell Doucette the whole truth on that one, not even now."
+        : "I told Doucette the truth about that envelope my first month. It didn't make the job easier. It made it mine."]] },
     { t: 'sayf', f: () => [['REYES', S.flags.suppressedComplaint
         ? "We found Yvette's complaint in a drawer, in the sergeant's own handwriting. Buried, not destroyed. He wasn't even smart about it."
         : "Yvette's complaint is the first page of the file that buried this house. She filed it so somebody would have to look."]] },
@@ -344,7 +350,9 @@ const STAGE2 = [
         card('STAGE TWO \u00b7 THE END', 'Full and Fair', 'a department New Crescent can trust', 'title') ],
       no: [ { t: 'branch', f: () => S.flags.raidOutcome === 'disrupted', yes: [
           card('STAGE TWO \u00b7 THE END', 'Disrupted, Not Dismantled', 'the Gardens, under a different name', 'title') ],
-        no: [ card('STAGE TWO \u00b7 THE END', 'Clean but Costly', 'trusted by no one, believed by enough', 'title') ] } ] }
+        no: [ { t: 'branch', f: () => S.flags.cleanHands === false, yes: [
+              card('STAGE TWO \u00b7 THE END', 'Costly, Not Clean', "he crossed a line he can't un-cross", 'title') ],
+            no: [ card('STAGE TWO \u00b7 THE END', 'Clean but Costly', 'trusted by no one, believed by enough', 'title') ] } ] } ] }
   ] }
 ];
 
