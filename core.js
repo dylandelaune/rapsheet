@@ -4213,6 +4213,7 @@ function populate(dt) {
 }
 
 /* ---------------- player ---------------- */
+let radioPreloaded = false;
 function enterExit() {
 if (G.streetcarRide84) return;
   if (P.car) { const v = P.car, c = Math.cos(v.a), s = Math.sin(v.a); if (Math.hypot(v.vx, v.vy) > (v.fireT ? 220 : 130)) { G.toast('Slow down first.'); return; }
@@ -4232,6 +4233,15 @@ if (G.streetcarRide84) return;
     p.inCar = true;
   }
   try { AudioSys.radio(true); } catch (e) {}
+  if (!radioPreloaded && window.VoiceSys && window.FLAVOR && FLAVOR.radio) {
+    radioPreloaded = true;
+    const lines = [];
+    for (const id in FLAVOR.radio) {
+      const arr = FLAVOR.radio[id];
+      if (Array.isArray(arr)) arr.forEach(text => lines.push(['DJ_' + id, text]));
+    }
+    VoiceSys.scene(lines);
+  }
   if (G.onEnterCar) G.onEnterCar(v);
 }
 G.enterExit = enterExit;

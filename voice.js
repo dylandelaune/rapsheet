@@ -723,6 +723,7 @@
     line: safe(line),
     say: safe(say),
     stop: safe(stop),
+    kick: safe(unlock),
     enabled: () => on,
     /* true only while a dialogue line's clip is audibly playing (subtitles-off setting in ui.js) */
     speaking: () => !!(current && current.dialog && current.clip && current.started && on && !muted()),
@@ -731,7 +732,7 @@
   };
 
   // Keep gesture listeners available for Safari interruption recovery.
-  ['pointerdown', 'touchend', 'keydown'].forEach(type => {
+  ['pointerdown', 'touchend', 'keydown', 'click'].forEach(type => {
     d.addEventListener(type, safe(() => {
       touched = true;
       if (!tapped || !primed || !ctx || ctx.state !== 'running') unlock();
