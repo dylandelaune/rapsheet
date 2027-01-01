@@ -2035,6 +2035,7 @@ function playerAttack() {
     P._chainUntil = fightTime + P.cd + .34; cancelTell(p);
     hurtPed(p, Math.max(1, Math.round(w.dmg * (big ? 1.16 : .53) * (counter ? 1.55 : 1))), true, P.x, P.y);
     p._stun = big ? .44 : counter ? .32 : .22; p._stunEnd = fightTime + p._stun; p.cd = Math.max(p.cd || 0, p._stun + .11); p._ka = a; p._kick = big ? 25 : 7; p.vx = Math.cos(a) * p._kick * 12; p.vy = Math.sin(a) * p._kick * 12;
+    puff(p.x, p.y, '#fff', big ? 5 : 3); G.cam.shake = Math.max(G.cam.shake || 0, big ? 3.5 : 1.6);
     if (p.st !== 'dead' && p.kind === 'civ' && !p.mission && !p.invuln && !p.pet) { if (Math.random() < .4) { p.prev = 'walk'; p.st = 'down'; p.t = 1.6; } bark(p, 'hit', true); }
     sfx('punch'); scare(P.x, P.y, 150); return;
   }
