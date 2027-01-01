@@ -127,6 +127,7 @@ const KEYMAP_LS_KEY = 'lagniappe84.keymap';
 function loadKeymap() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(KEYMAP_LS_KEY)); } catch (e) {}
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = null;
   return Object.assign({}, KEYMAP_DEFAULT, saved || {});
 }
 G.KEYMAP_DEFAULT = KEYMAP_DEFAULT;
@@ -2009,7 +2010,12 @@ function enemyAI(p, dt) {
     else { p.cd = Math.max(.56, w.rate * (p.wpn === 'shotgun' ? 2 : 1.36)) + rand(.15, .38); if (d < w.range && (!cop || !l || (l >= 4 && !shotWait))) { if (cop && l) shotWait = rand(4.8, 7.8); const spread = cop ? .26 : clamp(9.5 / Math.max(65, d), .045, .125); fire(p, p.a + rand(-spread, spread), p.wpn, false); } }
     return;
   }
-  if (!p.see) { p.bustT = 0; const g = cop && l ? searchPoint(p, dt) : fieldTarget(p.x, p.y, 2); movePed(p, (g ? g.x : q.x) - p.x, (g ? g.y : q.y) - p.y, cop ? 112 : 98, dt); return; }
+  if (!p.see) { p.bustT = 0; const g = cop && l ? searchPoint(p, dt) : fieldTarget(p.x, p.y, 2); const gx = g ? g.x : q.x, gy = g ? g.y : q.y, hox = p.x, hoy = p.y, hspd = cop ? 112 : 98;
+    movePed(p, gx - p.x, gy - p.y, hspd, dt);
+    if (Math.abs(p.x - hox) + Math.abs(p.y - hoy) < hspd * dt * .3) { p._huntStuckT = (p._huntStuckT || 0) + dt;
+      if (p._huntStuckT > .6) { p._huntStuckT = 0; const side = Math.random() < .5 ? 1 : -1, ang = Math.atan2(gy - p.y, gx - p.x) + side * Math.PI / 2; movePed(p, Math.cos(ang) * 10, Math.sin(ang) * 10, hspd, dt); }
+    } else p._huntStuckT = 0;
+    return; }
   p._scan = 0; p.a += angd(a, p.a) * easeK(15, dt);
   if (bust) { const slow = !P.car || Math.hypot(q.vx, q.vy) < 28; if (d < 22 && slow && !underFire) { p.bustT = (p.bustT || 0) + dt; if (p.bustT >= 1.1 && !P.dead) { p.bustT = 0; if (G.onBusted) G.onBusted(); } } else p.bustT = decay(p.bustT, .65 * dt); }
   const close = bust || melee, want = close ? 16 : Math.min(w.range * .54, 146);
