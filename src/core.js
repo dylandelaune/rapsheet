@@ -1746,6 +1746,23 @@ function stepVehicle(v, dt, thr, steer, hb) {
       const imp = -(v.vx * nx + v.vy * ny);
       if (imp > 0) { const kick = imp * (imp > 105 ? 1.09 : 1); v.vx += kick * nx; v.vy += kick * ny; if (imp > impact) { impact = imp; ix = roadProbe.x - nx * r; iy = roadProbe.y - ny * r; } }
     }
+    // the front/rear probes above are a centerline capsule and round off the body's sharp
+    // corners; at a glancing angle a corner can clear the capsule while still inside a wall
+    // tile, so also probe the four actual corners with a small radius to catch that case
+    const cr = 3, clx = arm + r - cr, cly = r - cr;
+    for (let cxk = -1; cxk <= 1; cxk += 2) for (let cyk = -1; cyk <= 1; cyk += 2) {
+      const ox = clx * cxk, oy = cly * cyk;
+      const x = v.x + c * ox - s * oy, y = v.y + s * ox + c * oy; roadProbe.x = x; roadProbe.y = y;
+      const hit = pushOut(
+        roadProbe, cr, loose,
+        startX84 + startCos84 * ox - startSin84 * oy,
+        startY84 + startSin84 * ox + startCos84 * oy
+      ); if (!hit) continue;
+      const nx = hit.nx, ny = hit.ny, dx = roadProbe.x - x, dy = roadProbe.y - y;
+      v.x += dx; v.y += dy;
+      const imp = -(v.vx * nx + v.vy * ny);
+      if (imp > 0) { const kick = imp * (imp > 105 ? 1.09 : 1); v.vx += kick * nx; v.vy += kick * ny; if (imp > impact) { impact = imp; ix = roadProbe.x - nx * cr; iy = roadProbe.y - ny * cr; } }
+    }
     const mark84 = !pivot && !v.dead && !v.fireT && (mine || v.driver) &&
       v.type !== 'streetcar' && v.type !== 'float' && (hard84 || v.skid);
     const ink84 = mark84 ? clamp(.25 + speed / 1200 + Math.abs(l) / 380, .28, .62) : 0;
