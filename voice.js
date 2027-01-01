@@ -479,17 +479,21 @@
   }
 
   function say(speaker, text, opts) {
-    if (!on || !tapped || muted() || blocked()) return;
+    // Returns true if a request was actually queued, false if this call was
+    // silently dropped (muted/blocked/out-prioritized/no clip). Callers that
+    // can't afford a silent, unretried drop (see radio()'s djTimer) use this
+    // to know whether they need to try again.
+    if (!on || !tapped || muted() || blocked()) return false;
 
     opts = opts || {};
 
     const prio = opts.prio === 0 || opts.prio === 1 ? opts.prio : 2;
 
     // Pending requests also hold their priority.
-    if (current && (current.prio > prio || !prio)) return;
+    if (current && (current.prio > prio || !prio)) return false;
 
     const clip = lookup(speaker, text);
-    if (!clip) return;
+    if (!clip) return false;
 
     finish(current, true);
 
@@ -507,6 +511,7 @@
     }), 2500);
 
     begin(r);
+    return true;
   }
 
   // Screen watcher.
@@ -549,11 +554,20 @@
 
     clearTimeout(djTimer);
 
-    djTimer = setTimeout(safe(() => {
-      if (!d.hidden && w.G === g && g.radioFx === fx && fx.line) {
-        say('DJ_' + fx.st.id, fx.line, {prio: 1, duck: 0.7});
+    // fresh(fx) only fires once per station-change, so a dropped say() here
+    // used to mean that keypress's DJ line was lost for good — typically
+    // because a toast/bark (prio 2) happened to be current at that exact
+    // 450ms mark. say() returns false on any such drop; retry a few times
+    // (prio-2 toasts are short-lived) instead of giving up on the first try.
+    let tries = 0;
+    const attempt = () => {
+      if (d.hidden || w.G !== g || g.radioFx !== fx || !fx.line) return;
+      if (!say('DJ_' + fx.st.id, fx.line, {prio: 1, duck: 0.7}) && ++tries < 5) {
+        djTimer = setTimeout(safe(attempt), 350);
       }
-    }), 450);
+    };
+
+    djTimer = setTimeout(safe(attempt), 450);
   }
 
   function barkVoice(L) {
