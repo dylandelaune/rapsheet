@@ -986,7 +986,7 @@ function movePed(p,dx,dy,sp,dt) {
     p.x+=p.vx*dt;
     p.y+=p.vy*dt;
     p.a+=angd(Math.atan2(dy,dx),p.a)*Math.min(1,10*dt);
-    p.anim+=dt*sp*.16;
+    p.anim+=dt*sp*Math.PI*0.88/(10+0.18*sp); // match hero's pace84 stride-length scaling (exertion84) so ped gait cadence vs. speed lines up with the player's
     pushOut(p,6);
   }
   ambCheckFeet(p);
