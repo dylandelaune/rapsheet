@@ -1200,7 +1200,7 @@ function open84() {
   function list(msg = '', focus = 0) {
     page('Case Files', close);
     status.textContent = msg || (paused && !F.allowed() ? 'Finish your current job before saving.' : '');
-    el('p', "Progress is saved. You'll return home when you load.");
+    el('p', paused && !F.allowed() ? "Your autosave keeps your progress, but the job you're on restarts when you load. Finish it to save to a slot." : "Progress is saved. You'll return home when you load.");
     for (let i = 0; i <= 10; i++) {
       const f = F.read(i);
       const b = button(label(f), () => select(f));

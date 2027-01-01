@@ -514,7 +514,7 @@ function boot() {
   const go = fn => () => { try { AudioSys.init(); window.VoiceSys && window.VoiceSys.kick && window.VoiceSys.kick(); AudioSys.theme && AudioSys.theme(false); AudioSys.setStation(Math.floor(Math.random() * AudioSys.stations.length)); AudioSys.radio(false); } catch (e) {} U.sfx('select'); fn(); };
   $('title').addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button')) return; try { AudioSys.init(); AudioSys.theme && AudioSys.theme(true); } catch (err) {} });
   $('tStart').addEventListener('click', go(G.newGame)); $('tCont').addEventListener('click', go(G.continueGame));
-  if ($('tStage2')) { if (SHOW_DEBUG_BUTTON) $('tStage2').addEventListener('click', go(G.newGameStage2)); else $('tStage2').style.display = 'none'; }
+  if ($('tStage2')) { if (SHOW_DEBUG_BUTTON) { const jump = go(G.newGameStage2); $('tStage2').addEventListener('click', () => { const cur = loadObj(); if (cur && cur.mi > 0 && !window.confirm('TEST: ACT THREE starts a fresh 1993 test game and replaces your autosave (' + cur.mi + ' jobs done). Saved slots in Load Game are not touched. Continue?')) return; jump(); }); } else $('tStage2').style.display = 'none'; }
   $('title').classList.remove('loading');
 
   G.files84.start = data => go(() => {
