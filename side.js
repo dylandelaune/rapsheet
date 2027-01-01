@@ -157,7 +157,7 @@ function step(m){
 }
 function updateOffers(){
  let f=flags(),next=G.MISSIONS[S.mi]?.start,starts=new Set();
- let ok=d=>S.mi>=d.need&&d.start!==next&&!(d.giver==='BOUCH'&&S.mi>=15)&&!(d.id==='side_good_boy'&&G.gumbo&&G.gumbo.st==='follow'); // Boucherie dies in job 14 (index 14): no side work from a dead man; Gumbo can't be the "missing" dog while she's actively following Dalton
+ let ok=d=>S.mi>=d.need&&d.start!==next&&!(d.giver==='BOUCH'&&S.mi>=14)&&!(d.id==='side_good_boy'&&G.gumbo&&G.gumbo.st==='follow'); // Boucherie dies in m14 "Ash Wednesday" (index 13): completing it sets S.mi=14, so S.mi>=14 (not >=15) is the first moment he's dead; no side work from a dead man. Gumbo can't be the "missing" dog while she's actively following Dalton
  // d.start!==next: avoids a side job's marker overlapping the next main-story mission's own start marker at the same corner
  let j=data.jobs.filter(d=>{
  if(!ok(d)||f.jobs.includes(d.id)||starts.has(d.start))return false;
