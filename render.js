@@ -126,7 +126,7 @@ function drawHUD(t, dt) {
   const hh = Math.floor(S.time), mm = Math.floor((S.time % 1) * 60), clockTxt = (hh % 12 || 12) + ':' + (mm < 10 ? '0' : '') + mm + (hh < 12 ? ' AM' : ' PM'); c.font = '600 ' + 16 * uis84 + 'px ' + FONT; c.textAlign = 'center'; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(clockTxt, rx + 1, ry + rr0 + 5 + 15 * uis84); c.fillStyle = '#fffbed'; c.fillText(clockTxt, rx, ry + rr0 + 4 + 15 * uis84);
   { R.stT = (R.stT || 0) - dt; if (R.stT <= 0) { R.stT = .4; R.street = W.streetAt(P.x, P.y); } if (R.street) { c.font = '600 ' + 16 * uis84 + 'px ' + FONT; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(R.street, rx + 1, ry + rr0 + 40); c.fillStyle = '#b9e3cd'; c.fillText(R.street, rx, ry + rr0 + 39); } }
   // Stage Two meters (crew trust / task-force confidence): one self-contained block under the radar, clock and street name. Label + number always drawn, so colour is never the only cue; the notch marks 25, the level jobs 38 and 40 ask for.
-  if (S.mi >= 29 && S.mi < G.MISSIONS.length && S.flags && Number.isFinite(S.flags.crewTrust) && Number.isFinite(S.flags.tfConfidence)) {
+  if (G.era93 && G.era93() && S.mi < G.MISSIONS.length && S.flags && Number.isFinite(S.flags.crewTrust) && Number.isFinite(S.flags.tfConfidence)) {
     const mx84 = rx - rr0, mw84 = rr0 * 2, rh84 = 13 * uis84 + 9; let my84 = ry + rr0 + 12 + 40 * uis84;
     c.font = '700 ' + 11 * uis84 + 'px ' + FONT;
     for (const [lab84, raw84, col84] of [['CREW TRUST', S.flags.crewTrust, '#f2d59b'], ['TASK FORCE', S.flags.tfConfidence, '#6fe0d0']]) {

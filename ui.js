@@ -263,7 +263,7 @@ UI.shop = function () { const L = $('shopL'); L.innerHTML = ''; G.state = 'menu'
   function drawSnitch() {
     for (const row of snitchRows) row.remove();
     snitchRows.length = 0;
-    if (!(S.mi >= 29)) return;   // m29 is array index 28 (m5river in river84.js is never merged into G.MISSIONS, so no shift exists); S.mi is a completed-mission count, and S.mi>=29 means m29's first step (which resets both meters to 50) has already run
+    if (!(G.era93 && G.era93())) return;   // m29 is array index 28; S.mi is the in-progress mission's own index (not yet incremented until it completes), so a literal S.mi>=29 check only goes true after m29 itself is already finished. Use G.era93() (S.mi >= m29's real index) so this (and the Act Three meter HUD in render.js) is live from the moment m29 starts, matching core.js/flavor.js/main.js/render3d.js, which all gate the same way.
     const defs = [
       { k: 'crewTrust', n: 'Pay a Snitch in the House', d: 'Cash, quiet, for a word in the right ear. Raises crew trust.' },
       { k: 'tfConfidence', n: 'Pay an Informant for Doucette', d: "Buys confidence in what you're feeding the task force." }

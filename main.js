@@ -352,7 +352,7 @@ function valid84(o) {
     Number.isFinite(o.money) && Number.isFinite(o.time) &&
     Array.isArray(o.dbl) && o.dbl.every(x => typeof x === 'string' || Number.isInteger(x)) &&
     obj(o.wpn) && typeof o.cur === 'string' && !!G.WEAPON[o.cur] && obj(o.flags) &&
-    Number.isFinite(o.hurt) && Number.isFinite(o.fares));
+    (o.hurt === undefined || Number.isFinite(o.hurt)) && (o.fares === undefined || Number.isFinite(o.fares)));
 }
 
 G.save = function () {
