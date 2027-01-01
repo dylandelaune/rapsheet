@@ -21,7 +21,7 @@ const OR = 'rgba(255,140,40,1)', TEAL = 'rgba(111,224,208,1)';
 /* ================= A2 : places by name, timers by distance ================= */
 const A2 = G.A2 = {};
 const memo = new Map();
-const lazy = (k, f) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k); };
+const lazy = (k, f) => { if (!memo.has(k)) { const v = f(); if (v == null) return v; memo.set(k, v); } return memo.get(k); };
 const tc = (tx, ty) => ({ x: (tx + .5) * T, y: (ty + .5) * T });
 const foot = (tx, ty) => { const t = W.tileAt(tx, ty); return t === TT.WALK || t === TT.PLAZA || t === TT.WHARF || t === TT.LEVEE || t === TT.GRASS || t === TT.DIRT || t === TT.LOT || t === TT.SAND; };
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
