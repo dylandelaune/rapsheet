@@ -331,7 +331,7 @@ function wallsBox(get,kind,x0,z0,x1,z1,y0,y1,st,col,groundToo) {
 
   const ground=groundToo?get(kind+'|ground'):null;
   const above=upper?get(kind+'|upper'):null;
-  const repeats=Math.max(1,Math.round((y1-split)/STOREY));
+  const repeats=Math.max(1,(y1-split)/STOREY);
 
   // Reused for every face. The caller's colour stays untouched.
   const low=col.clone();
@@ -7876,7 +7876,7 @@ function syncEntities(t, night) {
     if (m.userData.sr && !(v.tell > 0)) { const on = v.siren && !v.dead, f = (t * 6 | 0) % 2; m.userData.sr.material.color.setHex(on && f ? 0xff3030 : 0x551111); m.userData.sb.material.color.setHex(on && !f ? 0x3060ff : 0x111155); }
     doorRotate84(v, m);
     if (v.doorAnimStart && v === (P.car || G.lastCar)) doorFlash84(v);
-    m.userData.beam.visible = night > .25 && v.driver && !v.dead && v.type !== 'float' && d < 700;
+    m.userData.beam.visible = beamMat.opacity > .004 && v.driver && !v.dead && v.type !== 'float' && d < 700;
     if (m.userData.brk) { const ud = m.userData, f = v.vx * Math.cos(v.a) + v.vy * Math.sin(v.a), now = t, ddt = now - (ud.bt || now); if (ddt > .05) { const dec = (Math.abs(ud.bf || 0) - Math.abs(f)) / ddt; ud.bon = (dec > 55 && Math.abs(f) > 6) || (v === P.car && G.input && G.input.brake) ? .25 : Math.max(0, (ud.bon || 0) - ddt); ud.bf = f; ud.bt = now; } else if (!ud.bt) { ud.bt = now; ud.bf = f; } ud.brk.visible = ud.bon > 0 && d < 520 && !v.dead; } }
   for (const [id, m] of vehMesh) if (!seen.has(id)) { scene.remove(m); m.material.dispose(); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.doorMat) m.userData.doorMat.dispose(); if (m.userData.dmgMesh) m.userData.dmgMesh.geometry.dispose(); vehMesh.delete(id); }
   // river traffic: paddlewheelers and barges running the length of the river, decorative only (not baked - they move)
@@ -7884,7 +7884,7 @@ function syncEntities(t, night) {
     for (const r of G.riverCraft) { const d = Math.hypot(r.x - cam3.px, r.y - cam3.pz); if (d > 2200) continue; rseen.add(r.id);
       let m = riverCraftMesh.get(r.id);
       if (!m) { try { m = r.kind === 'steamboat' ? G3M.steamboat() : G3M.barge(); } catch (e) { continue; } if (r.kind === 'steamboat' && m.children[1]) m.children[1].name = 'paddle'; toonTree(m); scene.add(m); riverCraftMesh.set(r.id, m); }
-      m.position.set(r.x, -1, r.y); m.rotation.y = -r.a; m.visible = d < 2000;
+      const craftWaterY = seaMesh ? seaMesh.position.y : -1.5; m.position.set(r.x, craftWaterY - 1.2, r.y); m.rotation.y = -r.a; m.visible = d < 2000;
       if (r.kind === 'steamboat') { const w = m.getObjectByName('paddle'); if (w) w.rotation.x = t * r.dir * 2.4; }
     }
     for (const [id, m] of riverCraftMesh) if (!rseen.has(id)) { scene.remove(m); riverCraftMesh.delete(id); }
@@ -7983,7 +7983,7 @@ function updateCamera(dt, t) {
   const bx = tx - Math.cos(cam3.yaw) * wantDist, bz = tz - Math.sin(cam3.yaw) * wantDist; const free = camBlocked(tx, tz, bx, bz); let dd = Math.min(wantDist, free), hh = wantH + Math.min(30, (wantDist - dd) * .5); if (cam3.tree) { dd = Math.min(dd, 46); hh = Math.min(hh, 24); lookH = 14; }
   { const ex = tx - Math.cos(cam3.yaw) * dd, ez = tz - Math.sin(cam3.yaw) * dd; if (window.G3M && G3M.OAK_R) for (const t of treesNear(ex | 0, ez | 0)) { if (t.k !== 0) continue; const R = G3M.OAK_R(t.r) + 14; if ((t.x - ex) * (t.x - ex) + (t.y - ez) * (t.y - ez) < R * R) hh = Math.min(hh, G3M.OAK_Y(t.r) - 15); } }   // stay under the oaks
   cam3.dist += (dd - cam3.dist) * Math.min(1, dt * (dd < cam3.dist ? 12 : 3)); cam3.h += (hh - cam3.h) * Math.min(1, dt * 6);
-  let sx = 0, sy = 0; if (G.cam.shake > 0) { sx = U.rand(-1, 1) * G.cam.shake * .5; sy = U.rand(-1, 1) * G.cam.shake * .5; G.cam.shake *= .86; if (G.cam.shake < .3) G.cam.shake = 0; }
+  let sx = 0, sy = 0; if (G.cam.shake > 0) { const shk84 = G.DRIVE && G.DRIVE.shake === 'off' ? 0 : G.DRIVE && G.DRIVE.shake === 'reduced' ? .4 : 1; /* screen shake setting */ sx = U.rand(-1, 1) * G.cam.shake * .5 * shk84; sy = U.rand(-1, 1) * G.cam.shake * .5 * shk84; G.cam.shake *= .86; if (G.cam.shake < .3) G.cam.shake = 0; }
   // Dialogue/cutscene camera: a slow, barely-there drift + gentle push-in while a non-driving
   // dialog box is up, so the shot doesn't feel frozen. Purely cosmetic — it only nudges the
   // yaw/distance used for this frame's position+lookAt, never cam3.yaw/cam3.dist themselves,
@@ -8294,6 +8294,11 @@ G.draw3D = function (t, dt) {
   const night = sk ? sk.night : G.darkness() / .56;
   if (sk) {
     scene.fog.color.set(sk.fog);
+    // Baseline sync so the procedural skydome/sea shaders never sit frozen at their
+    // black init colour when toon FX is off or has failed (FX.toon gates fxFrame,
+    // which is the only other place these uniforms are written).
+    SKYU.uTop.value.set(sk.top); SKYU.uHor.value.set(sk.horizon); SKYU.uFogC.value.set(sk.fog); SKYU.uCloud.value.set(sk.horizon); SKYU.uNight.value = night; SKYU.uTime.value = t; SKYU.uSunCol.value.set(sk.sun); SKYU.uMoonCol.value.set(sk.sun);
+    SEAU.uFogC.value.set(sk.fog); SEAU.uTime.value = t;
     hemi.color.set(sk.top).lerp(COL.set(0xdfeaff), .5); hemi.groundColor.set(sk.horizon).lerp(COL.set(0x8a6f58), .55).multiplyScalar(.75 + .25 * (1 - night)); hemi.intensity = (.33 + sk.ambI * .62) * (1 - night * .46);
     sun.color.set(sk.sun); sun.intensity = sk.sunI * (.92 + night * .2);
     // keep the sun high enough that shadows stay readable, and snap the shadow frustum to whole texels so edges do not crawl
@@ -8303,6 +8308,7 @@ G.draw3D = function (t, dt) {
     sun.position.set(fx + dx * 800, (fy || 0) + dy * 800, fz + dz * 800); sun.target.position.set(fx, fy || 0, fz);
     if (Math.abs(S.time - skyT) > .04) { skyT = S.time; try { const tx = G3T.skyTexture(sk); if (skyDome.material.map !== tx) { skyDome.material.map = tx; skyDome.material.needsUpdate = true; } } catch (e) {} } }
   scene.fog.near = (S.parade ? 620 : 560) - night * 220; scene.fog.far = (G.lowSpec ? 940 : 1190) - night * 120;
+  SEAU.uFog.value.set(scene.fog.near, scene.fog.far);
   skyDome.position.set(cam3.px, -60, cam3.pz);
   for (const g of chunks.values()) { syncProps84(g); const d = Math.hypot(g.userData.cx - cam3.px, g.userData.cz - cam3.pz); g.visible = d < scene.fog.far + CS * .75; if (g.userData.lod) { /* near detail by distance to the chunk's edge, not its centre: 385 / 760 to the centre of a 384-unit chunk kept undetailed chunks at least 114 / 489 units away, and a 576-unit chunk's centre is too far from its own corners for that */ const ex = Math.max(0, Math.abs(g.userData.cx - cam3.px) - CS / 2), ez = Math.max(0, Math.abs(g.userData.cz - cam3.pz) - CS / 2), nr = Math.hypot(ex, ez) < (G.lowSpec ? 114 : 489); g.userData.lod[0].visible = nr; g.userData.lod[1].visible = !nr; } if (g.userData.streak) g.userData.streak.visible = d < 780 && ((g.userData.cx - cam3.px) * Math.cos(cam3.yaw) + (g.userData.cz - cam3.pz) * Math.sin(cam3.yaw)) > -CS * .8;   // reflection streaks only where they can be seen
     const sv = d < (G.lowSpec ? 560 : 760); if (g.userData.lbl) for (const m of g.userData.lbl) m.visible = m.userData.lit ? d < 900 : sv; if (g.userData.signs && g.userData.sv !== sv) { g.userData.sv = sv; for (const m of g.userData.signs) m.visible = sv || !!m.userData.sign; } }

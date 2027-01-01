@@ -208,7 +208,7 @@ function pass() {
   const m = M.cur, def = m.def, silent = m.silent; cleanupMission(true); if (def.side) return G.SIDE.pass(def); // SIDE
   if (silent) { M.armed = true; return; }
   S.mi++; if (def.reward) G.giveMoney(def.reward); P.hp = Math.min(100, P.hp + 40);
-  UI.banner('JOB DONE', def.title + (def.reward ? '  \u00b7  +$' + def.reward.toLocaleString('en-US') : ''), false, 3600); try { AudioSys.sting('pass'); } catch (e) {}
+  if (def.id !== 'm43') UI.banner('JOB DONE', def.title + (def.reward ? '  \u00b7  +$' + def.reward.toLocaleString('en-US') : ''), false, 3600); try { AudioSys.sting('pass'); } catch (e) {}
   const mn = +def.id.slice(1), X = G.X2 || {}; if (X.radio_news && X.radio_news[mn]) M.news = X.radio_news[mn]; { const ch = { 3: 1, 6: 2, 9: 3, 11: 4, 13: 5, 18: 6, 23: 7, 26: 8 }[mn]; if (ch && X.reflections) M.reflect = X.reflections[ch]; }
   const H = G.HEADLINES && G.HEADLINES[def.id.slice(1)]; if (H) setTimeout(() => { if (G.state === 'play') { G.toast('THE CRESCENT COURIER: ' + H[0], 8); if (H[1]) G.toast('ALSO TODAY: ' + H[1], 8); } }, 4200);
   if (def.id === 'm14' && G.MISSIONS[S.mi]) { S.flags.a2told = 1; setTimeout(() => { if (G.state === 'play') G.toast(ACT2_HINT, 10); }, 12500); }   // Act One is over, the game is not: point at job 15
@@ -242,7 +242,7 @@ function downed(title, where, reason) {
   if (hadM) { const def = M.cur.def; cleanupMission(false); M.retry = def; }
   P.dead = true; UI.banner(title, hadM ? (/^job blown/i.test(reason || '') ? reason : 'Job blown. ' + reason) : (where === 'police' ? 'Bail came out of your pocket.' : 'Providence General patched you up. It was not free.'), true, 3000);
   setTimeout(() => UI.fade(true), 1500);
-  setTimeout(() => { const L = W.LOC[where]; P.x = L.x; P.y = L.y; P.hp = 100; P.dead = false; P.inv = 3; G.setHeat(0); clearCops(); const fee = Math.min(S.money, Math.max(50, Math.round(S.money * .12))); S.money -= fee; if (where === 'police') { S.wpn.pistol = S.wpn.shotgun = S.wpn.smg = 0; S.cur = 'fist'; } S.time = (S.time + 3) % 24; G.cam.x = P.x; G.cam.y = P.y; UI.fade(false); G.downing = false; if (M.retry) setTimeout(promptRetry, 900); }, 2600);
+  setTimeout(() => { const L = W.LOC[where]; P.x = L.x; P.y = L.y; P.hp = 100; P.dead = false; P.inv = 3; G.setHeat(0); clearCops(); const fee = Math.min(S.money, 2000, Math.max(50, Math.round(S.money * .12))); S.money -= fee; if (where === 'police') { S.wpn.pistol = S.wpn.shotgun = S.wpn.smg = 0; S.cur = 'fist'; } S.time = (S.time + 3) % 24; G.cam.x = P.x; G.cam.y = P.y; UI.fade(false); G.downing = false; if (M.retry) setTimeout(promptRetry, 900); }, 2600);
 }
 
 /* ---------------- services & world extras ---------------- */
@@ -457,7 +457,7 @@ function tickTitle(ts) { if (!titleCv || calm && titleSz === window.innerWidth +
 function enterPlay() { $('title').classList.remove('on'); UI.dropPoster($('title')); titleCv = null; G.refreshStreet84 = () => UI.labels(); G.hidePlayer = !!G.streetcarRide84; G.camOverride = null; G.cam3.init = false; G.state = 'play'; UI.playChrome(true); UI.labels(); G.syncOutfit(); }
 G.newGame = function () {
   if (G.resetProps84) G.resetProps84();
-  if (M.cur) cleanupMission(false); S.mi = 0; S.money = 40; S.dbl = []; S.wpn = { fist: 1, pistol: 0, shotgun: 0, smg: 0 }; S.cur = 'fist'; S.flags = {}; S.stats.hurt = 0; S.stats.fares = 0; S.heat = 0; S.timeLock = null; S.time = 9; S.parade = false;
+  if (M.cur) cleanupMission(false); S.mi = 0; S.money = 40; S.dbl = []; S.wpn = { fist: 1, pistol: 0, shotgun: 0, smg: 0 }; S.cur = 'fist'; S.flags = {}; S.stats.hurt = 0; S.stats.fares = 0; S.stats.cars = 0; S.stats.dist = 0; S.heatT = 0; S.heat = 0; S.timeLock = null; S.time = 9; S.parade = false;
   populateStatic();
   /* dev/debug save point for Stage Two (missions_29_43.js): ?stage2 in the URL skips straight to its opening
      mission instead of replaying Act One/Two, the same convention as the existing ?nofx/?noshadow flags. */
@@ -473,7 +473,7 @@ G.newGame = function () {
 // Act One/Two first.
 G.newGameStage2 = function () {
   if (G.resetProps84) G.resetProps84();
-  if (M.cur) cleanupMission(false); S.mi = 0; S.money = 40; S.dbl = []; S.wpn = { fist: 1, pistol: 0, shotgun: 0, smg: 0 }; S.cur = 'fist'; S.flags = {}; S.stats.hurt = 0; S.stats.fares = 0; S.heat = 0; S.timeLock = null; S.time = 9; S.parade = false;
+  if (M.cur) cleanupMission(false); S.mi = 0; S.money = 40; S.dbl = []; S.wpn = { fist: 1, pistol: 0, shotgun: 0, smg: 0 }; S.cur = 'fist'; S.flags = {}; S.stats.hurt = 0; S.stats.fares = 0; S.stats.cars = 0; S.stats.dist = 0; S.heatT = 0; S.heat = 0; S.timeLock = null; S.time = 9; S.parade = false;
   populateStatic();
   if (!G.jumpStage2) { G.toast('Stage Two content not loaded.', 4); placePlayer('cab'); enterPlay(); G.save(); return; }
   placePlayer('police'); G.jumpStage2(); enterPlay(); G.save();

@@ -165,9 +165,9 @@ const STAGE2 = [
     { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); S.flags.suspicion33 = 0; } },
     afoot(TCH, 'Walk into the Tchoupitoulas House \u2014 the 9th District\u2019s own satellite station house, apart from Cypress Avenue Central.'),
     say(['VO93', "The evidence room introduces a new kind of fear: not getting caught holding a gun, but getting caught holding a camera."]),
-    { t: 'collect', keep: ['cruiser'], clean: true, txt: 'Photograph the ledger pages before the suspicion meter maxes.', items: [
+    { t: 'collect', keep: ['cruiser'], clean: true, txt: 'Photograph the ledger pages. No police heat.', items: [
         { at: () => TCH(), label: 'EVIDENCE ROOM LEDGER', line: 'The dates match Picou\u2019s overtime slips exactly.', f: () => lock('ledger') } ] },
-    { t: 'until', txt: 'Slip out before anyone notices you were in there.', f: (m, dt) => { m.st.q = (m.st.q || 0) + .1; S.flags.suspicion33 = Math.min(100, (S.flags.suspicion33 || 0) + 24 * (dt || 0));
+    { t: 'until', txt: 'Slip out before anyone notices you were in there.', f: (m, dt) => { m.st.q = (m.st.q || 0) + .1; S.flags.suspicion33 = Math.min(100, (S.flags.suspicion33 || 0) + 14 * (dt || 0));
         if (S.flags.suspicion33 >= 100) { meterDelta(-10, 0); G.toast('Somebody noticed the evidence room door. Cover strained, not blown.', 4); return true; }
         return m.st.t > 6; } }
   ] },
@@ -256,9 +256,9 @@ const STAGE2 = [
     { t: 'choice', key: 'a3hit', title: "Race or fight", text: "Yvette's apartment at Gentilly Gardens is the scene. Race Doucette's extraction team there along Lock Street and Cypress Avenue, or go in yourself.", opts: [
         { k: 'race', label: 'Race to Cypress Avenue Central and call it in', sub: 'Fastest if the roads are clear.' },
         { k: 'fight', label: 'Go in yourself, non-lethal priority', sub: 'Lethal force here spikes suspicion hard and forecloses the best epilogue.' }] },
-    { t: 'do', f: m => { m.hitDriveStart = performance.now(); } },
+    { t: 'do', f: m => { m.hitDriveStart = performance.now(); m.hitDrivePauseMs = G.pauseAccumMs || 0; } },
     { t: 'go', at: kerb(() => GARDENS('m39')), r: 140, veh: 'cruiser', keep: ['cruiser'], txt: "Get to Yvette's apartment at Gentilly Gardens." },
-    { t: 'do', f: m => { S.flags.hitRace = (performance.now() - m.hitDriveStart) / 1000; } },
+    { t: 'do', f: m => { S.flags.hitRace = (performance.now() - m.hitDriveStart - ((G.pauseAccumMs || 0) - m.hitDrivePauseMs)) / 1000; } },
     { t: 'until', txt: 'How it plays out depends on whether you made it in time and how.', f: m => { m.st.q = (m.st.q || 0) + .1;
         if (m.st.t > 14) { const drive = S.flags.hitRace || 10, swing = Math.max(-1, Math.min(1, (drive - 10) / 10)) * .05;
           const lethal = S.flags.a3hit === 'fight' && Math.random() < (.15 + swing);

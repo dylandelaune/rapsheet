@@ -11,9 +11,9 @@ G.signFont = FONT;
 function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); cw = cv.clientWidth || window.innerWidth; ch = cv.clientHeight || window.innerHeight; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
 G.initRender = function (canvas) { cv = canvas; ctx = cv.getContext('2d'); resize(); addEventListener('resize', resize); if (window.ResizeObserver) new ResizeObserver(resize).observe(cv); mini = W.buildMinimap(); G.miniCanvas = mini; };
 
-function fleur(c, x, y, s, fill) { c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = fill; c.beginPath(); c.moveTo(0, -10); c.bezierCurveTo(4, -5, 4, 2, 0, 6); c.bezierCurveTo(-4, 2, -4, -5, 0, -10); c.fill();
-  for (const k of [-1, 1]) { c.beginPath(); c.moveTo(k * 1.5, 4); c.bezierCurveTo(k * 4, -4, k * 10, -6, k * 9, 0); c.bezierCurveTo(k * 8.5, 3, k * 6, 3, k * 6, 1); c.bezierCurveTo(k * 5, 3, k * 4, 5, k * 1.5, 6); c.fill(); }
-  c.fillRect(-5, 5.5, 10, 2.2); c.beginPath(); c.moveTo(-3, 8); c.lineTo(0, 12); c.lineTo(3, 8); c.fill(); c.restore(); }
+function fleur(c, x, y, s, fill) { c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = fill; c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1 / s; c.beginPath(); c.moveTo(0, -10); c.bezierCurveTo(4, -5, 4, 2, 0, 6); c.bezierCurveTo(-4, 2, -4, -5, 0, -10); c.fill(); c.stroke();
+  for (const k of [-1, 1]) { c.beginPath(); c.moveTo(k * 1.5, 4); c.bezierCurveTo(k * 4, -4, k * 10, -6, k * 9, 0); c.bezierCurveTo(k * 8.5, 3, k * 6, 3, k * 6, 1); c.bezierCurveTo(k * 5, 3, k * 4, 5, k * 1.5, 6); c.fill(); c.stroke(); }
+  c.fillRect(-5, 5.5, 10, 2.2); c.beginPath(); c.moveTo(-3, 8); c.lineTo(0, 12); c.lineTo(3, 8); c.fill(); c.stroke(); c.restore(); }
 G.fleur = fleur;
 
 function darkness() { const h = S.time; if (h >= 7 && h <= 17.5) return 0; if (h > 17.5 && h < 20) return (h - 17.5) / 2.5 * .56; if (h >= 20 || h < 5) return .56; return (7 - h) / 2 * .56; }
@@ -62,15 +62,16 @@ function drawHUD(t, dt) {
   }
   const pad = 10, sm = Math.min(cw, ch) < 520, short = ch < 480;
   const padB = G.UI.hudLayout84(cw, ch).personal.y;
+  const uis84 = (G.DRIVE && Number(G.DRIVE.uiScale)) || 1;
   // money / health / stamina / heat
-  c.textAlign = 'left'; c.font = '700 ' + (sm ? 21 : 25) + 'px ' + DISP; const mt = '$' + Math.floor(S.money).toLocaleString('en-US');
+  c.textAlign = 'left'; c.font = '700 ' + (sm ? 21 : 25) * uis84 + 'px ' + DISP; const mt = '$' + Math.floor(S.money).toLocaleString('en-US');
   c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(mt, pad + 1.5, padB + 22.5); c.fillStyle = '#f2d59b'; c.fillText(mt, pad, padB + 21);
-  if (G.moneyFx && G.moneyFx.t > 0) { G.moneyFx.t -= dt; c.globalAlpha = Math.min(1, G.moneyFx.t); c.font = '700 15px ' + FONT; c.fillStyle = G.moneyFx.n >= 0 ? '#8fe08f' : '#ff8a7a'; c.fillText((G.moneyFx.n >= 0 ? '+$' : '-$') + Math.abs(G.moneyFx.n).toLocaleString('en-US'), pad + c.measureText(mt).width + (sm ? 46 : 60), padB + 20); c.globalAlpha = 1; }
+  if (G.moneyFx && G.moneyFx.t > 0) { G.moneyFx.t -= dt; c.globalAlpha = Math.min(1, G.moneyFx.t); c.font = '700 ' + 15 * uis84 + 'px ' + FONT; c.fillStyle = G.moneyFx.n >= 0 ? '#8fe08f' : '#ff8a7a'; c.fillText((G.moneyFx.n >= 0 ? '+$' : '-$') + Math.abs(G.moneyFx.n).toLocaleString('en-US'), pad + c.measureText(mt).width + (sm ? 46 : 60), padB + 20); c.globalAlpha = 1; }
   const cb84 = G.DRIVE && G.DRIVE.cb === 'on';
   const hw = sm ? 104 : 130; c.fillStyle = 'rgba(0,0,0,.5)'; W.rr(c, pad, padB + 29, hw, 9, 4); c.fill(); c.fillStyle = P.hp > 30 ? '#e0524a' : (Math.sin(t * 10) > 0 ? '#ff7a6a' : '#b03028'); const vest84 = G.armor84();
   const hpH84 = vest84.cap ? 3.5 : 6;
   W.rr(c, pad + 1.5, padB + 30.5, Math.max(3, (hw - 3) * P.hp / 100), hpH84, hpH84 / 2); c.fill();
-  if (cb84) { c.font = '700 9px ' + FONT; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText('HP ' + Math.ceil(P.hp), pad + hw + 5, padB + 37); }
+  if (cb84) { c.font = '700 ' + 9 * uis84 + 'px ' + FONT; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText('HP ' + Math.ceil(P.hp), pad + hw + 5, padB + 37); }
   if (vest84.cap) {
     c.save();
     c.fillStyle = '#183748';
@@ -86,16 +87,16 @@ function drawHUD(t, dt) {
     const energy84 = Math.max(0, Math.min(100, runner84.stamina));
     const color84 = runner84.exhausted ? '#ff805e' : '#ebbf61';
     const label84 = (runner84.exhausted ? 'WINDED ' : 'STAMINA ') + Math.floor(energy84) + '%';
-    c.font = '600 14px ' + FONT;
+    c.font = '600 ' + 14 * uis84 + 'px ' + FONT;
     c.fillStyle = 'rgba(0,0,0,.75)'; c.fillText(label84, pad + 1, padB + 54);
     c.fillStyle = color84; c.fillText(label84, pad, padB + 53);
     c.fillStyle = 'rgba(0,0,0,.5)'; W.rr(c, pad, padB + 58, hw, 9, 4); c.fill();
     const fill84 = (hw - 3) * energy84 / 100;
     if (fill84 > 0) { c.fillStyle = color84; W.rr(c, pad + 1.5, padB + 59.5, fill84, 6, Math.min(3, fill84 / 2)); c.fill(); }
   }
-  const lvl = G.heatLevel(); for (let i = 0; i < 5; i++) { const on = i < lvl, blink = on && S.heatT < 5 && Math.sin(t * 9) > 0; fleur(c, pad + 10 + i * 21, padB + 85, .82, on ? (blink ? '#fff' : '#f2d59b') : 'rgba(255,255,255,.18)'); }
-  if (cb84) { c.font = '700 12px ' + FONT; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText('HEAT ' + lvl + '/5', pad + 10 + 5 * 21 + 4, padB + 89); }
-  c.font = '600 14px ' + FONT; const w = G.WEAPON[S.cur]; const wTxt = w.name.toUpperCase() + (S.cur === 'fist' || S.cur === 'sicem' ? '' : '  ' + S.wpn[S.cur]); c.fillStyle = 'rgba(0,0,0,.6)'; c.fillText(wTxt, pad + 1, padB + 112); c.fillStyle = '#fffbed'; c.fillText(wTxt, pad, padB + 111);
+  const lvl = G.heatLevel(); for (let i = 0; i < 5; i++) { const on = i < lvl, blink = on && S.heatT < 5 && Math.sin(t * 9) > 0; fleur(c, pad + 10 + i * 21, padB + 85, .82 * uis84, on ? (blink ? '#fff' : '#f2d59b') : 'rgba(255,255,255,.18)'); }
+  if (cb84) { c.font = '700 ' + 12 * uis84 + 'px ' + FONT; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText('HEAT ' + lvl + '/5', pad + 10 + 5 * 21 + 4, padB + 89); }
+  c.font = '600 ' + 14 * uis84 + 'px ' + FONT; const w = G.WEAPON[S.cur]; const wTxt = w.name.toUpperCase() + (S.cur === 'fist' || S.cur === 'sicem' ? '' : '  ' + S.wpn[S.cur]); c.fillStyle = 'rgba(0,0,0,.6)'; c.fillText(wTxt, pad + 1, padB + 112); c.fillStyle = '#fffbed'; c.fillText(wTxt, pad, padB + 111);
   // radar
   const rr0 = sm ? 70 : 100, rx = cw - pad - rr0, ry = pad + rr0, span = 46;
   c.save(); c.beginPath(); c.arc(rx, ry, rr0, 0, TAU); c.clip(); c.fillStyle = '#103b35'; c.fillRect(rx - rr0, ry - rr0, rr0 * 2, rr0 * 2);
@@ -107,13 +108,13 @@ function drawHUD(t, dt) {
   c.restore(); c.strokeStyle = '#f2d59b'; c.lineWidth = 2; c.beginPath(); c.arc(rx, ry, rr0, 0, TAU); c.stroke();
   c.save(); c.translate(rx, ry); c.rotate(P.a + PI / 2 + rot); c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 1; c.beginPath(); const arrowScale = rr0 / (sm ? 43 : 54); c.moveTo(0, -6 * arrowScale); c.lineTo(4.5 * arrowScale, 5 * arrowScale); c.lineTo(0, 2.5 * arrowScale); c.lineTo(-4.5 * arrowScale, 5 * arrowScale); c.closePath(); c.fill(); c.stroke(); c.restore();
   // clock under radar
-  const hh = Math.floor(S.time), mm = Math.floor((S.time % 1) * 60); c.font = '600 16px ' + FONT; c.textAlign = 'center'; c.fillStyle = '#fffbed'; c.fillText((hh % 12 || 12) + ':' + (mm < 10 ? '0' : '') + mm + (hh < 12 ? ' AM' : ' PM'), rx, ry + rr0 + 19);
-  { R.stT = (R.stT || 0) - dt; if (R.stT <= 0) { R.stT = .4; R.street = W.streetAt(P.x, P.y); } if (R.street) { c.font = '600 16px ' + FONT; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(R.street, rx + 1, ry + rr0 + 40); c.fillStyle = '#b9e3cd'; c.fillText(R.street, rx, ry + rr0 + 39); } }
+  const hh = Math.floor(S.time), mm = Math.floor((S.time % 1) * 60), clockTxt = (hh % 12 || 12) + ':' + (mm < 10 ? '0' : '') + mm + (hh < 12 ? ' AM' : ' PM'); c.font = '600 ' + 16 * uis84 + 'px ' + FONT; c.textAlign = 'center'; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(clockTxt, rx + 1, ry + rr0 + 20); c.fillStyle = '#fffbed'; c.fillText(clockTxt, rx, ry + rr0 + 19);
+  { R.stT = (R.stT || 0) - dt; if (R.stT <= 0) { R.stT = .4; R.street = W.streetAt(P.x, P.y); } if (R.street) { c.font = '600 ' + 16 * uis84 + 'px ' + FONT; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(R.street, rx + 1, ry + rr0 + 40); c.fillStyle = '#b9e3cd'; c.fillText(R.street, rx, ry + rr0 + 39); } }
   // objective
   let oy = pad + (sm ? 100 : 104);
-  if (R.objective) { c.font = '600 ' + (sm ? 20 : 22) + 'px ' + FONT; c.textAlign = 'center'; const lines = wrap(c, R.objective, Math.min(cw - 30, 520)); const bw = Math.max(...lines.map(l => c.measureText(l).width)) + 22, bh = lines.length * 19 + 9; G.signPanel(c, cw / 2 - bw / 2, oy, bw, bh, 8, 'blade'); c.fillStyle = '#fff'; lines.forEach((l, i) => c.fillText(l, cw / 2, oy + 19 + i * 19)); oy += bh + 6; }
-  if (R.timer != null) { const s = Math.max(0, R.timer), txt = Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + Math.floor(s % 60); c.font = '700 26px ' + DISP; c.textAlign = 'center'; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillText(txt, cw / 2 + 1.5, oy + 27.5); c.fillStyle = s < 10 ? ((t * 4 | 0) % 2 ? '#ff6a5a' : '#fff') : '#f2d59b'; c.fillText(txt, cw / 2, oy + 26); oy += 34; }
-  if (R.meter) { const mw = Math.min(200, cw * .5); c.fillStyle = 'rgba(0,0,0,.55)'; W.rr(c, cw / 2 - mw / 2, oy, mw, 12, 6); c.fill(); c.fillStyle = R.meter.col || '#ee896c'; W.rr(c, cw / 2 - mw / 2 + 2, oy + 2, Math.max(4, (mw - 4) * U.clamp(R.meter.v, 0, 1)), 8, 4); c.fill(); c.font = '700 16px ' + FONT; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(R.meter.label, cw / 2, oy + 24); oy += 30; }
+  if (R.objective) { c.font = '600 ' + (sm ? 20 : 22) * uis84 + 'px ' + FONT; c.textAlign = 'center'; const lines = wrap(c, R.objective, Math.min(cw - 30, 520)); const bw = Math.max(...lines.map(l => c.measureText(l).width)) + 22, bh = lines.length * 19 + 9; G.signPanel(c, cw / 2 - bw / 2, oy, bw, bh, 8, 'blade'); c.fillStyle = '#fff'; lines.forEach((l, i) => c.fillText(l, cw / 2, oy + 19 + i * 19)); oy += bh + 6; }
+  if (R.timer != null) { const s = Math.max(0, R.timer), txt = Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + Math.floor(s % 60); c.font = '700 ' + 26 * uis84 + 'px ' + DISP; c.textAlign = 'center'; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillText(txt, cw / 2 + 1.5, oy + 27.5); c.fillStyle = s < 10 ? ((t * 4 | 0) % 2 ? '#ff6a5a' : '#fff') : '#f2d59b'; c.fillText(txt, cw / 2, oy + 26); oy += 34; }
+  if (R.meter) { const mw = Math.min(200, cw * .5); c.fillStyle = 'rgba(0,0,0,.55)'; W.rr(c, cw / 2 - mw / 2, oy, mw, 12, 6); c.fill(); c.fillStyle = R.meter.col || '#ee896c'; W.rr(c, cw / 2 - mw / 2 + 2, oy + 2, Math.max(4, (mw - 4) * U.clamp(R.meter.v, 0, 1)), 8, 4); c.fill(); c.font = '700 ' + 16 * uis84 + 'px ' + FONT; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(R.meter.label, cw / 2, oy + 24); oy += 30; }
   // district name
   const zid = W.districtAt(P.x, P.y); if (zid && zid !== R.district.id && zid < 26) { R.district.id = zid; R.district.name = W.DN[zid]; R.district.t = 3.6; }
   if (R.district.t > 0 && (R.objective || short)) R.district.t -= dt;

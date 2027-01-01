@@ -1491,7 +1491,7 @@ var recordings84 = (function () {
       m.on = true;
       m.a.playbackRate.setTargetAtTime(0.78 + gear * 0.1 + rev * (0.95 - gear * 0.08), now, 0.16);
       m.f.frequency.setTargetAtTime(900 + 3600 * (0.35 * sp + 0.65 * rev), now, 0.12);
-      m.g.gain.setTargetAtTime((0.26 + 0.2 * rev + 0.1 * sp) * (player === false ? 0.5 : 1), now, 0.1);
+      m.g.gain.setTargetAtTime((0.26 + 0.2 * rev + 0.1 * sp) * (player === false ? 0.5 : 1) * (1 - 0.6 * duckAmt), now, 0.1);
     }
 
     function tickMedia() {
@@ -2061,7 +2061,7 @@ var recordings84 = (function () {
         eng.a.frequency.setTargetAtTime(f, now, 0.08); eng.b.frequency.setTargetAtTime(f, now, 0.08);
         eng.s.frequency.setTargetAtTime(f * 0.5, now, 0.08);
         eng.f.frequency.setTargetAtTime(260 + 620 * s, now, 0.1);
-        eng.g.gain.setTargetAtTime((0.055 + 0.055 * s) * (isPlayer === false ? 0.5 : 1), now, 0.1);
+        eng.g.gain.setTargetAtTime((0.055 + 0.055 * s) * (isPlayer === false ? 0.5 : 1) * (1 - 0.6 * duckAmt), now, 0.1);
       } catch (e) {}
     },
 
@@ -2091,7 +2091,7 @@ var recordings84 = (function () {
           sir.o.start(); sir.l.start();
         }
         var d = dist01 === undefined ? 1 : clamp01(dist01);
-        sir.g.gain.setTargetAtTime((0.015 + 0.2 * d * Math.sqrt(d)) * (sir.smp ? 1.25 : 1), now, 0.15);
+        sir.g.gain.setTargetAtTime((0.015 + 0.2 * d * Math.sqrt(d)) * (sir.smp ? 1.25 : 1) * (1 - 0.6 * duckAmt), now, 0.15);
       } catch (e) {}
     },
 

@@ -343,7 +343,7 @@ const LM = [
   {id:'clotilde',xy:[236,123],side:'N',w:3,h:2,kind:'store',sign:"CLOTILDE'S ALL-NITE",c:'#2f8f83'},
   {id:'gym',at:[286,74],side:'S',w:3,h:2,kind:'shed',sign:'ST. ELMO ATHLETIC',c:'#8a5a44'},
   {id:'icehouse',at:[195,66],side:'S',w:3,h:2,kind:'shed',sign:'LOCK ST. ICEHOUSE',c:'#6f7f86'},
-  {id:'bakery',at:[278,110],side:'W',w:2,h:3,kind:'store',sign:"HEBERT'S BAKERY",c:'#e39ab0'},
+  {id:'bakery',at:[278,110],side:'W',w:2,h:3,kind:'store',sign:"HÉBERT'S BAKERY",c:'#e39ab0'},
   {id:'bank',at:[174,103],side:'E',w:4,h:3,kind:'civic',sign:'CASTELAR SAVINGS',c:'#cfc6b0'},
   {id:'jewel',at:[174,89],side:'E',w:2,h:3,kind:'store',sign:'DELACROIX JEWELERS',c:'#3d4f7a'},
   {id:'boucherie',xy:[324,130],side:'N',w:4,h:3,kind:'shed',sign:'DUFRENE SAUSAGE CO.',c:'#9c4a3c'},

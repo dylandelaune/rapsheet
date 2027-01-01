@@ -5,7 +5,7 @@
 const PAR={side_race_meter:[145,175,225],side_race_shaved:[165,205,265],side_race_whistle:[200,245,320],side_race_sunday:[135,165,210],side_race_exposition:[165,205,265],side_race_crescent:[245,300,390]};
 const G=window.G,W=G.W,T=W.T,S=G.S,P=G.player,U=G.util,UI=G.UI,R=G.R,H=THREE;
 const OR='rgba(255,140,40,1)',VI='rgba(176,120,255,1)';
-const unlock={four_notes:1,last_shift:1,good_boy:1,payable_cash:2,fog:2,cold_feet:3,dent:3,lucky_find:3,wet_paint:5,second_dent:5,story:6,february:7,one_round:7,room_tone:7,live_cargo:8,freezer:8,noise:9,missing_boat:10,ransom:12,long_way:12};
+const unlock={four_notes:1,last_shift:1,good_boy:1,payable_cash:2,fog:2,cold_feet:3,dent:3,lucky_find:3,wet_paint:5,second_dent:5,story:6,february:7,one_round:7,room_tone:7,live_cargo:8,freezer:8,noise:9,missing_boat:10,ransom:12,long_way:12,two_cars:10,everybody_down:11,four_ten:13};
 const dist=(a,b=P)=>Math.hypot(a.x-b.x,a.y-b.y);
 const loc=a=>typeof a==='string'?W.LOC[a]:a;
 const road=a=>({x:loc(a).cx,y:loc(a).cy});
@@ -92,11 +92,14 @@ const roadLen=(a,b)=>route(a,b).n;
 function spot(id,dx=0,dy=0){
  let a=loc(id),goal={x:a.x+dx*T/32,y:a.y+dy*T/32};
  let s=Math.floor(a.y/T)*W.MW+Math.floor(a.x/T);
- let q=[[s,0]],seen=new Set([s]),c=[];
+ let q=[[s,0]],seen=new Set([s]),c=[],any=[];
  let good=['WALK','PLAZA','WHARF','SAND','GRASS','DIRT','LOT','LEVEE'].map(k=>W.TT[k]);
  for(let h=0;h<q.length;h++){
  let [i,n]=q[h],x=i%W.MW,y=Math.floor(i/W.MW),p=point(i);
- if(!W.solidAt(x,y)&&good.includes(W.tileAt(x,y))&&used.every(b=>dist(p,b)>=72*T/32))c.push(p);
+ if(!W.solidAt(x,y)&&good.includes(W.tileAt(x,y))){
+ any.push(p);
+ if(used.every(b=>dist(p,b)>=72*T/32))c.push(p);
+ }
  if(n>=9)continue;
  for(let j of neighbors(i)){
  let x=j%W.MW,y=Math.floor(j/W.MW);
@@ -104,9 +107,15 @@ function spot(id,dx=0,dy=0){
  seen.add(j);q.push([j,n+1]);
  }
  }
- c.sort((a,b)=>dist(a,goal)-dist(b,goal));
- if(!c.length)throw Error('No reachable side spot at '+id);
- used.push(c[0]);return c[0];
+ // Prefer a spot clear of other used spots; if none exists nearby (crowded world state),
+ // fall back to any walkable tile in range rather than failing the spot out entirely.
+ let pick=c.length?c:any;
+ pick.sort((a,b)=>dist(a,goal)-dist(b,goal));
+ if(!pick.length){
+ console.warn('No reachable side spot at '+id+'; using anchor point.');
+ used.push(goal);return goal;
+ }
+ used.push(pick[0]);return pick[0];
 }
 function init(){
  data=window.GPTSIDE=window.GPTSIDE_MAKE(G,W,function(){
@@ -131,7 +140,7 @@ function init(){
  let old=G.onPlayerCrash;
  G.onPlayerCrash=function(other,impact){
  let m=G.M.cur,s=step(m);
- if(s&&s.bumps&&impact>90){
+ if(s&&s.bumps&&impact>90&&m.st){
  let a=m.st;
  if(a.lastBump==null||a.t-a.lastBump>=1){
  a.lastBump=a.t;a.hits=(a.hits||0)+1;
@@ -142,7 +151,9 @@ function init(){
  };
 }
 function step(m){
- return m&&(typeof m.step==='object'?m.step:m.def.steps[m.step]);
+ if(!m)return null;
+ if(typeof m.step==='object')return m.step;
+ return (m.def&&m.def.steps)?m.def.steps[m.step]:null;
 }
 function updateOffers(){
  let f=flags(),next=G.MISSIONS[S.mi]?.start,starts=new Set();
@@ -1689,9 +1700,21 @@ function markers(mk,bl){
   });
  }
 }
+// Side progress as [done,total] pairs, every total read from the live data. null until init() has run.
+function counts(){
+ if(!data)return null;
+ let f=flags();
+ return {
+  jobs:[data.jobs.filter(d=>f.jobs.includes(d.id)).length,data.jobs.length],
+  gold:[data.races.filter(d=>best(d.id).m===3).length,data.races.length],
+  inst:[inst.filter(d=>f.inst.includes(d.i)).length,inst.length],
+  enc:[data.encounters.filter(d=>f.enc.includes(d.id)).length,data.encounters.length]
+ };
+}
 function stats(){
- let f=flags(),a=document.getElementById('sideStat'),b=document.getElementById('pSide');
- if(a)a.textContent=`Jobs ${data.jobs.filter(d=>f.jobs.includes(d.id)).length}/${data.jobs.length} · Gold ${data.races.filter(d=>best(d.id).m===3).length}/6 · Instruments ${inst.filter(d=>f.inst.includes(d.i)).length}/20 · Encounters ${data.encounters.filter(d=>f.enc.includes(d.id)).length}/24`;
+ let a=document.getElementById('sideStat'),b=document.getElementById('pSide');
+ let c=counts();
+ if(a&&c)a.textContent=`Jobs ${c.jobs[0]}/${c.jobs[1]} · Gold ${c.gold[0]}/${c.gold[1]} · Instruments ${c.inst[0]}/${c.inst[1]} · Encounters ${c.enc[0]}/${c.enc[1]}`;
  if(b){
  b.hidden=!G.M.cur?.def.side;b.style.display=b.hidden?'none':'';
  b.onclick=()=>{
@@ -1734,6 +1757,7 @@ function tick(dt){
 }
 G.SIDE={tick,markers,pass,failText,roadPath,roadLen,start,rvMark,
  get data(){return data},
+ get progress(){return counts()},
  get offers(){return data&&!busy()?offers:[]},
  get inst(){return inst},
  get enc(){return enc}

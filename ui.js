@@ -130,7 +130,7 @@ UI.dialog = function (lines, cb) {
 function setLine() { const L = dlg.lines[dlg.i], key = L[0], d = CAST[key] || { name: key }; dlg.n = 0; dlg.text = L[1]; dlg.wait = 0; $('dwho').textContent = d.name; $('dtxt').textContent = ''; $('dbox').classList.toggle('vo', !!d.vo); portrait($('dport'), key); if (window.VoiceSys) VoiceSys.line(key, L[1], dlg.lines[dlg.i + 1]); /* VOICE */ }
 function advance() { if (!dlg || dlg.driving) return; if (dlg.n < dlg.text.length) { dlg.n = dlg.text.length; $('dtxt').textContent = dlg.text; return; } U.sfx('blip'); dlg.i++; if (dlg.i >= dlg.lines.length) endDialog(); else setLine(); }
 function endDialog() { if (window.VoiceSys) VoiceSys.stop(); /* VOICE */ const cb = dlg && dlg.cb; const wasDriving = dlg && dlg.driving; dlg = null; show('dialog', false); $('dialog').classList.remove('drv'); if (!wasDriving) { show('bars', false); G.state = 'play'; UI.playChrome(true); } try { AudioSys.duck(0); } catch (e) {} cb && cb(); }
-UI.tick = function (dt) { if (dlg && dlg.n < dlg.text.length) { dlg.n = Math.min(dlg.text.length, dlg.n + dt * 62); $('dtxt').textContent = dlg.text.slice(0, dlg.n | 0); } if (dlg) { dlg.t += dt; const b = dlg.t % 4.3, k = b < 4 ? -1 : b < 4.07 ? 0 : b < 4.14 ? 1 : b < 4.21 ? 2 : 3; if (k >= 0 && k !== dlg.bk) inked($('dport'), dlg.lines[dlg.i][0], [.04, .078, .12, 1][k]); dlg.bk = k;
+UI.tick = function (dt) { { /* subtitles off: the words hide only while that line's voice clip is audibly playing, so an unvoiced line always shows */ const hs = !!(dlg && G.DRIVE.subs === 'off' && window.VoiceSys && VoiceSys.speaking && VoiceSys.speaking()), ds = $('dtxt').style; if ((ds.visibility === 'hidden') !== hs) ds.visibility = hs ? 'hidden' : ''; } if (dlg && dlg.n < dlg.text.length) { dlg.n = Math.min(dlg.text.length, dlg.n + dt * 62); $('dtxt').textContent = dlg.text.slice(0, dlg.n | 0); } if (dlg) { dlg.t += dt; const b = dlg.t % 4.3, k = b < 4 ? -1 : b < 4.07 ? 0 : b < 4.14 ? 1 : b < 4.21 ? 2 : 3; if (k >= 0 && k !== dlg.bk) inked($('dport'), dlg.lines[dlg.i][0], [.04, .078, .12, 1][k]); dlg.bk = k;
     // Driving dialogue auto-advances on a timer instead of waiting for a tap, since the
     // player's hands stay on the wheel.
     if (dlg.driving && dlg.n >= dlg.text.length) {
@@ -145,7 +145,7 @@ $('dialog').addEventListener('pointerdown', e => { if (e.target.id === 'dskip') 
 // runner's next() chains several say/sayf/card steps into one cutscene, so flag the chain
 // to fast-forward and let it run until a step that needs player input turns the flag back off.
 $('dskip').addEventListener('click', e => { e.stopPropagation(); if (dlg) { G.skipScene = true; endDialog(); } });
-UI.playChrome = function (on) { show('touch', on); show('bPause', on); show('keys', on && !G.keysSeen); };
+UI.playChrome = function (on) { show('touch', on); show('bPause', on); show('keys', on && !G.keysSeen); if (on) { const a = document.activeElement; if (a && a.tagName === 'BUTTON') a.blur(); } /* A11Y: no focus left on a closed menu's button */ };
 
 /* ---------- cards, banners, fades ---------- */
 let cardCb = null, cardT = null;
@@ -257,7 +257,7 @@ UI.shop = function () { const L = $('shopL'); L.innerHTML = ''; G.state = 'menu'
   function drawSnitch() {
     for (const row of snitchRows) row.remove();
     snitchRows.length = 0;
-    if (!(S.mi >= 28)) return;
+    if (!(S.mi >= 30)) return;   // m29 sits at index 29 (m5river shifts everything by one) and its first step resets both meters to 50: selling points before m29 is done would take money for nothing
     const defs = [
       { k: 'crewTrust', n: 'Pay a Snitch in the House', d: 'Cash, quiet, for a word in the right ear. Raises crew trust.' },
       { k: 'tfConfidence', n: 'Pay an Informant for Doucette', d: "Buys confidence in what you're feeding the task force." }
@@ -1126,11 +1126,14 @@ active = instance;
 instance.reset();
 };
 })();
-UI.pause = function () { if (G.state !== 'play') return; G.state = 'pause'; UI.playChrome(false); show('pause', true); UI.bigMap($('mapcv')); try { AudioSys.duck(.8); AudioSys.engine(false); AudioSys.siren(false, 0); } catch (e) {}
-  const st = $('pStory'); st.innerHTML = ''; const M = G.MISSIONS || []; const h = document.createElement('h3'); h.textContent = 'Jobs done: ' + Math.min(S.mi, M.length) + ' of ' + M.length + ' \u00b7 Doubloons: ' + S.dbl.length + ' of ' + (G.DBL ? G.DBL.length : 30); st.appendChild(h);
+UI.pause = function () { if (G.state !== 'play') return; G.state = 'pause'; G.pauseStarted = performance.now(); UI.playChrome(false); show('pause', true); UI.bigMap($('mapcv')); try { AudioSys.duck(.8); AudioSys.engine(false); AudioSys.siren(false, 0); } catch (e) {}
+  const st = $('pStory'); st.innerHTML = ''; const M = G.MISSIONS || []; const h = document.createElement('h3'); h.textContent = 'Jobs done: ' + Math.min(S.mi, M.length) + ' of ' + M.length + ' \u00b7 Doubloons: ' + S.dbl.length + ' of ' + (G.DBL ? G.DBL.length : 30);
+  // Overall = items done / items total across story jobs, doubloons and the four side counts (G.SIDE.progress), floored; left off until the side data exists.
+  try { const sp = G.SIDE && G.SIDE.progress; if (sp && G.DBL) { let d = Math.max(0, Math.min(S.mi | 0, M.length)) + G.DBL.filter(x => S.dbl.includes(x.id)).length, t = M.length + G.DBL.length; for (const k in sp) { d += Math.max(0, Math.min(sp[k][0], sp[k][1])); t += sp[k][1]; } if (t > 0 && d >= 0) h.textContent += ' \u00b7 Overall:\u00a0' + Math.max(0, Math.min(100, Math.floor(100 * d / t))) + '%'; } } catch (e) { }
+  st.appendChild(h);
   M.forEach((m, i) => { if (m.id === 'm1' || m.id === 'm15' || m.id === 'm29') { const a = document.createElement('p'); a.textContent = m.id === 'm1' ? 'ACT ONE \u00b7 1984\u201385' : m.id === 'm15' ? 'ACT TWO \u00b7 HURRICANE SEASON \u00b7 1985' : 'STAGE TWO \u00b7 THIN BLUE LINE \u00b7 1993'; a.style.cssText = 'color:#ffd95a;letter-spacing:.08em;margin-top:10px;opacity:.85'; st.appendChild(a); } const p = document.createElement('p'); p.textContent = (i < S.mi ? '\u2713 ' : i === S.mi ? '\u25b8 ' : '\u00b7 ') + (i <= S.mi ? m.title + ' \u2014 ' + m.blurb : '???'); p.style.color = i < S.mi ? '#b8f0a8' : i === S.mi ? '#ffd95a' : '#777'; st.appendChild(p); });
   const gl = $('pGloss'); if (!gl.firstChild && window.FLAVOR) { const dl = document.createElement('dl'); FLAVOR.glossary.forEach(g => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = g.term; dd.textContent = g.meaning; dl.appendChild(dt); dl.appendChild(dd); }); gl.appendChild(dl); const h3 = document.createElement('h3'); h3.textContent = 'The Crescent Courier'; gl.appendChild(h3); FLAVOR.news.forEach(n => { const p = document.createElement('p'); p.textContent = n; gl.appendChild(p); }); } };
-UI.resume = function () { if (G.state !== 'pause') return; stopKeyListen(); show('pause', false); G.state = 'play'; UI.playChrome(true); try { AudioSys.duck(0); } catch (e) {} };
+UI.resume = function () { if (G.state !== 'pause') return; stopKeyListen(); show('pause', false); G.state = 'play'; G.pauseAccumMs = (G.pauseAccumMs || 0) + (performance.now() - G.pauseStarted); UI.playChrome(true); try { AudioSys.duck(0); } catch (e) {} };
 const case84 = $('case84');
 
 function open84() {
@@ -1267,25 +1270,45 @@ window.addEventListener('keydown', e => {
 }, true);
 
 $('pResume').addEventListener('click', UI.resume); $('bPause').addEventListener('click', UI.pause);
-$('ptabs').addEventListener('click', e => { const p = e.target.dataset && e.target.dataset.p; if (!p) return; if (p !== 'pKeys') stopKeyListen(); for (const b of $('ptabs').children) b.classList.toggle('on', b === e.target); for (const id of ['pMap', 'pStory', 'pGloss', 'pHelp', 'pDrive', 'pKeys']) $(id).classList.toggle('on', id === p); /* TOUCH: pDrive, pKeys */ if (p === 'pMap') UI.bigMap($('mapcv')); if (p === 'pKeys') paintKeys(); });
+$('ptabs').addEventListener('click', e => { const p = e.target.dataset && e.target.dataset.p; if (!p) return; if (p !== 'pKeys') stopKeyListen(); for (const b of $('ptabs').children) { b.classList.toggle('on', b === e.target); b.setAttribute('aria-selected', b === e.target); } for (const id of ['pMap', 'pStory', 'pGloss', 'pHelp', 'pDrive', 'pKeys']) $(id).classList.toggle('on', id === p); /* TOUCH: pDrive, pKeys */ if (p === 'pMap') UI.bigMap($('mapcv')); if (p === 'pKeys') paintKeys(); });
 $('pSound').addEventListener('click', () => { try { const m = !AudioSys.isMuted(); AudioSys.setMuted(m); $('pSound').textContent = 'Sound: ' + (m ? 'off' : 'on'); } catch (e) {} });
 /* MUSIC */ $('pTapes').addEventListener('click', () => { try { AudioSys.init(); } catch (e) {} $('tapeIn').click(); });
 /* MUSIC */ $('tapeIn').addEventListener('change', e => { try { const n = AudioSys.addTapes(e.target.files); $('pTapes').textContent = n ? 'Your Tapes: ' + n + (n > 1 ? ' songs' : ' song') + ' \u00b7 add more' : 'Play your own songs'; } catch (x) {} e.target.value = ''; });
 let newArm = -Infinity; $('pNew').addEventListener('click', () => { if (performance.now() - newArm < 3000) { G.resetSave(); location.hash = ''; G.newGame(); show('pause', false); } else { newArm = performance.now(); $('pNew').textContent = 'Tap again to replace autosave'; setTimeout(() => $('pNew').textContent = 'New game', 3000); } });
+/* A11Y: keyboard operation of the title, pause, pawn shop and choice menus. Returning 'native' tells core.js not to preventDefault, so the browser's own Tab / Enter / Space work on the buttons.
+   Arrows step through the open menu's buttons; Enter, Space or an arrow with no focus in the menu only moves focus in (never activates, so mashing through dialogue cannot pick a choice); Escape leaves the shop. */
+for (const b of $('ptabs').children) { b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', b.classList.contains('on')); b.setAttribute('aria-controls', b.dataset.p); $(b.dataset.p).setAttribute('role', 'tabpanel'); } $('ptabs').setAttribute('role', 'tablist');
+for (const id of ['pStory', 'pGloss', 'pHelp']) $(id).tabIndex = 0; // text panes: focusable so arrow keys can scroll them
+function menuKey(e) {
+  const host = ['title', 'pause', 'choice', 'shop'].map($).find(h => h.classList.contains('on'));
+  if (e.defaultPrevented) return true; // the key-rebinding listener already took this key
+  if (!host || e.ctrlKey || e.metaKey || e.altKey) return 'native';
+  const c = e.code, a = document.activeElement, inside = !!a && a !== host && host.contains(a);
+  if (c === 'Escape' && host.id === 'shop') { $('shopX').click(); return true; }
+  const step = c === 'ArrowDown' || c === 'ArrowRight' ? 1 : c === 'ArrowUp' || c === 'ArrowLeft' ? -1 : 0;
+  if (inside ? !step || a.tagName !== 'BUTTON' : !step && c !== 'Enter' && c !== 'Space' && c !== 'Tab') return 'native';
+  const list = [...host.querySelectorAll('button')].filter(b => !b.disabled && b.getClientRects().length);
+  if (!list.length) return 'native';
+  const i = list.indexOf(a);
+  (i < 0 ? c === 'Tab' ? list[e.shiftKey ? list.length - 1 : 0] : list.find(b => b.id === 'tCont') || list[0] : list[(i + step + list.length) % list.length]).focus();
+  return true;
+}
 UI.keydown = function (e) { if ($('case84').open) return true;
   if (G.state === 'dialog') { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyF' || e.code === 'KeyJ') { advance(); return true; } if (e.code === 'Escape') { endDialog(); return true; } return true; }
   if (G.state === 'card') { if (e.code === 'Space' || e.code === 'Enter') closeCard(); return true; }
   if (G.state === 'box') { ringKey(e.code, true); return true; }
-  if (G.state === 'pause') { if (e.code === 'Escape' || e.code === 'KeyM' || e.code === 'KeyP') UI.resume(); return true; }
+  if (G.state === 'pause' && (e.code === 'Escape' || e.code === 'KeyM' || e.code === 'KeyP')) { UI.resume(); return true; }
+  if (G.state === 'title' || G.state === 'pause' || G.state === 'menu') return menuKey(e);
   if (G.state === 'play' && (e.code === 'Escape' || e.code === 'KeyM' || e.code === 'KeyP')) { UI.pause(); return true; }
   if (G.state !== 'play') return true;
+  if (e.code === 'Enter' || e.code === 'Tab') e.preventDefault(); // A11Y: in play, Enter must not click a focused button and Tab must not move focus onto one
   if (!G.keysSeen) { G.keysT = (G.keysT || 0) + 1; if (G.keysT > 14) { G.keysSeen = true; show('keys', false); } }
   return false;
 };
 addEventListener('keyup', e => { if (G.state === 'box') ringKey(e.code, false); });
 
 /* ---------- touch buttons ---------- */
-function hold(id, down, up) { const el = $(id); const d = e => { e.preventDefault(); document.body.classList.add('touch'); el.classList.add('dn'); down && down(); }; const u = e => { el.classList.remove('dn'); up && up(); }; el.addEventListener('pointerdown', d); el.addEventListener('pointerup', u); el.addEventListener('pointercancel', u); el.addEventListener('pointerleave', u); }
+function hold(id, down, up) { const el = $(id); const d = e => { e.preventDefault(); document.body.classList.add('touch'); el.classList.add('dn'); try { el.setPointerCapture(e.pointerId); } catch (err) {} down && down(); }; const u = e => { el.classList.remove('dn'); up && up(); }; el.addEventListener('pointerdown', d); el.addEventListener('pointerup', u); el.addEventListener('pointercancel', u); el.addEventListener('pointerleave', u); }
 const I = G.input;
 I.gas = false;
 I.touchHB = false;
@@ -1576,9 +1599,13 @@ const syncTouchArt = (() => {
 UI.labels = function () { const car = !!G.player.car; const isCop = car && (G.player.car.type === 'cop' || G.player.car.type === 'fed'); $('bAct').textContent = car ? 'EXIT' : (G.actLabel || 'ENTER'); $('bFire').textContent = car ? (S.cur === 'fist' ? 'HORN' : 'FIRE') : (S.cur === 'fist' ? 'PUNCH' : S.cur === 'sicem' ? 'SIC' : 'FIRE'); $('bAlt').textContent = car ? 'BRAKE' : 'SWAP'; $('bGas').textContent = 'GAS'; $('bRadio').style.display = car ? 'flex' : 'none'; $('bLights').style.display = isCop ? 'flex' : 'none'; $('bLights').classList.toggle('dn', !!(isCop && G.player.car.siren)); syncTouchArt(); };
 
 /* TOUCH: steering zone, left 40% of the lower screen, car only. Floating anchor where the thumb lands; dead zone 8% of the radius; soft near centre, full at edge. */
-G.DRIVE = Object.assign({ steer: 'medium', slide: 'on', cam: 'far', uiScale: '1', cb: 'off' }, (() => { try { const v = JSON.parse(localStorage.getItem('lagniappe84.drive')); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; } })());
+G.DRIVE = Object.assign({ steer: 'medium', slide: 'on', cam: 'far', uiScale: '1', cb: 'off', music: 'medium', sfx: 'high', shake: 'on', subs: 'on' }, (() => { try { const v = JSON.parse(localStorage.getItem('lagniappe84.drive')); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; } })());
 function applyUiScale() { try { document.documentElement.style.setProperty('--uis', Number(G.DRIVE.uiScale) || 1); } catch (e) {} }
 applyUiScale();
+/* music / effects volume steps; 'medium' music (.5) and 'high' effects (.8) are audio.js's own defaults, and an unknown stored value falls back to them */
+const MUSIC_V = { off: 0, low: .25, medium: .5, high: .75, full: 1 }, SFX_V = { off: 0, low: .3, medium: .55, high: .8, full: 1 };
+function applyVolumes() { try { AudioSys.setMusicVolume(Object.prototype.hasOwnProperty.call(MUSIC_V, G.DRIVE.music) ? MUSIC_V[G.DRIVE.music] : .5); AudioSys.setSfxVolume(Object.prototype.hasOwnProperty.call(SFX_V, G.DRIVE.sfx) ? SFX_V[G.DRIVE.sfx] : .8); } catch (e) {} }
+applyVolumes();
 const STEER_R = { low: 92, medium: 64, high: 44 };
 (function steerZone() {
   const zone = $('steer'), ring = $('steerRing'), outR = ring.children[0], dzR = ring.children[1], knob = ring.children[2];
@@ -1628,7 +1655,7 @@ const STEER_R = { low: 92, medium: 64, high: 44 };
 
 /* TOUCH: driving assist settings on the pause screen, saved in localStorage 'lagniappe84.drive' */
 function paintDrive() { document.querySelectorAll('.setrow').forEach(row => { const k = row.dataset.set; row.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(G.DRIVE[k]))); }); }
-document.querySelectorAll('.setrow button').forEach(b => b.addEventListener('click', () => { const k = b.parentNode.dataset.set; G.DRIVE[k] = b.dataset.v; try { localStorage.setItem('lagniappe84.drive', JSON.stringify(G.DRIVE)); } catch (e) {} paintDrive(); if (k === 'uiScale') applyUiScale(); if (UI.steerRefresh) UI.steerRefresh(); }));
+document.querySelectorAll('.setrow button').forEach(b => b.addEventListener('click', () => { const k = b.parentNode.dataset.set; G.DRIVE[k] = b.dataset.v; try { localStorage.setItem('lagniappe84.drive', JSON.stringify(G.DRIVE)); } catch (e) {} paintDrive(); if (k === 'uiScale') applyUiScale(); if (k === 'music' || k === 'sfx') applyVolumes(); if (UI.steerRefresh) UI.steerRefresh(); }));
 paintDrive();
 
 /* TOUCH: keybind remapping, saved by core.js in localStorage 'lagniappe84.keymap' */
@@ -1644,6 +1671,7 @@ function stopKeyListen() {
 function paintKeys() {
   const rows = $('keyRows');
   if (!rows) return;
+  const had = rows.contains(document.activeElement) ? document.activeElement.dataset.action : null; // A11Y: the rebuild below destroys the focused button; put focus back on its replacement
   rows.innerHTML = '';
   for (const action in KEY_LABELS) {
     const row = document.createElement('div');
@@ -1655,6 +1683,7 @@ function paintKeys() {
     b.addEventListener('click', () => startKeyListen(action));
     row.appendChild(b);
     rows.appendChild(row);
+    if (had === action) b.focus();
   }
 }
 function startKeyListen(action) {
@@ -1722,7 +1751,7 @@ function stepRing(dt) {
 function drawRing() {
   const r = ring, cv = $('boxcv'), c = cv.getContext('2d'), Wd = 720, H = 460, o = r.o; c.setTransform(1, 0, 0, 1, 0, 0);
   const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1a0f14'); g.addColorStop(1, '#2a1a14'); c.fillStyle = g; c.fillRect(0, 0, Wd, H);
-  const sx = r.shake > 0 ? U.rand(-r.shake, r.shake) : 0; c.save(); c.translate(sx, 0);
+  const sx = r.shake > 0 ? U.rand(-r.shake, r.shake) * (G.DRIVE.shake === 'off' ? 0 : G.DRIVE.shake === 'reduced' ? .4 : 1) : 0; c.save(); c.translate(sx, 0);
   // crowd
   for (let i = 0; i < 26; i++) { const x = 14 + i * 28 + ((i * 53) % 9), y = 150 + ((i * 31) % 26) + Math.sin(r.t * (2 + i % 3) + i) * (r.crowd > 0 ? 7 : 2.5); c.fillStyle = ['#2c1c26', '#35222c', '#241620'][i % 3]; c.beginPath(); c.arc(x, y, 15, 0, TAU); c.fill(); c.fillRect(x - 17, y + 10, 34, 70); if (i % 5 === 0) { c.fillStyle = '#ffb060'; c.fillRect(x + 12, y + 2, 3, 3); } }
   // light

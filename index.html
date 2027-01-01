@@ -96,6 +96,12 @@ body:not(.touch) #keys.on{display:block}
 #banner .b2{font-size:25px;font-weight:700;letter-spacing:.06em;text-shadow:0 2px 0 #000;max-width:28ch;text-wrap:balance}
 #banner.on .b1{animation:pop .5s both}
 @keyframes pop{from{opacity:0;transform:scale(1.5)}to{opacity:1;transform:none}}
+/* Overlay fade-in: CSS only, opacity only, no fill-mode. The .on class and G.state flip exactly as before;
+   nothing is delayed and there is no fade-out, so no invisible layer is ever left to catch input.
+   Pause, choice, shop and title are deliberately left out (pause must open instantly). */
+@keyframes ovIn{from{opacity:0}to{opacity:1}}
+#dialog.on,#card.on{animation:ovIn .16s ease-out}
+#banner.on .b2{animation:ovIn .22s ease-out}
 /* title */
 #title{flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px 18px;gap:6px;background:radial-gradient(ellipse at 50% 30%,rgba(60,24,90,.55),rgba(10,6,16,.93) 70%)}
 #title .t0{font-size:17px;letter-spacing:.42em;color:var(--teal);font-weight:600}
@@ -220,29 +226,6 @@ background: var(--blade);
 color: var(--ivory);
 box-shadow: inset 0 0 0 1px rgba(255,251,235,.65);
 }
-#title,
-#card,
-#title.pst,
-#card.pst,
-#banner,
-#pause,
-#shop,
-#choice,
-#dialogue,
-.pane,
-.dwho,
-.dtxt {
-background: #000 !important;
-color: #fff !important;
-border-color: #fff !important;
-box-shadow: none !important;
-text-shadow: none !important;
-}
-:is(#title,#card,#banner,#pause,#shop,#choice,#dialogue,.pane,.dwho,.dtxt) * {
-color: #fff !important;
-text-shadow: none !important;
--webkit-text-fill-color: #fff !important;
-}
 /* TASK 11A - keep the live world visible during dialogue; the black card is #dbox alone */
 body #dialog {
 background: transparent !important;
@@ -263,26 +246,16 @@ color: #fff !important;
 -webkit-text-fill-color: #fff !important;
 text-shadow: none !important;
 }
-#card .c2,
-#card .c3,
-#banner .b1,
-#title h1,
-#title .t2,
-#pause h2,
-#shop h2,
-#choice h2 {
-color: #fff !important;
-text-shadow: none !important;
--webkit-text-fill-color: #fff !important;
--webkit-text-stroke-width: 0 !important;
+/* the high-contrast pass above (!important, id-specificity) was flattening the VO/flashback
+   cue (teal name, italic amber line) that .dbox.vo sets — restore it for that state only */
+body #dialog #dbox.vo #dwho {
+color: var(--teal) !important;
+-webkit-text-fill-color: var(--teal) !important;
 }
-.dwho,
-.dtxt,
-.pane kbd {
-background: #000 !important;
-color: #fff !important;
-border-color: #fff !important;
-text-shadow: none !important;
+body #dialog #dbox.vo #dtxt {
+color: #ffe9c0 !important;
+-webkit-text-fill-color: #ffe9c0 !important;
+font-style: italic;
 }
 .dtxt {
 font-family: var(--ui);
@@ -526,7 +499,7 @@ body.car #bLights {
     <div class="pane" id="pStory"></div>
     <div class="pane" id="pGloss"></div>
     <div class="pane" id="pHelp">
-      <h3>Touch</h3><p>Drag anywhere on the screen to walk; Dalton goes where you push, and the camera swings in behind him. In a car the same stick drives: push up for gas, pull back to brake and reverse, left and right to steer. <kbd>ENTER</kbd> gets in and out of cars. <kbd>FIRE</kbd> punches or shoots at the nearest threat (it honks when you are unarmed in a car). <kbd>SWAP</kbd> changes weapon on foot and is the handbrake in a car.</p>
+      <h3>Touch</h3><p>Drag anywhere on the screen to walk; Dalton goes where you push, and the camera swings in behind him. In a car the same stick drives: push up for gas, pull back to brake and reverse, left and right to steer. <kbd>ENTER</kbd> gets in and out of cars. <kbd>FIRE</kbd> punches or shoots at the nearest threat (it honks when you are unarmed in a car). <kbd>SWAP</kbd> changes weapon on foot; in a car it becomes <kbd>BRAKE</kbd>, beside <kbd>GAS</kbd> and the <kbd>HAND BRAKE</kbd>.</p>
       <h3>Keyboard</h3><p><kbd>W</kbd> <kbd>S</kbd> forward and back, <kbd>A</kbd> <kbd>D</kbd> turn (arrows work too). <kbd>F</kbd> car. <kbd>J</kbd> or mouse click fire. <kbd>Space</kbd> handbrake. <kbd>Q</kbd> weapon. <kbd>R</kbd> radio. <kbd>M</kbd> or <kbd>Esc</kbd> this screen.</p>
       <h3>The heat</h3><p>Gold fleurs-de-lis at the top left are how badly N.C.P.D. wants you. Break line of sight until they blink out, or roll into Earl's Paint &amp; Body. At one fleur they will try to cuff you; after that they shoot.</p>
       <h3>Around town</h3><p>Sausage carts in the King's Ward fix you up for two dollars. The Crown Street ferry to Couronne Point and the Victory Avenue ferry to Chicory Bend are free. Thirty Carnival doubloons are hidden across the city. Your shotgun double in the Irish Cut saves the game and patches you up.</p>
@@ -544,6 +517,15 @@ body.car #bLights {
       <div class="setrow" data-set="uiScale"><button data-v="0.85">Small</button><button data-v="1">Normal</button><button data-v="1.15">Large</button><button data-v="1.3">X-Large</button></div>
       <p>Colorblind mode: adds shapes, icons and numbers alongside color on the radar, health and heat HUD.</p>
       <div class="setrow" data-set="cb"><button data-v="off">Off</button><button data-v="on">On</button></div>
+      <h3>Sound and screen</h3>
+      <p>Music volume: the radio and the score.</p>
+      <div class="setrow" data-set="music"><button data-v="off">Off</button><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button><button data-v="full">Full</button></div>
+      <p>Effects volume: engines, sirens, gunfire and the street.</p>
+      <div class="setrow" data-set="sfx"><button data-v="off">Off</button><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button><button data-v="full">Full</button></div>
+      <p>Screen shake: the jolt from crashes, hits and blasts.</p>
+      <div class="setrow" data-set="shake"><button data-v="on">On</button><button data-v="reduced">Reduced</button><button data-v="off">Off</button></div>
+      <p>Subtitles: off hides the words only while a voice is speaking the line.</p>
+      <div class="setrow" data-set="subs"><button data-v="on">On</button><button data-v="off">Off</button></div>
     </div>
     <!-- TOUCH: key rebinding; rows built by ui.js from G.KEYMAP, saved in localStorage 'lagniappe84.keymap' -->
     <div class="pane" id="pKeys">

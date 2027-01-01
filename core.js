@@ -148,7 +148,7 @@ function bindInput(canvas) {
   addEventListener('keydown', e => {
     const action = arrowMap[e.code] || G.keymapCodeToAction(e.code);
     if (e.repeat) { if (action || e.code === 'Space') e.preventDefault(); return; }
-    if (G.UI && G.UI.keydown && G.UI.keydown(e)) { e.preventDefault(); return; }
+    if (G.UI && G.UI.keydown) { const used = G.UI.keydown(e); if (used) { if (used !== 'native') e.preventDefault(); return; } } // A11Y: 'native' = a menu is open, leave Tab / Enter / Space to the browser
     I.src = 'kb'; I.keys[e.code] = true;
     if (action === 'up' || action === 'down' || action === 'left' || action === 'right') { I[action] = true; e.preventDefault(); }
     if (action === 'act' || e.code === 'Enter') I.act = true;
@@ -1402,7 +1402,8 @@ function fire(sh, ang, wpn, byPlayer) {
     if (h === P) hurtPlayer(wpn === 'shotgun' ? 6 : wpn === 'smg' ? 5 : 9, 'gun');
     else if (h.spec) { damageVehicle(h, w.dmg * (byPlayer ? .28 : .16), byPlayer); spark(r.x, r.y, 3); if (G.carBulletHit84) G.carBulletHit84(h, r.x, r.y); if (h === P.car && !byPlayer && Math.random() < .18) hurtPlayer(3, 'gun'); if (byPlayer && (h.type === 'cop' || h.type === 'fed')) addHeat(.3, 'Firing on police'); if (byPlayer && h.driver && h.ai === 'traffic') { h.panic = 5; h.fright = true; } }
     else { hurtPed(h, w.dmg, byPlayer, sh.x, sh.y); puff(r.x, r.y, '#b44', 4); } }
-  if (byPlayer) { scare(sh.x, sh.y, 330); cityGunfire(sh.x, sh.y); if (copNear(sh.x, sh.y, 460)) addHeat(.5, 'Discharging a firearm'); }
+  scare(sh.x, sh.y, 330);
+  if (byPlayer) { cityGunfire(sh.x, sh.y); if (copNear(sh.x, sh.y, 460)) addHeat(.5, 'Discharging a firearm'); }
 }
 G.fire = fire;
 function autoAim(range) { let best = null, bd = range * range; const fa = P.a;
@@ -1751,7 +1752,8 @@ function stepVehicle(v, dt, thr, steer, hb) {
     f = c * v.vx + s * v.vy; l = c * v.vy - s * v.vx; const m = Math.sqrt(f * f + l * l);
     if (m > .001) {
       const corner = mine && thr >= 0 && !hb ? clamp(u * 1.65, 0, 1) : 0;
-      const slip = Math.atan2(l, Math.abs(f)), grip = (drift ? 4.15 : Math.max(12, sp.grip * 2.35)) * (1 - corner * .4 * clamp(speed / 160, 0, 1)), a = slip * Math.exp(-grip * h);
+      const slideAssist = mine && drift && G.DRIVE && G.DRIVE.slide === 'on';
+      const slip = Math.atan2(l, Math.abs(f)), grip = (drift ? 4.15 : Math.max(12, sp.grip * 2.35)) * (1 - corner * .4 * clamp(speed / 160, 0, 1)) * (slideAssist ? 1.35 : 1), a = slip * Math.exp(-grip * h);
       const coast = .78 - corner * (.66 - .27 * clamp(thr / .29, 0, 1));
       const roll = brake ? .08 : drift ? .23 : coast * (1 - Math.abs(thr)), scrub = drift ? .21 : .92 - .51 * corner, drag = roll + scrub * slip * slip;
       let z = m * Math.exp(-drag * h); const cap = limit * (f < 0 ? .42 : 1);

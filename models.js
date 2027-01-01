@@ -6995,7 +6995,7 @@ global.GPTCARS=Object.freeze({car,TYPES});
   /* -------------------------------------------------------------- pedestrians
    * 26 units tall, about seven heads. Right side is +Z. Limbs are tapered tubes with knees and elbows;
    * pivots sit at the hip / knee / shoulder / elbow. q: 0 = light, 1 = normal, 2 = hero (the player). */
-  var HIP = 13.0, KNEE = 6.0, SHO = 20.55, ELB = 4.7, SEGS = [6, 8, 12];
+  var HIP = 13.0, KNEE = 6.0, SHO = 20.55, ELB = 4.7, SEGS = [6, 8, 12, 5];
   function pg(name, q) {
     return geo('ped_' + name + '_' + q, function () {
       var b = new B(), sg = SEGS[q], i, s;
