@@ -664,6 +664,16 @@
     const g = w.G;
     if (!g || d.hidden) return;
 
+    // Watchdog: audio.js suspends the shared AudioContext on tab-hide and
+    // resumes it on tab-show (see its onVisibility/visGen handling) — fragile
+    // under rapid hide/show flicker (alt-tabbing), where overlapping
+    // suspend()/resume() promises can settle out of order and leave the
+    // context stuck suspended with nothing left to retry it. Since this
+    // whole function already only runs while the tab is visible, nudge
+    // resume() every tick as a cheap, safe backstop (a no-op once running)
+    // instead of relying on that one event-driven resume to have stuck.
+    resume();
+
     wrapChoice(g.UI);
 
     if (muted()) {
