@@ -129,7 +129,7 @@ const STAGE2 = [
     say(['PICOU', "Every rookie in this house takes the envelope his first month. It's not a test you can fail quiet \u2014 only loud."],
         ['PICOU', "You're gonna hear things in this house that sound ugly from the outside. Just remember \u2014 the outside's never had to keep this city from eating itself."]),
     { t: 'choice', key: 'a3env', title: 'Taking the envelope', text: 'Picou slides it across. Refusing outright burns you before you have any cover built. How do you log it for Doucette after?', opts: [
-        { k: 'disclose', label: 'Full disclosure to Doucette', sub: "She'll trust the report. The house won't trust you." },
+        { k: 'disclose', label: 'Full disclosure to Doucette', sub: "He'll trust the report. The house won't trust you." },
         { k: 'partial', label: 'Partial \u2014 a lie of omission', sub: "The house breathes easier. Doucette files it, and keeps the receipt." }] },
     { t: 'do', f: m => { if (S.flags.a3env === 'disclose') meterDelta(-10, 15); else { meterDelta(10, -5); S.flags.a2envelope = 'partial'; } } },
     say(['VO93', "Two hundred dollars, folded in a bar napkin. I logged it the way I logged everything that month \u2014 carefully, and not quite completely."])
