@@ -344,7 +344,9 @@ const STAGE2 = [
         card('STAGE TWO \u00b7 THE END', 'Full and Fair', 'a department New Crescent can trust', 'title') ],
       no: [ { t: 'branch', f: () => S.flags.raidOutcome === 'disrupted', yes: [
           card('STAGE TWO \u00b7 THE END', 'Disrupted, Not Dismantled', 'the Gardens, under a different name', 'title') ],
-        no: [ card('STAGE TWO \u00b7 THE END', 'Clean but Costly', 'trusted by no one, believed by enough', 'title') ] } ] }
+        no: [ { t: 'branch', f: () => S.flags.cleanHands === false, yes: [
+              card('STAGE TWO \u00b7 THE END', 'Costly, Not Clean', "he crossed a line he can't un-cross", 'title') ],
+            no: [ card('STAGE TWO \u00b7 THE END', 'Clean but Costly', 'trusted by no one, believed by enough', 'title') ] } ] } ] }
   ] }
 ];
 

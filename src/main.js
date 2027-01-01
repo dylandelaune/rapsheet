@@ -4,11 +4,33 @@ console.log('[boot] script-parse-complete: ' + performance.now().toFixed(0) + 'm
 'use strict';
 // Title-screen "Test: Stage Two" debug button. Defaults to true (no visible change) so that
 // hiding it for a real release is a one-line flip to false, staged here pending approval.
-const SHOW_DEBUG_BUTTON = true;
+const SHOW_DEBUG_BUTTON = false;
 const G = window.G, W = G.W, T = W.T, S = G.S, P = G.player, U = G.util, UI = G.UI, R = G.R;
 const $ = id => document.getElementById(id), PI = Math.PI;
 const SAVE_KEY = 'lagniappe84.v1';
 G.PLOOK = { skin: '#bb8459', shirt: '#f2efe6', jacket: '#3a2a22', hair: '#362219', pomp: true, pants: '#4a5566', shoes: '#191512' };
+/* Cosmetics pawn-shop money-sink: reuses the civilian OUTFITS palette (core.js)
+   so the player's sprite wears the same shirt/pants/shoes combos NPCs already
+   render, no new art. Persisted under S.flags.cosmetics so old saves (no such
+   key) fall back to 'base' -- the player's original look -- with no crash. */
+const BASE_OUTFIT = { shirt: G.PLOOK.shirt, pants: G.PLOOK.pants, shoes: G.PLOOK.shoes };
+G.OUTFIT_PRESETS = [
+  { k: 'base', n: 'Original Fit', d: 'What you walked in wearing.', p: 0, shirt: BASE_OUTFIT.shirt, pants: BASE_OUTFIT.pants, shoes: BASE_OUTFIT.shoes },
+  { k: 'red', n: 'Red Shirt', d: 'Loud. Everybody sees you coming.', p: 200, shirt: '#d94f4f', pants: '#2f3a4f', shoes: '#2a1f18' },
+  { k: 'teal', n: 'Riverfront Teal', d: 'Local color, practically camouflage down here.', p: 350, shirt: '#3f9c9c', pants: '#4a4038', shoes: '#2a1f18' },
+  { k: 'purple', n: 'Nightlife Purple', d: 'Bourbon Street approved.', p: 500, shirt: '#a05fc9', pants: '#453f3a', shoes: '#2a1f18' },
+  { k: 'gold', n: 'Tourist Gold', d: 'Blends in with the camera crowd.', p: 650, shirt: '#e8c24a', pants: '#4a4038', shoes: '#2a1f18' },
+  { k: 'slate', n: 'Office Slate', d: 'Respectable, for about five minutes.', p: 800, shirt: '#8a8f96', pants: '#2f3a4f', shoes: '#3a2a1c' }
+];
+G.applyOutfit = function (key) {
+  const preset = G.OUTFIT_PRESETS.find(o => o.k === key) || G.OUTFIT_PRESETS[0];
+  G.PLOOK.shirt = preset.shirt; G.PLOOK.pants = preset.pants; G.PLOOK.shoes = preset.shoes;
+  if (G.rebuildPlayerMesh) G.rebuildPlayerMesh();
+};
+G.syncOutfit = function () {
+  const c = S.flags.cosmetics;
+  G.applyOutfit(c && typeof c.equipped === 'string' ? c.equipped : 'base');
+};
 G.state = 'title';
 const M = G.M = { cur: null, armed: true, svcArmed: {} };
 const KERB_REACH = G.KERB_REACH = (T - 32) / 2;   // door markers sit half a sidewalk tile from the kerb; that half tile grew with T, so a car parked at the kerb gets the difference back
@@ -432,7 +454,7 @@ function titlePoster() { titleSz = window.innerWidth + 'x' + window.innerHeight;
 /* animated title poster, about 20 frames a second and only on the title screen */
 const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function tickTitle(ts) { if (!titleCv || calm && titleSz === window.innerWidth + 'x' + window.innerHeight) return; if (titleSz !== window.innerWidth + 'x' + window.innerHeight) return titlePoster(); if (ts - titleT < 48) return; titleT = ts; try { GPTART.poster(titleCv, 'title', { title: 'Rap Sheet', subtitle: 'Neutral Ground \u2022 1984', seed: 1984, time: (ts / 14000) % 1 }); } catch (e) { UI.dropPoster($('title')); titleCv = null; } }
-function enterPlay() { $('title').classList.remove('on'); UI.dropPoster($('title')); titleCv = null; G.refreshStreet84 = () => UI.labels(); G.hidePlayer = !!G.streetcarRide84; G.camOverride = null; G.cam3.init = false; G.state = 'play'; UI.playChrome(true); UI.labels(); }
+function enterPlay() { $('title').classList.remove('on'); UI.dropPoster($('title')); titleCv = null; G.refreshStreet84 = () => UI.labels(); G.hidePlayer = !!G.streetcarRide84; G.camOverride = null; G.cam3.init = false; G.state = 'play'; UI.playChrome(true); UI.labels(); G.syncOutfit(); }
 G.newGame = function () {
   if (G.resetProps84) G.resetProps84();
   if (M.cur) cleanupMission(false); S.mi = 0; S.money = 40; S.dbl = []; S.wpn = { fist: 1, pistol: 0, shotgun: 0, smg: 0 }; S.cur = 'fist'; S.flags = {}; S.stats.hurt = 0; S.stats.fares = 0; S.heat = 0; S.timeLock = null; S.time = 9; S.parade = false;
