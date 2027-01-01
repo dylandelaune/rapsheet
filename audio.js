@@ -295,11 +295,15 @@
   var ALT = { v: 'V', X: 'C', I: 'C', O: 'C', S: 'C' };
   var KEYS = ['C', 'D\u266d', 'D', 'E\u266d', 'E', 'F', 'F\u266f', 'G', 'A\u266d', 'A', 'B\u266d', 'B'];
 
-  function parseCh(str) {
+  function parseCh(str, S, tag) {
     var bars = str.split(' '), out = [], i, j, p, m;
     for (i = 0; i < bars.length; i++) {
       p = bars[i].split(',');
-      for (j = 0; j < p.length; j++) { m = /^(-?\d+)(\D?)$/.exec(p[j]); p[j] = [+m[1], QUAL[m[2]]]; }
+      for (j = 0; j < p.length; j++) {
+        m = /^(-?\d+)(\D?)$/.exec(p[j]);
+        if (!m) { if (S) S.warn.push(tag + ' bar ' + (i + 1) + ': bad chord "' + p[j] + '"'); p[j] = [0, QUAL['']]; continue; }
+        p[j] = [+m[1], QUAL[m[2]]];
+      }
       out.push(p);
     }
     return out;
@@ -330,7 +334,7 @@
       id = f[i].charAt(0); n = +f[i].slice(1); own = S.sec[id]; alt = S.sec[ALT[id]];
       if (id === 'X') lifted = true;
       sec = { id: id, k: id === 'v' ? 'V' : id === 'X' ? 'C' : id, name: SEC_NAME[id], bars: n, start: S.bars, v2: id === 'v', lift: lifted, tr: lifted ? S.lift : 0 };
-      sec.ch = parseCh((own && own[0]) || alt[0]);
+      sec.ch = parseCh((own && own[0]) || alt[0], S, id);
       sec.mel = parseMel(own ? own[1] : id === 'S' ? '' : alt[1], S, id);
       for (b = 0; b < n; b++) S.barSec.push(i);
       S.secs.push(sec); S.bars += n;
