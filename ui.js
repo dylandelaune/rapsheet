@@ -263,7 +263,7 @@ UI.shop = function () { const L = $('shopL'); L.innerHTML = ''; G.state = 'menu'
   function drawSnitch() {
     for (const row of snitchRows) row.remove();
     snitchRows.length = 0;
-    if (!(S.mi >= 30)) return;   // m29 sits at index 29 (m5river shifts everything by one) and its first step resets both meters to 50: selling points before m29 is done would take money for nothing
+    if (!(S.mi >= 29)) return;   // m29 is array index 28 (m5river in river84.js is never merged into G.MISSIONS, so no shift exists); S.mi is a completed-mission count, and S.mi>=29 means m29's first step (which resets both meters to 50) has already run
     const defs = [
       { k: 'crewTrust', n: 'Pay a Snitch in the House', d: 'Cash, quiet, for a word in the right ear. Raises crew trust.' },
       { k: 'tfConfidence', n: 'Pay an Informant for Doucette', d: "Buys confidence in what you're feeding the task force." }
