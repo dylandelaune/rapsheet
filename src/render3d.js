@@ -7825,15 +7825,21 @@ function syncEntities(t, night) {
     const key = v.type + '|' + v.color + (v.dead ? '|x' : ''); if (m && m.userData.key !== key) { scene.remove(m); m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } if (m.userData.doorMat) m.userData.doorMat.dispose(); if (m.userData.dmgMesh) m.userData.dmgMesh.geometry.dispose(); m = null; }
     if (!m) { m = carMesh(v); vehMesh.set(v.id, m); }
     m.position.set(v.x, v.z || 0, v.y); m.rotation.y = -v.a; m.castShadow = d < 700; { const still = !v.driver && v.ai === 'parked';
+      const hiT84 = (G.lowSpec ? LODK.hi : 300), farT84 = (still ? LODK.park : LODK.far) * (G.lowSpec ? 1 : 1.5), hb84 = hiT84 * .1, fb84 = farT84 * .1;   // hysteresis bands (~10% of each threshold) so a hovering camera distance doesn't flicker between tiers
+      const prev84 = m.userData.lvl84;
       const level84 =
-        (d < (G.lowSpec ? LODK.hi : 300) ||
-         v === P.car)
+        v === P.car
           ? 'hi'
-          : d >
-            (still ? LODK.park : LODK.far) *
-            (G.lowSpec ? 1 : 1.5)
-            ? 'far'
-            : 'lo';
+          : prev84 === 'hi'
+            ? (d > hiT84 + hb84 ? (d > farT84 + fb84 ? 'far' : 'lo') : 'hi')
+            : prev84 === 'far'
+              ? (d < farT84 - fb84 ? (d < hiT84 - hb84 ? 'hi' : 'lo') : 'far')
+              : d < hiT84 - hb84
+                ? 'hi'
+                : d > farT84 + fb84
+                  ? 'far'
+                  : 'lo';
+      m.userData.lvl84 = level84;
 
       const data84 = m.userData;
       const natural84 = data84[level84];
@@ -7886,7 +7892,8 @@ function syncEntities(t, night) {
   seen.clear(); pedBudget = 5; let si = 0; const sm = shadowMesh, dummy = M4;
   for (const p of G.peds) { if (p.inCar) continue; const d = Math.hypot(p.x - cam3.px, p.y - cam3.pz); if (d > 620) continue; let e = pedMesh.get(p.id);
     if (!e) { if (pedBudget-- <= 0) continue; const fr = bakePed(p.look, p.busk); const m = shad(new THREE.Mesh(fr[0], propMat)); scene.add(m); e = { m, fr }; pedMesh.set(p.id, e); }
-    seen.add(p.id); const f = (p.pet && G.dogFrameDbg != null) ? G.dogFrameDbg : (p.pet && p.st === 'idle') ? 7 : pedFrame(p, false); if (e.far === undefined) { e.far = null; try { if (window.GPTPEOPLE && !p.busk && !(p.look && p.look.dog) && !p.pet && p.label !== '???') e.far = (window.GPTPEOPLE && pedBudget > 0) ? bakePed(p.look, null, false, true) : undefined; } catch (er) { e.far = null; } } { const wg = (e.far && d > LODK.ped * (G.lowSpec ? 1 : 1.6) && !(p.tell > 0)) ? e.far[f] : e.fr[f]; if (wg && wg.isBufferGeometry && e.m.geometry !== wg) {
+    seen.add(p.id); const f = (p.pet && G.dogFrameDbg != null) ? G.dogFrameDbg : (p.pet && p.st === 'idle') ? 7 : pedFrame(p, false); if (e.far === undefined) { e.far = null; try { if (window.GPTPEOPLE && !p.busk && !(p.look && p.look.dog) && !p.pet && p.label !== '???') e.far = (window.GPTPEOPLE && pedBudget > 0) ? bakePed(p.look, null, false, true) : undefined; } catch (er) { e.far = null; } } { const pedT84 = LODK.ped * (G.lowSpec ? 1 : 1.6), pedB84 = pedT84 * .15, wantFar84 = e.far && !(p.tell > 0) && (e.isFar84 ? d > pedT84 - pedB84 : d > pedT84 + pedB84); e.isFar84 = wantFar84;   // hysteresis band around the near/far swap distance to avoid flicker as the camera's distance to a ped oscillates
+      const wg = wantFar84 ? e.far[f] : e.fr[f]; if (wg && wg.isBufferGeometry && e.m.geometry !== wg) {
 e.m.geometry = wg;
 } } const idleStill = p.st !== 'dead' && p.st !== 'down' && !p.pet && !(p.look && p.look.dog) && (Math.abs(p.vx) + Math.abs(p.vy) <= 4); const idleBob = idleStill ? .012 * Math.sin(t * 1.3 + p.id * 2.63) : 0; e.m.position.set(p.x, (p.st === 'dead' ? -.5 : 0) + idleBob, p.y); e.m.rotation.y = -p.a + (idleStill ? .025 * Math.sin(t * .9 + p.id * 1.71) : 0); e.m.scale.setScalar((p.label === '???' ? 1.5 : 1) * ((p.pet || (p.look && p.look.dog)) ? ((window.G3M && G3M.TRUE_DOG && G3M.TRUE_DOG()) ? PSC.ped : PSC.dog) : PSC.ped)); if (p.tell > 0) { const w = .5 + .5 * Math.sin(t * 26), k = e.m.scale.x; e.m.scale.set(k * (1.1 + .06 * w), k * (.9 - .04 * w), k * (1.1 + .06 * w)); }   // wind-up: a coiled crouch that shivers before the attack
   // subtle idle sway: a cheap per-frame sine nudge on the existing transform (no new pose geometry), seeded by ped id so civs aren't in lockstep
@@ -7974,8 +7981,14 @@ function updateCamera(dt, t) {
   { const ex = tx - Math.cos(cam3.yaw) * dd, ez = tz - Math.sin(cam3.yaw) * dd; if (window.G3M && G3M.OAK_R) for (const t of treesNear(ex | 0, ez | 0)) { if (t.k !== 0) continue; const R = G3M.OAK_R(t.r) + 14; if ((t.x - ex) * (t.x - ex) + (t.y - ez) * (t.y - ez) < R * R) hh = Math.min(hh, G3M.OAK_Y(t.r) - 15); } }   // stay under the oaks
   cam3.dist += (dd - cam3.dist) * Math.min(1, dt * (dd < cam3.dist ? 12 : 3)); cam3.h += (hh - cam3.h) * Math.min(1, dt * 6);
   let sx = 0, sy = 0; if (G.cam.shake > 0) { sx = U.rand(-1, 1) * G.cam.shake * .5; sy = U.rand(-1, 1) * G.cam.shake * .5; G.cam.shake *= .86; if (G.cam.shake < .3) G.cam.shake = 0; }
-  camera.position.set(tx - Math.cos(cam3.yaw) * cam3.dist + sx, cam3.h + sy, tz - Math.sin(cam3.yaw) * cam3.dist);
-  const la = car ? 40 : 24; camera.lookAt(tx + Math.cos(cam3.yaw) * la, lookH, tz + Math.sin(cam3.yaw) * la);
+  // Dialogue/cutscene camera: a slow, barely-there drift + gentle push-in while a non-driving
+  // dialog box is up, so the shot doesn't feel frozen. Purely cosmetic — it only nudges the
+  // yaw/distance used for this frame's position+lookAt, never cam3.yaw/cam3.dist themselves,
+  // so normal gameplay (driving, combat, free-roam) and the post-cutscene camera are untouched.
+  if (G.state === 'dialog' && !car) cam3.dlgT = (cam3.dlgT || 0) + dt; else cam3.dlgT = Math.max(0, (cam3.dlgT || 0) - dt * 2.5);
+  const dlgK = Math.min(1, (cam3.dlgT || 0) / 3), yawUse = cam3.yaw + (dlgK ? Math.sin((cam3.dlgT || 0) * .18) * .045 * dlgK : 0), distUse = cam3.dist * (1 - dlgK * .05);
+  camera.position.set(tx - Math.cos(yawUse) * distUse + sx, cam3.h + sy, tz - Math.sin(yawUse) * distUse);
+  const la = car ? 40 : 24; camera.lookAt(tx + Math.cos(yawUse) * la, lookH, tz + Math.sin(yawUse) * la);
   const fov = 58 + (car ? Math.min(14, Math.hypot(car.vx, car.vy) * .045) : 0) + (cw < ch ? 12 : 0); if (Math.abs(camera.fov - fov) > .2) { camera.fov += (fov - camera.fov) * .1; camera.updateProjectionMatrix(); }
   cam3.px = tx; cam3.pz = tz; G.camYaw = cam3.yaw;
 }
