@@ -13,7 +13,7 @@
   var noiseBuf = null, waves = {};
   var OUT = null;                       // current destination for instrument helpers
   var muted = false, musicVol = 0.5, sfxVol = 0.8, duckAmt = 0, hidden = false;
-  var voices = 0, MAX_VOICES = 28, LOOK = 0.15, LEAD = 1.5, timer = null, lastResume = 0;
+  var voices = 0, MAX_VOICES = 28, LOOK = 0.15, LEAD = 1.5, timer = null, lastResume = 0, visGen = 0;
   var station = 0, radioOn = false, stBus = null;
   var themeOn = false, thBus = null, themeEnd = 0, live = null;
   var ambKind = 'none', ambBed = null, ambNext = 0, streetNext = 0;
@@ -1928,10 +1928,22 @@ var recordings84 = (function () {
   function onVisibility() {
     if (!ctx) return;
     hidden = !!document.hidden;
+    var myGen = ++visGen;
+    // A quick blur->focus->blur flicker can fire suspend() and resume() close enough together that
+    // their promises settle out of order, leaving ctx stuck in whichever state lost the race. Once
+    // each promise settles, re-assert the *current* hidden state (if this visibility change is still
+    // the latest one) rather than trusting the state it originally asked for.
     try { if (hidden) recordings84.detach(true); else recordings84.recover(false); } catch (e) {}
     try {
-      if (hidden) { stopTimer(); var p = ctx.suspend(); if (p && p.catch) p.catch(function () {}); }
-      else { lastResume = 0; wake(); startTimer(); }
+      if (hidden) {
+        stopTimer();
+        var p = ctx.suspend();
+        if (p && p.then) p.then(function () { if (myGen === visGen && !hidden) { try { ctx.resume(); } catch (e) {} } }, function () {});
+      } else {
+        lastResume = 0; wake(); startTimer();
+        var q = ctx.resume();
+        if (q && q.then) q.then(function () { if (myGen === visGen && hidden) { try { ctx.suspend(); } catch (e) {} } }, function () {});
+      }
     } catch (e) {}
   }
 
