@@ -253,6 +253,41 @@ UI.shop = function () { const L = $('shopL'); L.innerHTML = ''; G.state = 'menu'
     });
   }
   drawCloset();
+  const snitchRows = [];
+  function drawSnitch() {
+    for (const row of snitchRows) row.remove();
+    snitchRows.length = 0;
+    if (!(S.mi >= 28)) return;
+    const defs = [
+      { k: 'crewTrust', n: 'Pay a Snitch in the House', d: 'Cash, quiet, for a word in the right ear. Raises crew trust.' },
+      { k: 'tfConfidence', n: 'Pay an Informant for Doucette', d: "Buys confidence in what you're feeding the task force." }
+    ];
+    defs.forEach(def => {
+      const cur = S.flags[def.k] | 0;
+      const row = document.createElement('div');
+      row.className = 'item';
+      row.innerHTML = '<b></b><span></span>';
+      row.children[0].textContent = def.n + (cur < 100 ? ' \u2014 $40/pt' : ' \u2014 Maxed');
+      row.children[1].textContent = def.d + ' (' + cur + '/100)';
+      const b = document.createElement('button');
+      b.className = 'btn alt';
+      b.textContent = cur < 100 ? 'Buy 5' : 'Full';
+      b.disabled = cur >= 100;
+      b.addEventListener('click', () => {
+        if (b.disabled) return;
+        const pts = Math.min(5, 100 - (S.flags[def.k] | 0)), price = pts * 40;
+        if (S.money < price) { b.textContent = 'Short'; U.sting('fail'); return; }
+        S.money -= price;
+        S.flags[def.k] = Math.min(100, (S.flags[def.k] | 0) + pts);
+        U.sfx('cash');
+        drawSnitch();
+      });
+      row.appendChild(b);
+      L.appendChild(row);
+      snitchRows.push(row);
+    });
+  }
+  drawSnitch();
   show('shop', true); };
 $('shopX').addEventListener('click', () => { show('shop', false); G.state = 'play'; UI.playChrome(true); G.save && G.save(); });
 
