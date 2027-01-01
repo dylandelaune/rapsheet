@@ -9051,7 +9051,7 @@ window.GPTFAR={car,ped};
     const low=o.lod===1;
     const hi=hero&&!low&&!far;
 
-    const outfit=hero?'jacket':o.outfit||'shirt';
+    const outfit=hero?(o.outfit||'jacket'):o.outfit||'shirt';
     const dress=outfit==='dress';
     const female=!hero&&(dress||o.female);
     const cop=outfit==='police';
@@ -9101,7 +9101,7 @@ window.GPTFAR={car,ped};
     }
 
     const hp=o.hairProfile||null;
-    const style=hero?'slick':o.hairStyle||
+    const style=hero?(o.hairStyle||'slick'):o.hairStyle||
       (hp?(hp.bald?'bald':hp.long?'long':hp.curl?'curls':hp.crop?'crop':hp.slick?'slick':'short'):
       (female?
         ['long','curls','long','short']:
@@ -11502,7 +11502,7 @@ window.GPTFAR={car,ped};
     var GP = window.GPTPEOPLE; look = look || {};
     if (!GP || inBusk || !M._outfitOf) return OLD.ped(look, q);
     var o = M._outfitOf(look), h = hashOf(look), hero = q === 2, g = new T.Group(), body;
-    o.hero = hero; if (hero) { o.shirt = look.shirt; o.glasses = look.glasses || 'clear'; if (look.hat) { o.hat = look.hat; o.hatColor = look.hatColor; } } o.lod = q === 0 ? 1 : q === 3 ? 2 : 0; o.female = o.outfit === 'dress' || (!hero && !look.hat && !look.jacket && (h >>> 9) % 5 === 0 && o.outfit === 'shirt');   // COOLER-DALTON: pass sunglasses (direction A) / hat (direction B) through to the hero look
+    o.hero = hero; if (hero) { o.shirt = look.shirt; o.glasses = look.glasses || 'clear'; if (look.hat) { o.hat = look.hat; o.hatColor = look.hatColor; } if (look.outfit) o.outfit = look.outfit; if (look.hairStyle) o.hairStyle = look.hairStyle; } o.lod = q === 0 ? 1 : q === 3 ? 2 : 0; o.female = o.outfit === 'dress' || (!hero && !look.hat && !look.jacket && (h >>> 9) % 5 === 0 && o.outfit === 'shirt');   // COOLER-DALTON: pass sunglasses (direction A) / hat (direction B) through to the hero look
     o.height = hero ? 1.8 : o.female ? 1.57 + ((h >>> 4) % 17) / 100 : 1.68 + ((h >>> 4) % 23) / 100;
     // Archetype build tables: cop/goon read slightly broader/stockier than the average
     // civilian (~5-14% up), giving each kind a distinct silhouette; a look with no
