@@ -555,14 +555,18 @@
     clearTimeout(djTimer);
 
     // fresh(fx) only fires once per station-change, so a dropped say() here
-    // used to mean that keypress's DJ line was lost for good — typically
-    // because a toast/bark (prio 2) happened to be current at that exact
-    // 450ms mark. say() returns false on any such drop; retry a few times
-    // (prio-2 toasts are short-lived) instead of giving up on the first try.
+    // used to mean that keypress's DJ line was lost for good. Two defenses:
+    // (1) prio bumped to match toasts (2) instead of sitting below them (was
+    // 1) — toasts fire constantly during normal driving (ammo, speed, pickup
+    // messages), and the player explicitly asking for a station change is a
+    // stronger signal than an ambient toast, so on a tie the DJ line should
+    // win, not lose. (2) retry over most of the 5s display window in case a
+    // toast's own request is mid-flight (started, not yet finished) at the
+    // exact instant we try, which a same-priority request can't preempt.
     let tries = 0;
     const attempt = () => {
       if (d.hidden || w.G !== g || g.radioFx !== fx || !fx.line) return;
-      if (!say('DJ_' + fx.st.id, fx.line, {prio: 1, duck: 0.7}) && ++tries < 5) {
+      if (!say('DJ_' + fx.st.id, fx.line, {prio: 2, duck: 0.7}) && ++tries < 10) {
         djTimer = setTimeout(safe(attempt), 350);
       }
     };
