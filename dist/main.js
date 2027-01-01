@@ -25,7 +25,7 @@ const SIDE_A = { S: PI, N: 0, W: -PI / 2, E: PI / 2 };
 const CAST_NAMED_ART = { REMY: 'DALTON', GUS: 'LUKE', DIZZY: 'DIZZY', TIBOY: 'TIBOY', COLE: 'STEVE' };
 function api(m) {
   return {
-    V(name, type, at, o) { o = o || {}; const p = pos(at, m); const a = o.a != null ? o.a : (p.curb && p.side ? SIDE_A[p.side] : 0);
+    V(name, type, at, o) { o = o || {}; const p = pos(at, m) || { x: P.x, y: P.y }; const a = o.a != null ? o.a : (p.curb && p.side ? SIDE_A[p.side] : 0);
       for (let i = G.vehicles.length - 1; i >= 0; i--) { const v = G.vehicles[i]; if (v !== P.car && !v.mission && v.type !== 'streetcar' && Math.hypot(v.x - p.x, v.y - p.y) < 70) G.vehicles.splice(i, 1); }
       const v = G.makeVehicle(type, p.x, p.y, a, { mission: true, name, color: o.color, ai: o.ai || 'parked', route: o.route }); v.tag = o.tag || ''; if (o.max) v.spec = Object.assign({}, v.spec, { max: o.max }); m.v[name] = v; return v; },
     P(name, kind, at, o) { o = o || {}; const p = freeSpot(pos(at, m)); const e = G.makePed(kind, p.x, p.y, Object.assign({ mission: true, name }, o)); if (o.invuln) e.invuln = true; e.keep = true; m.p[name] = e; return e; },
