@@ -1130,7 +1130,7 @@ UI.pause = function () { if (G.state !== 'play') return; G.state = 'pause'; UI.p
   const st = $('pStory'); st.innerHTML = ''; const M = G.MISSIONS || []; const h = document.createElement('h3'); h.textContent = 'Jobs done: ' + Math.min(S.mi, M.length) + ' of ' + M.length + ' \u00b7 Doubloons: ' + S.dbl.length + ' of ' + (G.DBL ? G.DBL.length : 30); st.appendChild(h);
   M.forEach((m, i) => { if (m.id === 'm1' || m.id === 'm15' || m.id === 'm29') { const a = document.createElement('p'); a.textContent = m.id === 'm1' ? 'ACT ONE \u00b7 1984\u201385' : m.id === 'm15' ? 'ACT TWO \u00b7 HURRICANE SEASON \u00b7 1985' : 'STAGE TWO \u00b7 THIN BLUE LINE \u00b7 1993'; a.style.cssText = 'color:#ffd95a;letter-spacing:.08em;margin-top:10px;opacity:.85'; st.appendChild(a); } const p = document.createElement('p'); p.textContent = (i < S.mi ? '\u2713 ' : i === S.mi ? '\u25b8 ' : '\u00b7 ') + (i <= S.mi ? m.title + ' \u2014 ' + m.blurb : '???'); p.style.color = i < S.mi ? '#b8f0a8' : i === S.mi ? '#ffd95a' : '#777'; st.appendChild(p); });
   const gl = $('pGloss'); if (!gl.firstChild && window.FLAVOR) { const dl = document.createElement('dl'); FLAVOR.glossary.forEach(g => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = g.term; dd.textContent = g.meaning; dl.appendChild(dt); dl.appendChild(dd); }); gl.appendChild(dl); const h3 = document.createElement('h3'); h3.textContent = 'The Crescent Courier'; gl.appendChild(h3); FLAVOR.news.forEach(n => { const p = document.createElement('p'); p.textContent = n; gl.appendChild(p); }); } };
-UI.resume = function () { if (G.state !== 'pause') return; show('pause', false); G.state = 'play'; UI.playChrome(true); try { AudioSys.duck(0); } catch (e) {} };
+UI.resume = function () { if (G.state !== 'pause') return; stopKeyListen(); show('pause', false); G.state = 'play'; UI.playChrome(true); try { AudioSys.duck(0); } catch (e) {} };
 const case84 = $('case84');
 
 function open84() {
@@ -1267,7 +1267,7 @@ window.addEventListener('keydown', e => {
 }, true);
 
 $('pResume').addEventListener('click', UI.resume); $('bPause').addEventListener('click', UI.pause);
-$('ptabs').addEventListener('click', e => { const p = e.target.dataset && e.target.dataset.p; if (!p) return; for (const b of $('ptabs').children) b.classList.toggle('on', b === e.target); for (const id of ['pMap', 'pStory', 'pGloss', 'pHelp', 'pDrive', 'pKeys']) $(id).classList.toggle('on', id === p); /* TOUCH: pDrive, pKeys */ if (p === 'pMap') UI.bigMap($('mapcv')); if (p === 'pKeys') paintKeys(); });
+$('ptabs').addEventListener('click', e => { const p = e.target.dataset && e.target.dataset.p; if (!p) return; if (p !== 'pKeys') stopKeyListen(); for (const b of $('ptabs').children) b.classList.toggle('on', b === e.target); for (const id of ['pMap', 'pStory', 'pGloss', 'pHelp', 'pDrive', 'pKeys']) $(id).classList.toggle('on', id === p); /* TOUCH: pDrive, pKeys */ if (p === 'pMap') UI.bigMap($('mapcv')); if (p === 'pKeys') paintKeys(); });
 $('pSound').addEventListener('click', () => { try { const m = !AudioSys.isMuted(); AudioSys.setMuted(m); $('pSound').textContent = 'Sound: ' + (m ? 'off' : 'on'); } catch (e) {} });
 /* MUSIC */ $('pTapes').addEventListener('click', () => { try { AudioSys.init(); } catch (e) {} $('tapeIn').click(); });
 /* MUSIC */ $('tapeIn').addEventListener('change', e => { try { const n = AudioSys.addTapes(e.target.files); $('pTapes').textContent = n ? 'Your Tapes: ' + n + (n > 1 ? ' songs' : ' song') + ' \u00b7 add more' : 'Play your own songs'; } catch (x) {} e.target.value = ''; });
@@ -1576,7 +1576,7 @@ const syncTouchArt = (() => {
 UI.labels = function () { const car = !!G.player.car; const isCop = car && (G.player.car.type === 'cop' || G.player.car.type === 'fed'); $('bAct').textContent = car ? 'EXIT' : (G.actLabel || 'ENTER'); $('bFire').textContent = car ? (S.cur === 'fist' ? 'HORN' : 'FIRE') : (S.cur === 'fist' ? 'PUNCH' : S.cur === 'sicem' ? 'SIC' : 'FIRE'); $('bAlt').textContent = car ? 'BRAKE' : 'SWAP'; $('bGas').textContent = 'GAS'; $('bRadio').style.display = car ? 'flex' : 'none'; $('bLights').style.display = isCop ? 'flex' : 'none'; $('bLights').classList.toggle('dn', !!(isCop && G.player.car.siren)); syncTouchArt(); };
 
 /* TOUCH: steering zone, left 40% of the lower screen, car only. Floating anchor where the thumb lands; dead zone 8% of the radius; soft near centre, full at edge. */
-G.DRIVE = Object.assign({ steer: 'medium', slide: 'on', cam: 'far', uiScale: '1', cb: 'off' }, (() => { try { return JSON.parse(localStorage.getItem('lagniappe84.drive')) || {}; } catch (e) { return {}; } })());
+G.DRIVE = Object.assign({ steer: 'medium', slide: 'on', cam: 'far', uiScale: '1', cb: 'off' }, (() => { try { const v = JSON.parse(localStorage.getItem('lagniappe84.drive')); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; } })());
 function applyUiScale() { try { document.documentElement.style.setProperty('--uis', Number(G.DRIVE.uiScale) || 1); } catch (e) {} }
 applyUiScale();
 const STEER_R = { low: 92, medium: 64, high: 44 };
@@ -1636,6 +1636,11 @@ const KEY_LABELS = { up: 'Move up', down: 'Move down', left: 'Move left', right:
 const KEYS_RESERVED = { Escape: 1, KeyM: 1, KeyP: 1 };
 function codeLabel(code) { return code ? code.replace(/^Key/, '').replace(/^Arrow/, '') : '—'; }
 let keyListening = null;
+let keyListenHandler = null;
+function stopKeyListen() {
+  if (keyListenHandler) { removeEventListener('keydown', keyListenHandler, true); keyListenHandler = null; }
+  if (keyListening) { keyListening = null; paintKeys(); }
+}
 function paintKeys() {
   const rows = $('keyRows');
   if (!rows) return;
@@ -1659,6 +1664,7 @@ function startKeyListen(action) {
   const onKey = e => {
     e.preventDefault();
     keyListening = null;
+    keyListenHandler = null;
     removeEventListener('keydown', onKey, true);
     if (KEYS_RESERVED[e.code]) { paintKeys(); return; }
     const taken = G.keymapCodeToAction(e.code);
@@ -1666,6 +1672,7 @@ function startKeyListen(action) {
     G.setKeymapBind(action, e.code);
     paintKeys();
   };
+  keyListenHandler = onKey;
   addEventListener('keydown', onKey, true);
 }
 const pKeysResetBtn = $('pKeysReset');
