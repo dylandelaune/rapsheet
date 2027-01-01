@@ -1996,7 +1996,7 @@ function playerAttack() {
   if (w.sic) { P.cd = .25; if (!P._sicHeld) { I.sic = true; P._sicHeld = true; } return; }
   if (w.melee) {
     const hit = P._chainUntil > fightTime ? (P._chain || 0) + 1 : 1, big = hit === 3; P.cd = big ? .72 : hit === 1 ? .42 : .45; P.punchT = big ? .26 : .19;
-    let best = null, score = Infinity; const reach = clamp(w.range + 13, 28, 36) + (big ? 3 : 0);
+    let best = null, score = Infinity; const reach = clamp(w.range + 13, 28, 36) + (big ? 3 : 0) + (hit > 1 ? 4 : 0); // chain continuations get a small reach bonus so knockback spacing doesn't drop the combo
     for (const p of G.peds) { if (p.st === 'dead' || p.inCar || p.gone) continue; const x = p.x - P.x, y = p.y - P.y, d = Math.hypot(x, y); const open = p._openUntil > fightTime; if (d > reach + (open ? 14 : 0)) continue; const err = Math.abs(angd(Math.atan2(y, x), P.a)); if (err > (open ? 1.65 : 1.32) || !los(P.x, P.y, p.x, p.y)) continue; const cost = d + err * 14 + (p.kind === 'civ' && !p.hostile ? 35 : 0) - (open ? 19 : 0); if (cost < score) { score = cost; best = p; } }
     P._chain = best && !big ? hit : 0; if (!best) { P._chainUntil = 0; sfx('whoosh'); return; }
     const p = best, a = Math.atan2(p.y - P.y, p.x - P.x), counter = p._openUntil > fightTime; P.a = a;
