@@ -7981,8 +7981,14 @@ function updateCamera(dt, t) {
   { const ex = tx - Math.cos(cam3.yaw) * dd, ez = tz - Math.sin(cam3.yaw) * dd; if (window.G3M && G3M.OAK_R) for (const t of treesNear(ex | 0, ez | 0)) { if (t.k !== 0) continue; const R = G3M.OAK_R(t.r) + 14; if ((t.x - ex) * (t.x - ex) + (t.y - ez) * (t.y - ez) < R * R) hh = Math.min(hh, G3M.OAK_Y(t.r) - 15); } }   // stay under the oaks
   cam3.dist += (dd - cam3.dist) * Math.min(1, dt * (dd < cam3.dist ? 12 : 3)); cam3.h += (hh - cam3.h) * Math.min(1, dt * 6);
   let sx = 0, sy = 0; if (G.cam.shake > 0) { sx = U.rand(-1, 1) * G.cam.shake * .5; sy = U.rand(-1, 1) * G.cam.shake * .5; G.cam.shake *= .86; if (G.cam.shake < .3) G.cam.shake = 0; }
-  camera.position.set(tx - Math.cos(cam3.yaw) * cam3.dist + sx, cam3.h + sy, tz - Math.sin(cam3.yaw) * cam3.dist);
-  const la = car ? 40 : 24; camera.lookAt(tx + Math.cos(cam3.yaw) * la, lookH, tz + Math.sin(cam3.yaw) * la);
+  // Dialogue/cutscene camera: a slow, barely-there drift + gentle push-in while a non-driving
+  // dialog box is up, so the shot doesn't feel frozen. Purely cosmetic — it only nudges the
+  // yaw/distance used for this frame's position+lookAt, never cam3.yaw/cam3.dist themselves,
+  // so normal gameplay (driving, combat, free-roam) and the post-cutscene camera are untouched.
+  if (G.state === 'dialog' && !car) cam3.dlgT = (cam3.dlgT || 0) + dt; else cam3.dlgT = Math.max(0, (cam3.dlgT || 0) - dt * 2.5);
+  const dlgK = Math.min(1, (cam3.dlgT || 0) / 3), yawUse = cam3.yaw + (dlgK ? Math.sin((cam3.dlgT || 0) * .18) * .045 * dlgK : 0), distUse = cam3.dist * (1 - dlgK * .05);
+  camera.position.set(tx - Math.cos(yawUse) * distUse + sx, cam3.h + sy, tz - Math.sin(yawUse) * distUse);
+  const la = car ? 40 : 24; camera.lookAt(tx + Math.cos(yawUse) * la, lookH, tz + Math.sin(yawUse) * la);
   const fov = 58 + (car ? Math.min(14, Math.hypot(car.vx, car.vy) * .045) : 0) + (cw < ch ? 12 : 0); if (Math.abs(camera.fov - fov) > .2) { camera.fov += (fov - camera.fov) * .1; camera.updateProjectionMatrix(); }
   cam3.px = tx; cam3.pz = tz; G.camYaw = cam3.yaw;
 }
