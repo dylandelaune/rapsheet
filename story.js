@@ -165,7 +165,7 @@ say(['DIZZY', "Would you look at that. Not a scratch. Okay, it's mostly scratch.
 { id: 'm3', poster: 'pool', title: 'Mouth First', blurb: 'A pool hall owes for April.', start: 'social', glyph: 'S', reward: 600, time: 16,
 steps: [
 say(['SIL', "There's a pool hall off Cypress Avenue. The owner, Lester, had a bad month in March. I was understanding. Then he had a bad month in April."],
-['SIL', "It's almost June, Dalton. I'm all out of understanding. Take Jamey and bring back what's owed. Use your mouth first."],
+['SIL', "It's almost June, Dalton. I'm all out of understanding. Take Dizzy and bring back what's owed. Use your mouth first."],
 ['DIZZY', "He means it. Mouth first. I brought you something in case Lester's hard of hearing."]),
 { t: 'do', f: (m, A) => {
 S.wpn.pistol += 24;

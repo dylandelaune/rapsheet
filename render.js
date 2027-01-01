@@ -19,6 +19,12 @@ G.fleur = fleur;
 function darkness() { const h = S.time; if (h >= 7 && h <= 17.5) return 0; if (h > 17.5 && h < 20) return (h - 17.5) / 2.5 * .56; if (h >= 20 || h < 5) return .56; return (7 - h) / 2 * .56; }
 G.darkness = darkness;
 
+// world-space line-of-sight check for HUD labels pinned over peds/markers: walks the
+// camera-to-target line in tile steps and bails if a building/tomb wall is in the way, so a
+// label doesn't draw in front of the camera when its target is actually behind a wall.
+function labelLOS(x1, y1) { const cam = G.cam3; if (!cam) return true; const x0 = cam.px, y0 = cam.pz, d = Math.hypot(x1 - x0, y1 - y0); if (d < 1) return true; const n = Math.ceil(d / T);
+  for (let i = 1; i < n; i++) { const f = i / n, x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f, tt = W.tileAt(Math.floor(x / T), Math.floor(y / T)); if (tt === W.TT.BLD || tt === W.TT.TOMB) return false; } return true; }
+
 function wrap(c, text, maxW) { const words = String(text).split(' '), out = []; let line = ''; for (const w of words) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }
 
 /* NOLA street-sign styling pass by GPT-6.3 Astra: shared plate panel used by labels, callouts, objective and toast text.
@@ -55,30 +61,39 @@ function drawHUD(t, dt) {
   const ownLabels = !(G.UI && G.UI.floatLabels);
   c.textAlign = 'center';
   if (ownLabels) {
-  for (const m of R.markers) { if (!m.label && !m.glyph) continue; const d = Math.hypot(m.x - P.x, m.y - P.y); if (d > 520) continue; const q = G.project(m.x, m.y, 34); if (!q.vis) continue; const txt = m.label || ({ E: "EARL'S PAINT & BODY", P: 'PAWN', H: 'HOME', F: 'FERRY' }[m.glyph] || m.glyph); c.font = '700 12px ' + FONT; const w = c.measureText(txt).width + 12; G.signPanel(c, q.x - w / 2, q.y - 9, w, 18, 5, 'blade'); c.fillStyle = '#fff'; c.fillText(txt, q.x, q.y + 4.5); }
-  for (const p of G.peds) { if (!p.label || p.st === 'dead' || p.inCar) continue; if (Math.hypot(p.x - P.x, p.y - P.y) > 420) continue; const q = G.project(p.x, p.y, 34); if (!q.vis) continue; c.font = '700 11px ' + FONT; const w = c.measureText(p.label).width + 8; G.signPanel(c, q.x - w / 2, q.y - 8, w, 15, 4, p.hostile || p.kind === 'goon' ? 'danger' : 'blade'); c.fillStyle = '#fff'; c.fillText(p.label, q.x, q.y + 3.5); }
+  for (const m of R.markers) { if (!m.label && !m.glyph) continue; const d = Math.hypot(m.x - P.x, m.y - P.y); if (d > 520) continue; const q = G.project(m.x, m.y, 34); if (!q.vis || !labelLOS(m.x, m.y)) continue; const txt = m.label || ({ E: "EARL'S PAINT & BODY", P: 'PAWN', H: 'HOME', F: 'FERRY' }[m.glyph] || m.glyph); c.font = '700 12px ' + FONT; const w = c.measureText(txt).width + 12; G.signPanel(c, q.x - w / 2, q.y - 9, w, 18, 5, 'blade'); c.fillStyle = '#fff'; c.fillText(txt, q.x, q.y + 4.5); }
+  for (const p of G.peds) { if (!p.label || p.st === 'dead' || p.inCar) continue; if (Math.hypot(p.x - P.x, p.y - P.y) > 420) continue; const q = G.project(p.x, p.y, 34); if (!q.vis || !labelLOS(p.x, p.y)) continue; c.font = '700 11px ' + FONT; const w = c.measureText(p.label).width + 8; G.signPanel(c, q.x - w / 2, q.y - 8, w, 15, 4, p.hostile || p.kind === 'goon' ? 'danger' : 'blade'); c.fillStyle = '#fff'; c.fillText(p.label, q.x, q.y + 3.5); }
   for (const v of G.vehicles) { if (!v.tag || !v.mission || v.dead || v === P.car) continue; if (Math.hypot(v.x - P.x, v.y - P.y) > 600) continue; const q = G.project(v.x, v.y, 38); if (!q.vis) continue; c.font = '700 11px ' + FONT; const w = c.measureText(v.tag).width + 8; G.signPanel(c, q.x - w / 2, q.y - 8, w, 15, 4, 'blade'); c.fillStyle = '#fff'; c.fillText(v.tag, q.x, q.y + 3.5); }
   // v2: speech text bubbles no longer rendered now that ambient dialogue is voiced (G.bubbles data itself is left untouched — voice.js's barks() still reads it for audio triggering).
   }
   const pad = 10, sm = Math.min(cw, ch) < 520, short = ch < 480;
   const padB = G.UI.hudLayout84(cw, ch).personal.y;
-  const uis84 = (G.DRIVE && Number(G.DRIVE.uiScale)) || 1;
-  // money / health / stamina / heat
-  c.textAlign = 'left'; c.font = '700 ' + (sm ? 21 : 25) * uis84 + 'px ' + DISP; const mt = '$' + Math.floor(S.money).toLocaleString('en-US');
-  c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(mt, pad + 1.5, padB + 22.5); c.fillStyle = '#f2d59b'; c.fillText(mt, pad, padB + 21);
-  if (G.moneyFx && G.moneyFx.t > 0) { G.moneyFx.t -= dt; c.globalAlpha = Math.min(1, G.moneyFx.t); c.font = '700 ' + 15 * uis84 + 'px ' + FONT; c.fillStyle = G.moneyFx.n >= 0 ? '#8fe08f' : '#ff8a7a'; c.fillText((G.moneyFx.n >= 0 ? '+$' : '-$') + Math.abs(G.moneyFx.n).toLocaleString('en-US'), pad + c.measureText(mt).width + (sm ? 46 : 60), padB + 20); c.globalAlpha = 1; }
+  // uis84 folds in an automatic width-based factor (see G.UI.uiScale84 in ui.js) on top of the manual UI Scale
+  // setting, so the HUD stays legible on a narrow phone screen even if the player never touches that setting.
+  // ui.js layout() uses the same combined factor for the "stats"/clock/street/etc. boxes, so the two stay in sync.
+  const uis84 = G.UI.uiScale84();
+  // money / health / stamina / heat — every offset and box size in this cluster is multiplied by the UI scale (uis84), not just the fonts; ui.js layout() sizes the "stats" rect to match.
+  const hy84 = v => padB + v * uis84;
   const cb84 = G.DRIVE && G.DRIVE.cb === 'on';
-  const hw = sm ? 104 : 130; c.fillStyle = 'rgba(0,0,0,.5)'; W.rr(c, pad, padB + 29, hw, 9, 4); c.fill(); c.fillStyle = P.hp > 30 ? '#e0524a' : (Math.sin(t * 10) > 0 ? '#ff7a6a' : '#b03028'); const vest84 = G.armor84();
-  const hpH84 = vest84.cap ? 3.5 : 6;
-  W.rr(c, pad + 1.5, padB + 30.5, Math.max(3, (hw - 3) * P.hp / 100), hpH84, hpH84 / 2); c.fill();
-  if (cb84) { c.font = '700 ' + 9 * uis84 + 'px ' + FONT; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText('HP ' + Math.ceil(P.hp), pad + hw + 5, padB + 37); }
+  const hw = (sm ? 104 : 130) * uis84;
+  const wpn84 = G.WEAPON[S.cur], wTxt = wpn84.name.toUpperCase() + (S.cur === 'fist' || S.cur === 'sicem' ? '' : '  ' + S.wpn[S.cur]);
+  c.textAlign = 'left'; c.font = '600 ' + 14 * uis84 + 'px ' + FONT; const wTxtW84 = c.measureText(wTxt).width;
+  c.font = '700 ' + (sm ? 21 : 25) * uis84 + 'px ' + DISP; const mt = '$' + Math.floor(S.money).toLocaleString('en-US');
+  // soft dark plate so the cluster stays readable over bright pavement or a white car
+  c.fillStyle = 'rgba(8,5,12,.36)'; W.rr(c, pad - 6, hy84(-2), Math.max(c.measureText(mt).width, wTxtW84, hw + (cb84 ? 44 * uis84 : 0), (cb84 ? 172 : 105) * uis84) + 14, 120 * uis84, 8); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(mt, pad + 1.5, hy84(22.5)); c.fillStyle = '#f2d59b'; c.fillText(mt, pad, hy84(21));
+  if (G.moneyFx && G.moneyFx.t > 0) { G.moneyFx.t -= dt; c.globalAlpha = Math.min(1, G.moneyFx.t); c.font = '700 ' + 15 * uis84 + 'px ' + FONT; c.fillStyle = G.moneyFx.n >= 0 ? '#8fe08f' : '#ff8a7a'; c.fillText((G.moneyFx.n >= 0 ? '+$' : '-$') + Math.abs(G.moneyFx.n).toLocaleString('en-US'), pad + c.measureText(mt).width + (sm ? 46 : 60), hy84(20)); c.globalAlpha = 1; }
+  c.fillStyle = 'rgba(0,0,0,.5)'; W.rr(c, pad, hy84(29), hw, 9 * uis84, 4 * uis84); c.fill(); c.fillStyle = P.hp > 30 ? '#e0524a' : (Math.sin(t * 10) > 0 ? '#ff7a6a' : '#b03028'); const vest84 = G.armor84();
+  const hpH84 = (vest84.cap ? 3.5 : 6) * uis84, hin84 = 1.5 * uis84;
+  W.rr(c, pad + hin84, hy84(30.5), Math.max(3, (hw - 2 * hin84) * P.hp / 100), hpH84, hpH84 / 2); c.fill();
+  if (cb84) { c.font = '700 ' + 9 * uis84 + 'px ' + FONT; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText('HP ' + Math.ceil(P.hp), pad + hw + 5, hy84(37)); }
   if (vest84.cap) {
     c.save();
     c.fillStyle = '#183748';
-    c.fillRect(pad + 1.5, padB + 35, hw - 3, 2);
+    c.fillRect(pad + hin84, hy84(35), hw - 2 * hin84, 2 * uis84);
     if (vest84.left > 0) {
       c.fillStyle = '#67c9ff';
-      c.fillRect(pad + 1.5, padB + 35, (hw - 3) * vest84.left / vest84.cap, 2);
+      c.fillRect(pad + hin84, hy84(35), (hw - 2 * hin84) * vest84.left / vest84.cap, 2 * uis84);
     }
     c.restore();
   }
@@ -88,15 +103,15 @@ function drawHUD(t, dt) {
     const color84 = runner84.exhausted ? '#ff805e' : '#ebbf61';
     const label84 = (runner84.exhausted ? 'WINDED ' : 'STAMINA ') + Math.floor(energy84) + '%';
     c.font = '600 ' + 14 * uis84 + 'px ' + FONT;
-    c.fillStyle = 'rgba(0,0,0,.75)'; c.fillText(label84, pad + 1, padB + 54);
-    c.fillStyle = color84; c.fillText(label84, pad, padB + 53);
-    c.fillStyle = 'rgba(0,0,0,.5)'; W.rr(c, pad, padB + 58, hw, 9, 4); c.fill();
-    const fill84 = (hw - 3) * energy84 / 100;
-    if (fill84 > 0) { c.fillStyle = color84; W.rr(c, pad + 1.5, padB + 59.5, fill84, 6, Math.min(3, fill84 / 2)); c.fill(); }
+    c.fillStyle = 'rgba(0,0,0,.75)'; c.fillText(label84, pad + 1, hy84(54));
+    c.fillStyle = color84; c.fillText(label84, pad, hy84(53));
+    c.fillStyle = 'rgba(0,0,0,.5)'; W.rr(c, pad, hy84(58), hw, 9 * uis84, 4 * uis84); c.fill();
+    const fill84 = (hw - 2 * hin84) * energy84 / 100;
+    if (fill84 > 0) { c.fillStyle = color84; W.rr(c, pad + hin84, hy84(59.5), fill84, 6 * uis84, Math.min(3 * uis84, fill84 / 2)); c.fill(); }
   }
-  const lvl = G.heatLevel(); for (let i = 0; i < 5; i++) { const on = i < lvl, blink = on && S.heatT < 5 && Math.sin(t * 9) > 0; fleur(c, pad + 10 + i * 21, padB + 85, .82 * uis84, on ? (blink ? '#fff' : '#f2d59b') : 'rgba(255,255,255,.18)'); }
-  if (cb84) { c.font = '700 ' + 12 * uis84 + 'px ' + FONT; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText('HEAT ' + lvl + '/5', pad + 10 + 5 * 21 + 4, padB + 89); }
-  c.font = '600 ' + 14 * uis84 + 'px ' + FONT; const w = G.WEAPON[S.cur]; const wTxt = w.name.toUpperCase() + (S.cur === 'fist' || S.cur === 'sicem' ? '' : '  ' + S.wpn[S.cur]); c.fillStyle = 'rgba(0,0,0,.6)'; c.fillText(wTxt, pad + 1, padB + 112); c.fillStyle = '#fffbed'; c.fillText(wTxt, pad, padB + 111);
+  const lvl = G.heatLevel(); for (let i = 0; i < 5; i++) { const on = i < lvl, blink = on && S.heatT < 5 && Math.sin(t * 9) > 0; fleur(c, pad + (10 + i * 21) * uis84, hy84(85), .82 * uis84, on ? (blink ? '#fff' : '#f2d59b') : 'rgba(255,255,255,.18)'); }
+  if (cb84) { c.font = '700 ' + 12 * uis84 + 'px ' + FONT; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText('HEAT ' + lvl + '/5', pad + (10 + 5 * 21 + 4) * uis84, hy84(89)); }
+  c.font = '600 ' + 14 * uis84 + 'px ' + FONT; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillText(wTxt, pad + 1, hy84(112)); c.fillStyle = '#fffbed'; c.fillText(wTxt, pad, hy84(111));
   // radar
   const rr0 = sm ? 70 : 100, rx = cw - pad - rr0, ry = pad + rr0, span = 46;
   c.save(); c.beginPath(); c.arc(rx, ry, rr0, 0, TAU); c.clip(); c.fillStyle = '#103b35'; c.fillRect(rx - rr0, ry - rr0, rr0 * 2, rr0 * 2);
@@ -108,8 +123,23 @@ function drawHUD(t, dt) {
   c.restore(); c.strokeStyle = '#f2d59b'; c.lineWidth = 2; c.beginPath(); c.arc(rx, ry, rr0, 0, TAU); c.stroke();
   c.save(); c.translate(rx, ry); c.rotate(P.a + PI / 2 + rot); c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 1; c.beginPath(); const arrowScale = rr0 / (sm ? 43 : 54); c.moveTo(0, -6 * arrowScale); c.lineTo(4.5 * arrowScale, 5 * arrowScale); c.lineTo(0, 2.5 * arrowScale); c.lineTo(-4.5 * arrowScale, 5 * arrowScale); c.closePath(); c.fill(); c.stroke(); c.restore();
   // clock under radar
-  const hh = Math.floor(S.time), mm = Math.floor((S.time % 1) * 60), clockTxt = (hh % 12 || 12) + ':' + (mm < 10 ? '0' : '') + mm + (hh < 12 ? ' AM' : ' PM'); c.font = '600 ' + 16 * uis84 + 'px ' + FONT; c.textAlign = 'center'; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(clockTxt, rx + 1, ry + rr0 + 20); c.fillStyle = '#fffbed'; c.fillText(clockTxt, rx, ry + rr0 + 19);
+  const hh = Math.floor(S.time), mm = Math.floor((S.time % 1) * 60), clockTxt = (hh % 12 || 12) + ':' + (mm < 10 ? '0' : '') + mm + (hh < 12 ? ' AM' : ' PM'); c.font = '600 ' + 16 * uis84 + 'px ' + FONT; c.textAlign = 'center'; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(clockTxt, rx + 1, ry + rr0 + 5 + 15 * uis84); c.fillStyle = '#fffbed'; c.fillText(clockTxt, rx, ry + rr0 + 4 + 15 * uis84);
   { R.stT = (R.stT || 0) - dt; if (R.stT <= 0) { R.stT = .4; R.street = W.streetAt(P.x, P.y); } if (R.street) { c.font = '600 ' + 16 * uis84 + 'px ' + FONT; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(R.street, rx + 1, ry + rr0 + 40); c.fillStyle = '#b9e3cd'; c.fillText(R.street, rx, ry + rr0 + 39); } }
+  // Stage Two meters (crew trust / task-force confidence): one self-contained block under the radar, clock and street name. Label + number always drawn, so colour is never the only cue; the notch marks 25, the level jobs 38 and 40 ask for.
+  if (S.mi >= 29 && S.mi < G.MISSIONS.length && S.flags && Number.isFinite(S.flags.crewTrust) && Number.isFinite(S.flags.tfConfidence)) {
+    const mx84 = rx - rr0, mw84 = rr0 * 2, rh84 = 13 * uis84 + 9; let my84 = ry + rr0 + 12 + 40 * uis84;
+    c.font = '700 ' + 11 * uis84 + 'px ' + FONT;
+    for (const [lab84, raw84, col84] of [['CREW TRUST', S.flags.crewTrust, '#f2d59b'], ['TASK FORCE', S.flags.tfConfidence, '#6fe0d0']]) {
+      const n84 = U.clamp(Math.round(raw84), 0, 100), low84 = n84 < 25, num84 = n84 + (cb84 && low84 ? ' LOW' : '');
+      c.textAlign = 'left'; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillText(lab84, mx84 + 1, my84 + 1); c.fillStyle = cb84 ? '#fff' : '#b9e3cd'; c.fillText(lab84, mx84, my84);
+      c.textAlign = 'right'; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillText(num84, mx84 + mw84 + 1, my84 + 1); c.fillStyle = low84 && !cb84 ? '#ff8a7a' : '#fffbed'; c.fillText(num84, mx84 + mw84, my84);
+      c.fillStyle = 'rgba(0,0,0,.5)'; W.rr(c, mx84, my84 + 3, mw84, 6, 3); c.fill();
+      if (n84 > 0) { c.fillStyle = low84 && !cb84 ? '#ff8a7a' : col84; W.rr(c, mx84 + 1, my84 + 4, Math.max(3, (mw84 - 2) * n84 / 100), 4, 2); c.fill(); }
+      c.fillStyle = '#fffbed'; c.fillRect(mx84 + 1 + (mw84 - 2) * .25 - .5, my84 + 2, 1, 8);
+      my84 += rh84;
+    }
+    c.textAlign = 'center';
+  }
   // objective
   let oy = pad + (sm ? 100 : 104);
   if (R.objective) { c.font = '600 ' + (sm ? 20 : 22) * uis84 + 'px ' + FONT; c.textAlign = 'center'; const lines = wrap(c, R.objective, Math.min(cw - 30, 520)); const bw = Math.max(...lines.map(l => c.measureText(l).width)) + 22, bh = lines.length * 19 + 9; G.signPanel(c, cw / 2 - bw / 2, oy, bw, bh, 8, 'blade'); c.fillStyle = '#fff'; lines.forEach((l, i) => c.fillText(l, cw / 2, oy + 19 + i * 19)); oy += bh + 6; }

@@ -208,7 +208,7 @@ const SEAU = { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() 
 function makeSeaMat() {
   return new THREE.ShaderMaterial({ uniforms: SEAU, fog: false, toneMapped: false,
     vertexShader: 'varying vec3 vW;\nvoid main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: 'precision highp float;\nvarying vec3 vW;\nuniform vec3 uA,uB,uGl,uFogC,uSunDir;\nuniform vec2 uFog;\nuniform float uTime;\n' + GL_NOISE + 'void main(){\n vec2 p=vW.xz; float dist=length(cameraPosition-vW);\n float n=vn(vec2(p.x*.011-uTime*.05,p.y*.085+uTime*.02)); float n2=vn(vec2(p.x*.004+uTime*.015,p.y*.022));\n // Slow cross-current swell: a third, larger-scale ripple layer so the water reads as moving in two directions, not one.\n float n3=vn(vec2(p.x*.0019-uTime*.008,p.y*.0026+uTime*.021));\n vec3 col=mix(uA,uB,step(.66,n)*.55+step(.6,n2)*.18+step(.58,n3)*.12);\n vec2 v=normalize(p-cameraPosition.xz); float al=smoothstep(.955,.995,dot(v,normalize(uSunDir.xz)));\n // Flicker the glint path instead of a flat glow, like broken light on moving water.\n float sparkle=.7+.3*sin(uTime*3.1+p.x*.07+p.y*.05);\n col=mix(col,uGl,al*sparkle*step(.48,vn(vec2(p.x*.02+uTime*.2,p.y*.16))));\n col=mix(col,uFogC,smoothstep(uFog.x,uFog.y,dist));\n gl_FragColor=vec4(col,1.);\n}' });
+    fragmentShader: 'precision highp float;\nvarying vec3 vW;\nuniform vec3 uA,uB,uGl,uFogC,uSunDir;\nuniform vec2 uFog;\nuniform float uTime;\n' + GL_NOISE + 'void main(){\n vec2 p=vW.xz; float dist=length(cameraPosition-vW);\n float n=vn(vec2(p.x*.011-uTime*.05,p.y*.085+uTime*.02)); float n2=vn(vec2(p.x*.004+uTime*.015,p.y*.022));\n // Slow cross-current swell: a third, larger-scale ripple layer so the water reads as moving in two directions, not one.\n float n3=vn(vec2(p.x*.0019-uTime*.008,p.y*.0026+uTime*.021));\n vec3 col=mix(uA,uB,step(.66,n)*.55+step(.6,n2)*.18+step(.58,n3)*.12);\n vec2 v=normalize(p-cameraPosition.xz); float al=smoothstep(.93,.995,dot(v,normalize(uSunDir.xz)));\n // Flicker the glint path instead of a flat glow, like broken light on moving water.\n float sparkle=.7+.3*sin(uTime*3.1+p.x*.07+p.y*.05);\n col=mix(col,uGl,al*sparkle*smoothstep(.40,.56,vn(vec2(p.x*.02+uTime*.2,p.y*.16))));\n col=mix(col,uFogC,smoothstep(uFog.x,uFog.y,dist));\n gl_FragColor=vec4(col,1.);\n}' });
 }
 function fxFail(why) { // anything wrong with the effect chain: go back to the plain renderer for good
   if (FX.fail) return; FX.fail = String(why).slice(0, 200); FX.on = false; FX.toon = false; FX.mode = 'plain';
@@ -3340,12 +3340,18 @@ function makeSkyline(data) {
           .15*clamp(y/410.,0.,1.)
         );
 
-        // Ivory cathedral, including its spires.
+        // Ivory cathedral, including its spires. Fade toward the sky with distance
+        // so the thin spire triangles don't read as stark white slivers against it.
         if(id==6.){
-          col=mix(
+          vec3 ivory=mix(
             vec3(1.,.95,.82),
             vec3(.44,.46,.63),
             uNight
+          );
+          col=mix(
+            ivory,
+            uSky,
+            clamp((d-uNear)/max(1.,uFar-uNear),0.,1.)
           );
         }
 
@@ -7876,7 +7882,7 @@ function syncEntities(t, night) {
     if (m.userData.sr && !(v.tell > 0)) { const on = v.siren && !v.dead, f = (t * 6 | 0) % 2; m.userData.sr.material.color.setHex(on && f ? 0xff3030 : 0x551111); m.userData.sb.material.color.setHex(on && !f ? 0x3060ff : 0x111155); }
     doorRotate84(v, m);
     if (v.doorAnimStart && v === (P.car || G.lastCar)) doorFlash84(v);
-    m.userData.beam.visible = beamMat.opacity > .004 && v.driver && !v.dead && v.type !== 'float' && d < 700;
+    m.userData.beam.visible = beamMat.opacity > .004 && (v.driver || v === P.car) && !v.dead && v.type !== 'float' && d < 700;
     if (m.userData.brk) { const ud = m.userData, f = v.vx * Math.cos(v.a) + v.vy * Math.sin(v.a), now = t, ddt = now - (ud.bt || now); if (ddt > .05) { const dec = (Math.abs(ud.bf || 0) - Math.abs(f)) / ddt; ud.bon = (dec > 55 && Math.abs(f) > 6) || (v === P.car && G.input && G.input.brake) ? .25 : Math.max(0, (ud.bon || 0) - ddt); ud.bf = f; ud.bt = now; } else if (!ud.bt) { ud.bt = now; ud.bf = f; } ud.brk.visible = ud.bon > 0 && d < 520 && !v.dead; } }
   for (const [id, m] of vehMesh) if (!seen.has(id)) { scene.remove(m); m.material.dispose(); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.doorMat) m.userData.doorMat.dispose(); if (m.userData.dmgMesh) m.userData.dmgMesh.geometry.dispose(); vehMesh.delete(id); }
   // river traffic: paddlewheelers and barges running the length of the river, decorative only (not baked - they move)
@@ -7885,7 +7891,7 @@ function syncEntities(t, night) {
       let m = riverCraftMesh.get(r.id);
       if (!m) { try { m = r.kind === 'steamboat' ? G3M.steamboat() : G3M.barge(); } catch (e) { continue; } if (r.kind === 'steamboat' && m.children[1]) m.children[1].name = 'paddle'; toonTree(m); scene.add(m); riverCraftMesh.set(r.id, m); }
       const craftWaterY = seaMesh ? seaMesh.position.y : -1.5; m.position.set(r.x, craftWaterY - 1.2, r.y); m.rotation.y = -r.a; m.visible = d < 2000;
-      if (r.kind === 'steamboat') { const w = m.getObjectByName('paddle'); if (w) w.rotation.x = t * r.dir * 2.4; }
+      if (r.kind === 'steamboat') { const w = m.getObjectByName('paddle'); if (w) w.rotation.z = t * r.dir * 2.4; }
     }
     for (const [id, m] of riverCraftMesh) if (!rseen.has(id)) { scene.remove(m); riverCraftMesh.delete(id); }
   }
@@ -7950,8 +7956,9 @@ e.m.geometry = wg;
   for (const [k, m] of pickMesh) { if (G.pickups.indexOf(k) < 0 || Math.hypot(k.x - cam3.px, k.y - cam3.pz) > 760) { scene.remove(m); pickMesh.delete(k); } }
   // mission markers
   const mk = G.R.markers; let mi = 0;
-  for (const o of mk) { if (Math.hypot(o.x - cam3.px, o.y - cam3.pz) > 1100) continue; let m = markerPool[mi]; if (!m) { m = new THREE.Group(); const ring = new THREE.Mesh(new THREE.RingGeometry(.82, 1, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -PI / 2; ring.position.y = 1; const beam = new THREE.Mesh(new THREE.CylinderGeometry(.82, .82, 1, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false })); beam.position.y = .5; m.add(ring); m.add(beam); m.userData = { ring, beam }; m.renderOrder = 4; scene.add(m); markerPool[mi] = m; }
-    mi++; m.visible = true; const r = o.r || 22, col = o.col ? (o.col.match(/\d+/g) || [255, 217, 90]) : [255, 217, 90]; const c = (col[0] << 16) | (col[1] << 8) | (+col[2]); m.userData.ring.material.color.setHex(c); m.userData.beam.material.color.setHex(c); const svc = o.glyph === 'E' || o.glyph === 'P' || o.glyph === 'H' || o.glyph === 'F'; m.position.set(o.x, 0, o.y); const pul = 1 + .06 * Math.sin(t * 4); m.userData.ring.scale.set(r * pul, r * pul, 1); m.userData.beam.scale.set(r, svc ? 26 : 150, r); m.userData.beam.material.opacity = svc ? .12 : .22; }
+  for (const o of mk) { const dd84 = Math.hypot(o.x - cam3.px, o.y - cam3.pz); if (dd84 > 1100) continue; let m = markerPool[mi]; if (!m) { m = new THREE.Group(); const ring = new THREE.Mesh(new THREE.RingGeometry(.82, 1, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -PI / 2; ring.position.y = 1; const beam = new THREE.Mesh(new THREE.CylinderGeometry(.82, .82, 1, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false })); beam.position.y = .5; m.add(ring); m.add(beam); m.userData = { ring, beam }; m.renderOrder = 4; scene.add(m); markerPool[mi] = m; }
+    mi++; m.visible = true; const r = o.r || 22, col = o.col ? (o.col.match(/\d+/g) || [255, 217, 90]) : [255, 217, 90]; const c = (col[0] << 16) | (col[1] << 8) | (+col[2]); m.userData.ring.material.color.setHex(c); m.userData.beam.material.color.setHex(c); const svc = o.glyph === 'E' || o.glyph === 'P' || o.glyph === 'H' || o.glyph === 'F'; m.position.set(o.x, 0, o.y); const pul = 1 + .06 * Math.sin(t * 4); m.userData.ring.scale.set(r * pul, r * pul, 1); m.userData.beam.scale.set(r, svc ? 26 : 150, r); const closeFade84 = U.clamp(dd84 / (r * 2.2), .3, 1);   // fade the beacon cylinder when the camera is close/inside it so it doesn't wash out the screen, while staying fully visible as a beacon from a distance
+    m.userData.beam.material.opacity = (svc ? .12 : .22) * closeFade84; }
   for (let i = mi; i < markerPool.length; i++) markerPool[i].visible = false;
   partBig.userData.syncTires84();
   // particles and tracers
@@ -7966,9 +7973,21 @@ e.m.geometry = wg;
 /* ---------- camera ---------- */
 let treeGrid = null;
 function treesNear(x, z) { if (!treeGrid) { treeGrid = new Map(); for (const t of W.trees) { const k = (t.x >> 7) + ',' + (t.y >> 7); if (!treeGrid.has(k)) treeGrid.set(k, []); treeGrid.get(k).push(t); } } const out = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = treeGrid.get(((x >> 7) + a) + ',' + ((z >> 7) + b)); if (l) for (const t of l) out.push(t); } return out; }
-function camBlocked(x0, z0, x1, z1) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 8); let lim = d; for (let i = 2; i <= n; i++) { const f = i / n, x = x0 + (x1 - x0) * f, z = z0 + (z1 - z0) * f, tx = Math.floor(x / T), ty = Math.floor(z / T), tt = W.tileAt(tx, ty); if (tt === TT.BLD || tt === TT.TOMB) { lim = Math.max(34, d * (i - 1.2) / n); break; } }
+let signGrid = null;
+// building-mounted signs (shop fascias, neon landmarks) can jut out past the wall/corner they're
+// mounted on, so a line that only grazes the building's own BLD tile can still pass straight
+// through the signboard. Anchor each sign at roughly where its board sits (same face+offset math
+// as addSign/addLabelSign) so camBlocked can treat it as a point occluder, same pattern as vehicles below.
+function signAnchor(b) { const pad = 2, x0 = b.x * T + pad, z0 = b.y * T + pad, x1 = (b.x + b.w) * T - pad, z1 = (b.y + b.h) * T - pad, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, th = b.kind === 'townhouse', big = !!b.lm, o = (th ? 9.9 : big ? 2.6 : 1.2) + 6;
+  if (b.side === 'N') return { x: cx, z: z0 - o }; if (b.side === 'S') return { x: cx, z: z1 + o }; if (b.side === 'W') return { x: x0 - o, z: cz }; return { x: x1 + o, z: cz }; }
+function signsNear(x, z) { if (!signGrid) { signGrid = new Map(); for (const b of W.buildings) { if (!b.sign) continue; const a = signAnchor(b), k = (a.x >> 7) + ',' + (a.z >> 7); if (!signGrid.has(k)) signGrid.set(k, []); signGrid.get(k).push(b); } } const out = []; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const l = signGrid.get(((x >> 7) + a) + ',' + ((z >> 7) + c)); if (l) for (const b of l) out.push(b); } return out; }
+function camBlocked(x0, z0, x1, z1) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 4); let lim = d; for (let i = 2; i <= n; i++) { const f = i / n, x = x0 + (x1 - x0) * f, z = z0 + (z1 - z0) * f, tx = Math.floor(x / T), ty = Math.floor(z / T), tt = W.tileAt(tx, ty); if (tt === TT.BLD || tt === TT.TOMB) { lim = Math.max(30, d * (i - 1.6) / n); break; } }
+  for (const b of signsNear(x0 | 0, z0 | 0)) { const a = signAnchor(b), r = b.lm ? 34 : 20, dx0 = a.x - x0, dz0 = a.z - z0; if (dx0 * dx0 + dz0 * dz0 > (lim + r) * (lim + r)) continue;
+    for (const f of [.25, .5, .75, .95]) { const x = x0 + (x1 - x0) * f * (lim / d), z = z0 + (z1 - z0) * f * (lim / d); if ((a.x - x) * (a.x - x) + (a.z - z) * (a.z - z) < r * r) { lim = Math.max(30, lim * (f - .15)); break; } } }
   cam3.tree = 0; for (const t of treesNear(x0 | 0, z0 | 0)) { if (t.k !== 0) continue; const r = 15;   // only the trunk blocks; the leaves are overhead
     for (const f of [.35, .7, 1]) { const x = x0 + (x1 - x0) * f * (lim / d), z = z0 + (z1 - z0) * f * (lim / d); if ((t.x - x) * (t.x - x) + (t.y - z) * (t.y - z) < r * r) { cam3.tree = 1; break; } } if (cam3.tree) break; }
+  if (G.vehicles) { const r = 34; for (const v of G.vehicles) { if (v.dead) continue; const dx0 = v.x - x0, dz0 = v.y - z0; if (dx0 * dx0 + dz0 * dz0 > (lim + r) * (lim + r)) continue;
+    for (const f of [.2, .45, .7, .92]) { const x = x0 + (x1 - x0) * f * (lim / d), z = z0 + (z1 - z0) * f * (lim / d); if ((v.x - x) * (v.x - x) + (v.y - z) * (v.y - z) < r * r) { lim = Math.max(34, lim * (f - .15)); break; } } } }
   return lim; }
 function updateCamera(dt, t) {
   const car = P.car; let tx = P.x, tz = P.y, wantYaw = cam3.yaw, wantDist, wantH, lookH = 16;
@@ -8021,8 +8040,8 @@ G.init3D = function (canvas) {
   try { groundDetail = G3T.detail(); } catch (e) { groundDetail = null; }
   const gc = document.createElement('canvas'); gc.width = gc.height = 64; const g2 = gc.getContext('2d'), gr = g2.createRadialGradient(32, 32, 1, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.3, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64); glowTex = new THREE.CanvasTexture(gc);
   glowMat = new THREE.MeshBasicMaterial({ map: glowTex, vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
-  const bc = document.createElement('canvas'); bc.width = 128; bc.height = 64; const b2 = bc.getContext('2d'), bg = b2.createLinearGradient(0, 0, 128, 0); bg.addColorStop(0, 'rgba(255,240,190,.75)'); bg.addColorStop(1, 'rgba(255,240,190,0)'); b2.fillStyle = bg; b2.beginPath(); b2.moveTo(0, 24); b2.lineTo(128, 0); b2.lineTo(128, 64); b2.lineTo(0, 40); b2.closePath(); b2.fill();
-  beamMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .55, fog: false });
+  const bc = document.createElement('canvas'); bc.width = 128; bc.height = 64; const b2 = bc.getContext('2d'), bg = b2.createLinearGradient(0, 0, 128, 0); bg.addColorStop(0, 'rgba(255,240,190,.6)'); bg.addColorStop(1, 'rgba(255,240,190,0)'); b2.fillStyle = bg; b2.filter = 'blur(7px)'; b2.beginPath(); b2.moveTo(0, 24); b2.lineTo(128, 0); b2.lineTo(128, 64); b2.lineTo(0, 40); b2.closePath(); b2.fill(); b2.filter = 'none';   // blurred wedge: soft edges so lane markings show through instead of a hard-edged grey slab
+  beamMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .34, fog: false });
   const sg = new THREE.PlaneGeometry(2.5, 2.5); sg.rotateX(-PI / 2); const sc0 = document.createElement('canvas'); sc0.width = sc0.height = 64; { const x = sc0.getContext('2d'), im = x.createImageData(64, 64); for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const u = (i - 31.5) / 25.6, w = (j - 31.5) / 25.6, r = Math.pow(Math.pow(Math.abs(u), 3.2) + Math.pow(Math.abs(w), 3.2), 1 / 3.2), a = 1 - U.clamp((r - .62) / .58, 0, 1); im.data[(j * 64 + i) * 4 + 3] = 255 * a * a * (3 - 2 * a); } x.putImageData(im, 0, 0); }   // soft rounded contact shadow
   shadowMesh = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ color: 0x0a0c1c, map: new THREE.CanvasTexture(sc0), transparent: true, opacity: .46, depthWrite: false }), 120); shadowMesh.frustumCulled = false; shadowMesh.renderOrder = 1; scene.add(shadowMesh);
   const mkPts = (size) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(600), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(600), 3)); g.setDrawRange(0, 0); const p = new THREE.Points(g, new THREE.PointsMaterial({ size, vertexColors: true, map: glowTex, transparent: true, depthWrite: false, sizeAttenuation: true })); p.frustumCulled = false; scene.add(p); return p; };
@@ -8314,7 +8333,7 @@ G.draw3D = function (t, dt) {
     const sv = d < (G.lowSpec ? 560 : 760); if (g.userData.lbl) for (const m of g.userData.lbl) m.visible = m.userData.lit ? d < 900 : sv; if (g.userData.signs && g.userData.sv !== sv) { g.userData.sv = sv; for (const m of g.userData.signs) m.visible = sv || !!m.userData.sign; } }
   const hot = FX.on && FX.hdr && !FX.fail;
   for (const m of wallMats.values()) if (m.emissiveMap) m.emissiveIntensity = night * (hot ? 1.9 : FX.toon ? 1.25 : 1.05);
-  G.amb3.intensity = night * .34; glowMat.opacity = Math.min(1, night * 1.1) * (FX.toon ? .48 : .85); beamMat.opacity = .38 * night; glowMat.visible = glowMat.opacity > .004; if (streakMat) streakMat.visible = STRU.uAmt.value > .004;   // lamp glow and street streaks are invisible by day: skip their draw calls
+  G.amb3.intensity = night * .34; glowMat.opacity = Math.min(1, night * 1.1) * (FX.toon ? .48 : .85); beamMat.opacity = .26 * night; glowMat.visible = glowMat.opacity > .004; if (streakMat) streakMat.visible = STRU.uAmt.value > .004;   // lamp glow and street streaks are invisible by day: skip their draw calls
   if (window.G3M && G3M.uEmi) { G3M.uEmi.value = .75 + night * 1.6; if (G3M.uNight) G3M.uNight.value = night; } if (carMat) carMat.reflectivity = FX.toon ? .06 : .3 - night * .2;
   if (seaTex) { seaTex.offset.x = t * .004; seaTex.offset.y = t * .0025; }
   if (S.mi < 7) for (const f of ferris) if (f.userData.wheel) f.userData.wheel.rotation.z = t * .15;   // the wheel stops turning when the Fair closes

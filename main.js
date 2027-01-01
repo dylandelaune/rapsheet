@@ -2,9 +2,9 @@
 console.log('[boot] script-parse-complete: ' + performance.now().toFixed(0) + 'ms');
 (function () {
 'use strict';
-// Title-screen "Test: Stage Two" debug button. Defaults to true (no visible change) so that
-// hiding it for a real release is a one-line flip to false, staged here pending approval.
-const SHOW_DEBUG_BUTTON = false;
+// Title-screen "Test: Act Three" debug button (fast-forward for testing). Keep true during
+// active dev/testing; flip to false only when Dylan explicitly approves hiding it for release.
+const SHOW_DEBUG_BUTTON = true;
 const G = window.G, W = G.W, T = W.T, S = G.S, P = G.player, U = G.util, UI = G.UI, R = G.R;
 const $ = id => document.getElementById(id), PI = Math.PI;
 const SAVE_KEY = 'lagniappe84.v1';
@@ -107,7 +107,7 @@ function tickMission(dt) {
   const spd = P.car ? Math.hypot(P.car.vx, P.car.vy) : 0; M.stepMarkers = []; M.stepBlips = [];
   switch (s.t) {
     case 'go': { const tp = pos(s.at, m); let tgt = tp, txt = s.txt, ok = true;
-      if (s.veh) { const v = m.v[s.veh]; if (P.car !== v) { ok = false; tgt = v; txt = 'Get back in the ' + (v.tag || 'car').toLowerCase() + '.'; } }
+      if (s.veh) { const v = m.v[s.veh]; if (P.car !== v) { ok = false; tgt = v; txt = 'Get back in the ' + (v.tag || 'car').toLowerCase().replace(/^the /, '') + '.'; } }
       if (s.withP) { const p = m.p[s.withP]; if (!(p.inCar || Math.hypot(p.x - P.x, p.y - P.y) < 110)) { ok = false; tgt = p; txt = 'Go back for ' + (p.label || 'him') + '.'; } }
       R.target = tgt; R.objective = txt; if (tgt === tp) M.stepMarkers.push({ x: tp.x, y: tp.y, r: Math.min(s.r || 34, 40), col: 'rgba(255,90,170,1)' });
       if (s.sick) { R.meter = { v: m.sick / s.sick, label: "TI-BOY'S STOMACH", col: '#8fc48a' }; if (m.sick >= s.sick) return fail('Ti-Boy got sick all over the truck. The fight is off.'); }
@@ -165,7 +165,7 @@ function tickMission(dt) {
         const v=m.v[s.veh];
         R.target=v;
         R.objective='Get back in the '+
-          ((v&&v.tag)||'car').toLowerCase()+'.';
+          ((v&&v.tag)||'car').toLowerCase().replace(/^the /, '')+'.';
       }
 
       if(!together){
@@ -224,7 +224,7 @@ function fail(reason, noPrompt) {
 function promptRetry() {
   const def = M.retry; if (!def || M.cur) return; M.retry = null;
   if (G.state !== 'play') { M.retry = def; setTimeout(promptRetry, 700); return; }
-  UI.choice('Job blown', '"' + def.title + '" can be picked up again any time.', [{ k: 'retry', label: 'Try again now', sub: 'Start over from the top of the job.' }, { k: 'later', label: 'Not now', sub: 'The job will be waiting where you started it.' }], k => { if (k !== 'retry') return;
+  UI.choice('Job blown', (typeof def.retryText === 'function' && def.retryText()) || '"' + def.title + '" can be picked up again any time.', [{ k: 'retry', label: 'Try again now', sub: 'Start over from the top of the job.' }, { k: 'later', label: 'Not now', sub: 'The job will be waiting where you started it.' }], k => { if (k !== 'retry') return;
     const L = W.LOC[def.start]; if (P.car) { P.car.driver = false; P.car.ai = 'parked'; P.car = null; try { AudioSys.engine(false); AudioSys.radio(false); } catch (e) {} } P.x = L.x; P.y = L.y; P.hp = Math.max(P.hp, 100); P.dead = false; G.setHeat(0); clearCops(); G.cam.x = P.x; G.cam.y = P.y; startMission(def, { retry: true }); });
 }
 function clearCops() { for (let i = G.vehicles.length - 1; i >= 0; i--) { const v = G.vehicles[i]; if (v.ai === 'cop') G.vehicles.splice(i, 1); } for (let i = G.peds.length - 1; i >= 0; i--) { const p = G.peds[i]; if (p.kind === 'cop' && !p.mission) G.peds.splice(i, 1); } }
@@ -288,7 +288,7 @@ function tickVoices(dt) {
   if (P.car) { voT += dt; if (M.news && voT > 7) { G.toast('RADIO NEWS: ' + M.news, 9); M.news = null; voT = 0; } else if (M.reflect && voT > 20) { G.toast('DALTON: ' + M.reflect, 11); M.reflect = null; voT = 0; }
     const g = G.gumbo; if (g && g.inCar) { gumT -= dt; if (gumT <= 0) { gumT = U.rand(70, 130); const a = G.X2 && G.X2.gumbo; if (a) G.toast('DALTON: ' + U.pick(a), 6); } } }
 }
-function machine() { const X = G.X2 && G.X2.stlouis; if (!X) return false; const due = [4, 6, 9, 11, 13, 17, 25, 28].filter(n => S.mi >= n).length, heard = S.flags.stl | 0; if (heard >= due || heard >= X.length) return false; S.flags.stl = heard + 1; UI.dialog([['VO', 'The light on the answering machine was blinking.'], ['STL', X[heard]]], () => G.save()); return true; }
+function machine() { const X = G.X2 && G.X2.stlouis; if (!X) return false; const due = [4, 6, 9, 11, 13, 17, 25, 27].filter(n => S.mi >= n).length, heard = S.flags.stl | 0; if (heard >= due || heard >= X.length) return false; S.flags.stl = heard + 1; UI.dialog([['VO', 'The light on the answering machine was blinking.'], ['STL', X[heard]]], () => G.save()); return true; }
 /* cab work: fares between jobs */
 const DEST = { cab: 'the Crescent Cab stand', social: 'the Fontenelli Social Club', clotilde: "Clotilde's All-Nite", gym: 'St. Elmo Athletic', icehouse: 'the Lock Street Icehouse', bakery: "H\u00e9bert's Bakery", bank: 'Castelar Savings', jewel: 'Delacroix Jewelers', police: 'Cypress Avenue Central', hospital: 'Providence General', fair: "the World's Fair gate", wbdock: 'Belle Rive Iron Works', marina: 'the West Jetty Marina', apts: 'the Rosier Arms', pool: 'the Cue & Brew', bar: 'the Half Shell Bar', snoball: 'Sno-Bliz', barber: "Napoleon's Barber", pawn1: 'Bayou Pawn & Tackle', carwash: 'the Suds-N-Shine' };
 let fare = null, fareHint = 0, fareIdx = (Math.random() * 24) | 0;
@@ -341,7 +341,7 @@ function populateStatic() {
 function placePlayer(where) { G.clearStreetcar84(); const L = W.LOC[where] || W.LOC.home; P.x = L.x; P.y = L.y; P.a = ({ N: -PI / 2, S: PI / 2, W: PI, E: 0 })[L.side] || 0; P.car = null; P.dead = false; P.hp = 100; G.cam.x = P.x; G.cam.y = P.y; G.computeField(); }
 
 /* ---------------- save ---------------- */
-function saveObj() { return { mi: S.mi, money: S.money, dbl: S.dbl, wpn: S.wpn, cur: S.cur, flags: S.flags, time: S.time, hurt: S.stats.hurt || 0, fares: S.stats.fares || 0, v: 1 }; }
+function saveObj() { return { mi: S.mi, money: S.money, dbl: S.dbl, wpn: S.wpn, cur: S.cur, flags: S.flags, time: S.time, hurt: S.stats.hurt || 0, fares: S.stats.fares || 0, cars: S.stats.cars || 0, dist: S.stats.dist || 0, v: 1 }; }
 const pending84 = 'lagniappe84.pendingLoad';
 let leaving84 = false;
 
@@ -444,7 +444,7 @@ function loadObj() {
     return valid84(o) ? o : null;
   } catch (e) { return null; }
 }
-function applySave(o) { if (!o) return; S.mi = o.mi | 0; S.money = +o.money || 0; S.dbl = Array.isArray(o.dbl) ? o.dbl : []; S.wpn = Object.assign({ fist: 1, pistol: 0, shotgun: 0, smg: 0 }, o.wpn || {}); S.cur = o.cur || 'fist'; S.flags = o.flags || {}; S.time = Number.isFinite(o.time) ? o.time : 9; S.stats.hurt = o.hurt | 0; S.stats.fares = o.fares | 0; }
+function applySave(o) { if (!o) return; S.mi = o.mi | 0; S.money = +o.money || 0; S.dbl = Array.isArray(o.dbl) ? o.dbl : []; S.wpn = Object.assign({ fist: 1, pistol: 0, shotgun: 0, smg: 0 }, o.wpn || {}); S.cur = o.cur || 'fist'; S.flags = o.flags || {}; S.time = Number.isFinite(o.time) ? o.time : 9; S.stats.hurt = o.hurt | 0; S.stats.fares = o.fares | 0; S.stats.cars = o.cars | 0; S.stats.dist = o.dist | 0; }
 G.resetSave = function () { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} };
 try { window.claude && window.claude.hot && window.claude.hot.snapshot && window.claude.hot.snapshot(() => saveObj()); } catch (e) {}
 
@@ -477,7 +477,7 @@ G.newGameStage2 = function () {
   populateStatic();
   if (!G.jumpStage2) { G.toast('Stage Two content not loaded.', 4); placePlayer('cab'); enterPlay(); G.save(); return; }
   placePlayer('police'); G.jumpStage2(); enterPlay(); G.save();
-  G.toast('DEV SKIP: Stage Two \u2014 "Rookie Blue". Walk into the gold ring to take the job.', 6);
+  G.toast('DEV SKIP: Act Three \u2014 "Rookie Blue". Walk into the gold ring to take the job.', 6);
 };
 G.continueGame = function (chosen) {
   const o = chosen || loadObj();
@@ -554,7 +554,7 @@ function boot() {
 G.titleStep = function (dt) { const hp = P.hp; P.dead = true; G.step(dt); P.dead = false; P.hp = hp; G.cam.x = P.x; G.cam.y = P.y; };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && !leaving84) {
-    if (G.state !== 'title') G.save();
+    if (G.state !== 'title' && !M.cur && !fare) G.save();
     if (G.state === 'play') UI.pause();
   }
 });

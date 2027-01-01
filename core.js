@@ -142,6 +142,10 @@ G.setKeymapBind = function (action, code) {
   try { localStorage.setItem(KEYMAP_LS_KEY, JSON.stringify(G.KEYMAP)); } catch (e) {}
   return true;
 };
+G.keyLabel = function (action) {
+  const code = G.KEYMAP[action];
+  return code ? code.replace(/^Key/, '').replace(/^Arrow/, '') : '—';
+};
 
 function bindInput(canvas) {
   const arrowMap = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
@@ -344,7 +348,7 @@ function pushOut(o, r, noPosts, fromX84, fromY84) {
     const d84 = Math.hypot(dx84, dy84);
     hit = {nx: dx84 / d84, ny: dy84 / d84};
   }
-  if (cg) { const l = cg.get(((o.x / 96) | 0) + ',' + ((o.y / 96) | 0)); if (l) for (const q of l) { const dx = o.x - q.x, dy = o.y - q.y, R = r + q.r, d2 = dx * dx + dy * dy; if (d2 < R * R && d2 > 1e-4) { const d = Math.sqrt(d2); o.x += dx / d * (R - d); o.y += dy / d * (R - d); hit = { nx: dx / d, ny: dy / d }; } } }
+  if (cg) { const l = cg.get(((o.x / 96) | 0) + ',' + ((o.y / 96) | 0)); if (l) for (const q of l) { const dx = o.x - q.x, dy = o.y - q.y, R = r + q.r, d2 = dx * dx + dy * dy; if (d2 < R * R && d2 > 1e-4) { const d = Math.sqrt(d2); o.x += dx / d * (R - d); o.y += dy / d * (R - d); hit = { nx: dx / d, ny: dy / d, post: true }; } } }
   return hit;
 }
 G.pushOut = pushOut;
@@ -591,9 +595,9 @@ function trafficAI(v,dt) {
       v.blockT=Math.max(0,(v.blockT||0)-dt*2);
     }
   }
-  if (!near && sp<5 && thr>0) {
+  if (sp<5 && thr>0) {
     v.stuckT=(v.stuckT||0)+dt;
-    if (v.stuckT>2.5) {
+    if (v.stuckT>(near?1.5:2.5)) {
       v.rev=.9;
       v.stuckT=0;
     }
@@ -884,7 +888,9 @@ function makeLook(kind) {
 }
 let pid = 1;
 function makePed(kind, x, y, o) {
-  o = o || {}; const p = { id: pid++, kind, x, y, a: rand(0, TAU), vx: 0, vy: 0, st: o.st || 'walk', hp: o.hp || (kind === 'civ' ? 40 : kind === 'cop' ? 85 : 70), look: o.look || makeLook(kind), tx: x, ty: y, dir: (Math.random() * 4) | 0, t: 0, wpn: o.wpn || (kind === 'cop' ? 'pistol' : null), cd: rand(.4, 1.2), anim: rand(0, 6), mission: !!o.mission, name: o.name || null, losT: 0, see: false, speed: o.speed || rand(34, 52), inCar: false, group: o.group || null, hostile: !!o.hostile, busk: o.busk || null, bustT: 0, guard: o.guard || null, label: o.label || null };
+  o = o || {}; let hp = o.hp || (kind === 'civ' ? 40 : kind === 'cop' ? 85 : 70);
+  if ((kind === 'cop' || kind === 'goon') && !o.boss) hp *= (1 + (S.mi || 0) / 90);
+  const p = { id: pid++, kind, x, y, a: rand(0, TAU), vx: 0, vy: 0, st: o.st || 'walk', hp, look: o.look || makeLook(kind), tx: x, ty: y, dir: (Math.random() * 4) | 0, t: 0, wpn: o.wpn || (kind === 'cop' ? 'pistol' : null), cd: rand(.4, 1.2), anim: rand(0, 6), mission: !!o.mission, name: o.name || null, losT: 0, see: false, speed: o.speed || rand(34, 52), inCar: false, group: o.group || null, hostile: !!o.hostile, busk: o.busk || null, bustT: 0, guard: o.guard || null, label: o.label || null };
   G.peds.push(p); return p;
 }
 G.makePed = makePed;
@@ -997,7 +1003,7 @@ G.scare = scare;
 function bark(p, kind, force) {
   const F = window.FLAVOR && window.FLAVOR.barks; if (!F) return; if (!force && G.bubbles.length > 2) return;
   const P93 = window.FLAVOR.pick93;
-  let a = P93('barks', kind, F[kind]); if (kind === 'idle') { const z = W.districtAt(p.x, p.y); const X = G.X2 && G.X2.street; if (X && !S.parade && Math.random() < .28) { for (const b of G.bubbles) if (b.e === p) return; const c = S.mi < 3 ? X.ch1 : S.mi < 7 ? X.ch2 : S.mi < 10 ? X.ch3 : S.mi < 12 ? X.ch4 : S.mi < 15 ? X.ch5 : (S.mi < 19 ? X.ch6 : S.mi < 24 ? X.ch7 : S.mi < 27 ? X.ch8 : X.ch9) || X.ch5; G.bubbles.push({ e: p, text: pick(c), t: 3.4 }); return; } if (S.parade && Math.random() < .7) a = P93('barks', 'parade', F.parade); else if (z === 1 && Math.random() < .6) a = P93('barks', 'quarter', F.quarter); else if ((z === 3 || z === 11) && Math.random() < .5) a = P93('barks', 'uptown', F.uptown); else if ((z === 15 || z === 16) && Math.random() < .6) a = P93('barks', 'bayou', F.bayou); }
+  let a = P93('barks', kind, F[kind]); if (kind === 'idle') { const z = W.districtAt(p.x, p.y); const X = G.X2 && G.X2.street; if (X && !S.parade && Math.random() < .28) { for (const b of G.bubbles) if (b.e === p) return; const c = S.mi < 3 ? X.ch1 : S.mi < 7 ? X.ch2 : S.mi < 10 ? X.ch3 : S.mi < 12 ? X.ch4 : S.mi < 14 ? X.ch5 : (S.mi < 18 ? X.ch6 : S.mi < 23 ? X.ch7 : S.mi < 24 ? X.ch8 : /* idx 24-27: no STREET.ch10 exists yet, so idx 26-27 (m27-28) intentionally reuse ch9 pending a future ch10 array */ X.ch9) || X.ch5; G.bubbles.push({ e: p, text: pick(c), t: 3.4 }); return; } if (S.parade && Math.random() < .7) a = P93('barks', 'parade', F.parade); else if (z === 1 && Math.random() < .6) a = P93('barks', 'quarter', F.quarter); else if ((z === 3 || z === 11) && Math.random() < .5) a = P93('barks', 'uptown', F.uptown); else if ((z === 15 || z === 16) && Math.random() < .6) a = P93('barks', 'bayou', F.bayou); }
   if (!a || !a.length) return; for (const b of G.bubbles) if (b.e === p) return; G.bubbles.push({ e: p, text: pick(a), t: 3.2 });
 }
 G.bark = bark; G.say = (p, text, t) => { for (let i = G.bubbles.length - 1; i >= 0; i--) if (G.bubbles[i].e === p) G.bubbles.splice(i, 1); G.bubbles.push({ e: p, text, t: t || 3.5 }); };
@@ -1399,7 +1405,7 @@ function fire(sh, ang, wpn, byPlayer) {
   for (let n = 0; n < w.n; n++) { const a = ang + rand(-w.spread, w.spread), r = raycast(ox, oy, a, w.range, byPlayer ? P.car : sh, !byPlayer);
     G.tracers.push({ x0: ox, y0: oy, x1: r.x, y1: r.y, t: .07 });
     const h = r.hit; if (!h) { spark(r.x, r.y, 3); if (r.d < w.range - .5 && G.wallBulletHit84) { const bn = wallNormalAt(r.x, r.y, -Math.cos(a), -Math.sin(a)); G.wallBulletHit84(r.x, r.y, bn[0], bn[1]); } continue; }
-    if (h === P) hurtPlayer(wpn === 'shotgun' ? 6 : wpn === 'smg' ? 5 : 9, 'gun');
+    if (h === P) hurtPlayer((wpn === 'shotgun' ? 6 : wpn === 'smg' ? 5 : 9) * (1 + (S.mi || 0) / 150), 'gun');
     else if (h.spec) { damageVehicle(h, w.dmg * (byPlayer ? .28 : .16), byPlayer); spark(r.x, r.y, 3); if (G.carBulletHit84) G.carBulletHit84(h, r.x, r.y); if (h === P.car && !byPlayer && Math.random() < .18) hurtPlayer(3, 'gun'); if (byPlayer && (h.type === 'cop' || h.type === 'fed')) addHeat(.3, 'Firing on police'); if (byPlayer && h.driver && h.ai === 'traffic') { h.panic = 5; h.fright = true; } }
     else { hurtPed(h, w.dmg, byPlayer, sh.x, sh.y); puff(r.x, r.y, '#b44', 4); } }
   scare(sh.x, sh.y, 330);
@@ -1724,7 +1730,7 @@ function stepVehicle(v, dt, thr, steer, hb) {
   const loose = npc || mine && v._free > 0;
   // bounded substeps keep grip, rotation and wall contacts stable
   const n = Math.max(1, Math.ceil(dt * (npc ? 60 : 100) - 1e-8)), h = dt / n;
-  let c = Math.cos(v.a), s = Math.sin(v.a), impact = 0, ix = 0, iy = 0;
+  let c = Math.cos(v.a), s = Math.sin(v.a), impact = 0, ix = 0, iy = 0, postImp = 0;
   for (let i = 0; i < n; i++) {
     let f = c * v.vx + s * v.vy, l = c * v.vy - s * v.vx;
     const speed = Math.sqrt(f * f + l * l), q = clamp(speed / sp.max, 0, 1);
@@ -1776,7 +1782,7 @@ function stepVehicle(v, dt, thr, steer, hb) {
       v.x += dx; v.y += dy; if (mine && k === 1 && thr > 0 && c * nx + s * ny < -.09) { v._nx = nx; v._ny = ny; v._noseT = .32; }
       if (!pivot) { v.a += clamp(k * (c * dy - s * dx) * .58 / Math.max(8, arm), -.105, .105); c = Math.cos(v.a); s = Math.sin(v.a); }
       const imp = -(v.vx * nx + v.vy * ny);
-      if (imp > 0) { const kick = imp * (imp > 105 ? 1.09 : 1); v.vx += kick * nx; v.vy += kick * ny; if (imp > impact) { impact = imp; ix = roadProbe.x - nx * r; iy = roadProbe.y - ny * r; } }
+      if (imp > 0) { const kick = imp * (imp > 105 ? 1.09 : 1); v.vx += kick * nx; v.vy += kick * ny; if (imp > impact) { impact = imp; ix = roadProbe.x - nx * r; iy = roadProbe.y - ny * r; } if (hit.post && imp > postImp) postImp = imp; }
     }
     // the front/rear probes above are a centerline capsule and round off the body's sharp
     // corners; at a glancing angle a corner can clear the capsule while still inside a wall
@@ -1793,7 +1799,7 @@ function stepVehicle(v, dt, thr, steer, hb) {
       const nx = hit.nx, ny = hit.ny, dx = roadProbe.x - x, dy = roadProbe.y - y;
       v.x += dx; v.y += dy;
       const imp = -(v.vx * nx + v.vy * ny);
-      if (imp > 0) { const kick = imp * (imp > 105 ? 1.09 : 1); v.vx += kick * nx; v.vy += kick * ny; if (imp > impact) { impact = imp; ix = roadProbe.x - nx * cr; iy = roadProbe.y - ny * cr; } }
+      if (imp > 0) { const kick = imp * (imp > 105 ? 1.09 : 1); v.vx += kick * nx; v.vy += kick * ny; if (imp > impact) { impact = imp; ix = roadProbe.x - nx * cr; iy = roadProbe.y - ny * cr; } if (hit.post && imp > postImp) postImp = imp; }
     }
     const mark84 = !pivot && !v.dead && !v.fireT && (mine || v.driver) &&
       v.type !== 'streetcar' && v.type !== 'float' && (hard84 || v.skid);
@@ -1809,7 +1815,7 @@ function stepVehicle(v, dt, thr, steer, hb) {
   // shared damage allowance across all pursuing police cars
   const reserve = Math.min(10, sp.hp * .067); v._budget = Math.min(reserve, (v._budget == null ? reserve : v._budget) + Math.min(2.55, sp.hp * .017) * dt);
   if (impact > 70) {
-    damageVehicle(v, (impact - 70) * .105);
+    damageVehicle(v, (impact - 70) * .105 + (postImp > 105 ? postImp * .09 : 0));
     if (v === P.car || impact > 120) sfxAt('crash', v.x, v.y, clamp(impact / 260, .25, 1));
     if (v === P.car) { G.cam.shake = Math.min(8, impact / 40); if (G.onPlayerCrash) G.onPlayerCrash(null, impact); }
     spark(ix, iy, 4);
@@ -4247,7 +4253,7 @@ function streetLabel84(next) {
   if (old === next) return;
   G.actLabel = next;
   if (G.refreshStreet84) G.refreshStreet84();
-  if (!old && next === 'RIDE' && I.src === 'kb') G.toast('F - Ride streetcar');
+  if (!old && next === 'RIDE' && I.src === 'kb') G.toast(G.keyLabel('act') + ' - Ride streetcar');
 }
 
 function boardStreetcar84() {
@@ -4263,7 +4269,7 @@ function boardStreetcar84() {
   G.hidePlayer = true;
   P.x = v.x; P.y = v.y; P.a = v.a; P.moving = false;
   sfx('door');
-  G.toast(I.src === 'kb' ? 'F - Request a stop or get off while stopped.' : 'Tap STOP to request the next stop.');
+  G.toast(I.src === 'kb' ? G.keyLabel('act') + ' - Request a stop or get off while stopped.' : 'Tap STOP to request the next stop.');
 }
 
 function streetOccupied84(x, y, pad) {

@@ -1187,6 +1187,16 @@ sidePanel(b, zz, x + gallery * k / 4, y + 0.55,
 }
 }
 }
+facade(b, g, 0, 0, PI);
+for (let j = 0; j < levels; j++) {
+const y = base + j * fh;
+for (let i = 0; i < bays; i++) {
+const z = (i - (bays - 1) / 2) * bay;
+const ww = min(1.39, bay * 0.48);
+opening(b, g, x, y + 0.43, z, ww, 2.26, paint[1], paint[2], false, low ? 0 : 1);
+}
+}
+facade(b, g, 0, 0, 0);
 box(b, x + gallery / 2, height + 0.044, 0,
 gallery + 0.27, 0.16, w + 0.41, paint[1]);
 const posts = bays + 1;
@@ -1269,6 +1279,10 @@ opening(b, g, x, base + 0.02, doorZ, 1.10, 2.65,
 paint[1], paint[2], true, low ? 1 : 2);
 opening(b, g, x, base + 0.49, -doorZ, 1.18, 2.09,
 paint[1], paint[2], false, low ? 1 : 2);
+facade(b, g, 0, 0, PI);
+opening(b, g, x, base + 0.49, 0, 1.18, 2.09,
+paint[1], paint[2], false, low ? 0 : 1);
+facade(b, g, 0, 0, 0);
 gableRoof(b, -x - 0.31, edge + 0.24, h, w / 2 + 0.33, rise, roof, paint[0]);
 const front = edge + 0.26;
 for (const s of [-1, 1]) {
@@ -1382,6 +1396,15 @@ door ? 1.50 : 1.31, door ? 2.94 : 2.40, shutters,
 j === 0 ? P.brick : shutters, door, low ? 0 : 2);
 }
 }
+facade(b, g, 0, 0, PI);
+for (let j = 0; j < 2; j++) {
+for (let i = 0; i < 5; i++) {
+const z = (i - 2) * bay;
+opening(b, g, x, base + j * fh + 0.45, z, 1.31, 2.40,
+shutters, j === 0 ? P.brick : shutters, false, low ? 0 : 1);
+}
+}
+facade(b, g, 0, 0, 0);
 for (let i = 0; i < 6; i++) {
 const z = -span / 2 + i * bay;
 const xx = edge - 0.24;
@@ -7607,8 +7630,10 @@ function posePed(g, s) {
       b.hz(DK, -58, 58, -58, 58, 0, 4.4, 13, 15.5, 'u');                    // hull, flaring out from keel to deck
       b.bz(RD, -58, 58, 4.4, 6, 15.5);                                      // red sheer strake
       b.bz(WH, -54, 54, 6, 13.6, 13.6, 'd');                                // main deck cabins
+      for (i = -50; i <= 50; i += 8) b.box(GLASS, i - 1.6, i + 1.6, 8, 11.6, 13.62, 13.72, 'd');  // cabin window strip, both sides
       b.bz(0x3a3d44, -54, 54, 13.6, 14.2, 13.7, 'ud');                      // deck trim band
       b.bz(WH2, -46, 44, 14.2, 20.6, 10.6, 'd');                            // boiler/texas deck
+      for (i = -42; i <= 42; i += 9) b.box(GLASS, i - 1.4, i + 1.4, 15.4, 18.6, 10.62, 10.72, 'd');  // texas deck windows, both sides
       for (i = -1; i <= 1; i += 2) b.bz(0x1f2226, i * 20 - 2.4, i * 20 + 2.4, 20.6, 33, 2.4, 'd'); // twin stacks
       for (i = -1; i <= 1; i += 2) b.add(GLD, cyl(2.8, 2.8, 1.2, 8, true), i * 20, 33.6, 0, HP, 0, 0); // stack crowns
       b.bz(WH2, -9, 9, 20.6, 26.4, 7.2, 'd');                               // pilot house
@@ -7618,14 +7643,17 @@ function posePed(g, s) {
       for (i = -1; i <= 1; i += 2) b.beam(DK, -52, 2, -42, 2, i * 14.2, 1.1); // paddlebox stay
       return b.build();
     });
-    one(g, 'steamboatPaddle', function () {
+    var paddleMesh = one(g, 'steamboatPaddle', function () {
+      // built centered on the hub (local 0,0) so it can spin about its own axle (rotation.z) instead of the boat's origin
       var b = new B(), DK = 0x3a2a1f, RD = 0xb3241f, N = 12, R = 10.6, a, ca, sa, i;
       for (i = -1; i <= 1; i += 2) {
-        b.add(RD, cyl(10.8, 10.8, 1.6, 10, true), -46, 9.4, i * 16.2, HP, 0, 0); // paddlebox housing face
-        for (a = 0; a < N; a++) { ca = Math.cos(a * 6.2832 / N); sa = Math.sin(a * 6.2832 / N); b.beam(DK, -46 + ca * (R - 3), 9.4 + sa * (R - 3), -46 + ca * (R + 2), 9.4 + sa * (R + 2), i * 16.2, 1.8); } // paddle blades around the rim
+        b.add(RD, cyl(10.8, 10.8, 1.6, 10, true), 0, 0, i * 16.2, HP, 0, 0); // paddlebox housing face
+        for (a = 0; a < N; a++) { ca = Math.cos(a * 6.2832 / N); sa = Math.sin(a * 6.2832 / N); b.beam(DK, ca * (R - 3), sa * (R - 3), ca * (R + 2), sa * (R + 2), i * 16.2, 1.8); } // paddle blades around the rim
+        for (a = 0; a < N; a++) { ca = Math.cos(a * 6.2832 / N); sa = Math.sin(a * 6.2832 / N); b.beam(DK, ca * (R - 3), sa * (R - 3), ca * (R - 3) * .55, sa * (R - 3) * .55, i * 16.2, 1.3); } // hub spokes tying the blades to the axle
       }
       return b.build();
     });
+    paddleMesh.position.set(-46, 9.4, 0);
     return g;
   }
   function boat(colorHex) {

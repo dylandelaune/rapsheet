@@ -674,7 +674,7 @@ say(
 ['RAY', 'The original bids. Eleven contracts. Same company got every one, by exactly one dollar.'],
 ['REMY', 'They are very good.']
 ),
-heat(0, 'The brown sedan peels off at the next light. Something else picks up the tail.'),
+heat(1, 'The brown sedan peels off at the next light. Something else picks up the tail.'),
 say(
 ['REMY', 'There. He turned off.'],
 ['RAY', 'Who is that behind us now?'],

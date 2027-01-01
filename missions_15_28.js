@@ -868,7 +868,7 @@ const ACT2 = [
     { t: 'branch', f: () => S.flags.a2end === 'house', yes: [
         { t: 'do', f: () => G.giveMoney(40000) }, card('ENDING TWO OF THREE', 'The House', 'standing on the dock', 'river')
       ], no: [{ t: 'branch', f: () => S.flags.a2end === 'lagniappe', yes: [
-        { t: 'do', f: () => G.giveMoney(5) }, card('ENDING THREE OF THREE', 'A Little Something Extra', 'dressed, extra pickle', 'kingcake')
+        { t: 'do', f: () => { S.money = 5; } }, card('ENDING THREE OF THREE', 'A Little Something Extra', 'dressed, extra pickle', 'kingcake')
       ], no: [
         { t: 'do', f: (m, A) => { G.giveMoney(15000); const p = P.car || P; A.V('cab9', 'taxi', free({ x: p.x + 70, y: p.y + 40 }), { tag: 'CAB No. 9' }); } }, card('ENDING ONE OF THREE', 'Number Nine', 'run the meter', 'title')
       ] }] },

@@ -157,11 +157,12 @@ function step(m){
 }
 function updateOffers(){
  let f=flags(),next=G.MISSIONS[S.mi]?.start,starts=new Set();
- let ok=d=>S.mi>=d.need&&d.start!==next&&!(d.giver==='BOUCH'&&S.mi>=15); // Boucherie dies in job 14 (index 14): no side work from a dead man
+ let ok=d=>S.mi>=d.need&&d.start!==next&&!(d.giver==='BOUCH'&&S.mi>=15)&&!(d.id==='side_good_boy'&&G.gumbo&&G.gumbo.st==='follow'); // Boucherie dies in job 14 (index 14): no side work from a dead man; Gumbo can't be the "missing" dog while she's actively following Dalton
+ // d.start!==next: avoids a side job's marker overlapping the next main-story mission's own start marker at the same corner
  let j=data.jobs.filter(d=>{
  if(!ok(d)||f.jobs.includes(d.id)||starts.has(d.start))return false;
  starts.add(d.start);return true;
- }).slice(0,3);
+ }).slice(0,5);
  let gold=data.races.every(d=>best(d.id).m===3);
  offers=j.concat(data.races.filter(d=>ok(d)&&(gold||best(d.id).m<3)).slice(0,2));
 }

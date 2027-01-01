@@ -168,8 +168,10 @@ UI.choice = function (title, text, opts, cb) { $('chT').textContent = title; $('
 
 /* ---------- pawn shop ---------- */
 UI.shop = function () { const L = $('shopL'); L.innerHTML = ''; G.state = 'menu'; UI.playChrome(false);
+  const refreshMoney = () => { $('shopMoney').textContent = 'You have $' + S.money; };
+  refreshMoney();
   const items = [{ k: 'pistol', n: '.38 Special', d: '24 rounds. Fits in a po-boy bag.', p: 150, a: 24 }, { k: 'shotgun', n: 'Pump 12-Gauge', d: '12 shells. For ducks, officially.', p: 450, a: 12 }, { k: 'smg', n: 'Machine Pistol', d: '60 rounds. He never saw it, you never bought it.', p: 900, a: 60 }, { k: 'hp', n: 'Muffuletta, whole', d: 'Fixes everything short of a bullet.', p: 12, a: 0 }];
-  items.forEach(it => { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = '<b></b><span></span>'; d.children[0].textContent = it.n + ' \u2014 $' + it.p; d.children[1].textContent = it.d; const b = document.createElement('button'); b.className = 'btn alt'; b.textContent = 'Buy'; b.addEventListener('click', () => { if (S.money < it.p) { b.textContent = 'Short'; U.sting('fail'); return; } S.money -= it.p; U.sfx('cash'); if (it.k === 'hp') G.player.hp = 100; else { S.wpn[it.k] += it.a; S.cur = it.k; G.player.cd = 0; G.player._chainUntil = 0; G.player._nextPistol = 0; } b.textContent = 'Sold'; setTimeout(() => b.textContent = 'Buy', 700); }); d.appendChild(b); L.appendChild(d); });
+  items.forEach(it => { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = '<b></b><span></span>'; d.children[0].textContent = it.n + ' \u2014 $' + it.p; d.children[1].textContent = it.d; const b = document.createElement('button'); b.className = 'btn alt'; b.textContent = 'Buy'; b.addEventListener('click', () => { if (S.money < it.p) { b.textContent = 'Short'; U.sting('fail'); return; } S.money -= it.p; refreshMoney(); U.sfx('cash'); if (it.k === 'hp') G.player.hp = 100; else { S.wpn[it.k] += it.a; S.cur = it.k; G.player.cd = 0; G.player._chainUntil = 0; G.player._nextPistol = 0; } b.textContent = 'Sold'; setTimeout(() => b.textContent = 'Buy', 700); }); d.appendChild(b); L.appendChild(d); });
   const gearRows84 = [];
   function drawGear84(cooldown) {
     for (const row of gearRows84) row.remove();
@@ -197,6 +199,7 @@ UI.shop = function () { const L = $('shopL'); L.innerHTML = ''; G.state = 'menu'
         if (S.money < price) { b.textContent = 'Short'; U.sting('fail'); return; }
         b.disabled = true;
         S.money -= price;
+        refreshMoney();
         S.flags.armorTier84 = tier;
         S.flags.armorLeft84 = tier * 25;
         U.sfx('cash');
@@ -240,6 +243,7 @@ UI.shop = function () { const L = $('shopL'); L.innerHTML = ''; G.state = 'menu'
         if (!owned) {
           if (S.money < preset.p) { b.textContent = 'Short'; U.sting('fail'); return; }
           S.money -= preset.p;
+          refreshMoney();
           c.unlocked.push(preset.k);
           U.sfx('cash');
         }
@@ -278,6 +282,7 @@ UI.shop = function () { const L = $('shopL'); L.innerHTML = ''; G.state = 'menu'
         const pts = Math.min(5, 100 - (S.flags[def.k] | 0)), price = pts * 40;
         if (S.money < price) { b.textContent = 'Short'; U.sting('fail'); return; }
         S.money -= price;
+        refreshMoney();
         S.flags[def.k] = Math.min(100, (S.flags[def.k] | 0) + pts);
         U.sfx('cash');
         drawSnitch();
@@ -1222,7 +1227,8 @@ function open84() {
     page(action + ' \u00b7 ' + label(f), () => select(f));
     const load = action === 'Load', del = action === 'Delete';
     if (load) el('p', (paused ? 'Leave this game and lose unsaved progress? ' : '') +
-      (f.n ? 'Loading replaces your autosave.' : 'Load the current autosave?'));
+      (f.n ? 'Loading replaces your autosave.' : 'Load the current autosave?') +
+      ($('pTapes').textContent.indexOf('Your Tapes:') === 0 ? ' Loading will clear your uploaded songs.' : ''));
     if (del || action === 'Overwrite') el('p', action + ' this file permanently?');
     const form = el('form', '');
     let input;
@@ -1270,7 +1276,7 @@ window.addEventListener('keydown', e => {
 }, true);
 
 $('pResume').addEventListener('click', UI.resume); $('bPause').addEventListener('click', UI.pause);
-$('ptabs').addEventListener('click', e => { const p = e.target.dataset && e.target.dataset.p; if (!p) return; if (p !== 'pKeys') stopKeyListen(); for (const b of $('ptabs').children) { b.classList.toggle('on', b === e.target); b.setAttribute('aria-selected', b === e.target); } for (const id of ['pMap', 'pStory', 'pGloss', 'pHelp', 'pDrive', 'pKeys']) $(id).classList.toggle('on', id === p); /* TOUCH: pDrive, pKeys */ if (p === 'pMap') UI.bigMap($('mapcv')); if (p === 'pKeys') paintKeys(); });
+$('ptabs').addEventListener('click', e => { const p = e.target.dataset && e.target.dataset.p; if (!p) return; if (p !== 'pKeys') stopKeyListen(); for (const b of $('ptabs').children) { b.classList.toggle('on', b === e.target); b.setAttribute('aria-selected', b === e.target); } for (const id of ['pMap', 'pStory', 'pGloss', 'pHelp', 'pDrive', 'pKeys']) $(id).classList.toggle('on', id === p); /* TOUCH: pDrive, pKeys */ if (p === 'pMap') UI.bigMap($('mapcv')); if (p === 'pKeys') paintKeys(); if (p === 'pHelp') paintHelp(); });
 $('pSound').addEventListener('click', () => { try { const m = !AudioSys.isMuted(); AudioSys.setMuted(m); $('pSound').textContent = 'Sound: ' + (m ? 'off' : 'on'); } catch (e) {} });
 /* MUSIC */ $('pTapes').addEventListener('click', () => { try { AudioSys.init(); } catch (e) {} $('tapeIn').click(); });
 /* MUSIC */ $('tapeIn').addEventListener('change', e => { try { const n = AudioSys.addTapes(e.target.files); $('pTapes').textContent = n ? 'Your Tapes: ' + n + (n > 1 ? ' songs' : ' song') + ' \u00b7 add more' : 'Play your own songs'; } catch (x) {} e.target.value = ''; });
@@ -1600,7 +1606,7 @@ UI.labels = function () { const car = !!G.player.car; const isCop = car && (G.pl
 
 /* TOUCH: steering zone, left 40% of the lower screen, car only. Floating anchor where the thumb lands; dead zone 8% of the radius; soft near centre, full at edge. */
 G.DRIVE = Object.assign({ steer: 'medium', slide: 'on', cam: 'far', uiScale: '1', cb: 'off', music: 'medium', sfx: 'high', shake: 'on', subs: 'on' }, (() => { try { const v = JSON.parse(localStorage.getItem('lagniappe84.drive')); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; } })());
-function applyUiScale() { try { document.documentElement.style.setProperty('--uis', Number(G.DRIVE.uiScale) || 1); } catch (e) {} }
+function applyUiScale() { try { const s = Number(G.DRIVE.uiScale) || 1; document.documentElement.style.setProperty('--uis', s); document.documentElement.classList.toggle('uisBig', s > 1); } catch (e) {} }
 applyUiScale();
 /* music / effects volume steps; 'medium' music (.5) and 'high' effects (.8) are audio.js's own defaults, and an unknown stored value falls back to them */
 const MUSIC_V = { off: 0, low: .25, medium: .5, high: .75, full: 1 }, SFX_V = { off: 0, low: .3, medium: .55, high: .8, full: 1 };
@@ -1667,6 +1673,11 @@ let keyListenHandler = null;
 function stopKeyListen() {
   if (keyListenHandler) { removeEventListener('keydown', keyListenHandler, true); keyListenHandler = null; }
   if (keyListening) { keyListening = null; paintKeys(); }
+}
+function paintHelp() {
+  const p = $('kbHelpP');
+  if (!p) return;
+  p.innerHTML = '<kbd>' + G.keyLabel('up') + '</kbd> <kbd>' + G.keyLabel('down') + '</kbd> forward and back, <kbd>' + G.keyLabel('left') + '</kbd> <kbd>' + G.keyLabel('right') + '</kbd> turn (arrows work too). <kbd>' + G.keyLabel('act') + '</kbd> car. <kbd>' + G.keyLabel('fire') + '</kbd> or mouse click fire. <kbd>K</kbd> or <kbd>Ctrl</kbd> alt fire. <kbd>Space</kbd> handbrake. <kbd>Q</kbd> weapon. <kbd>E</kbd> alt weapon-swap. <kbd>G</kbd> Sic \'Em. <kbd>L</kbd> police lights and siren (in a cop or fed car). <kbd>R</kbd> radio. <kbd>M</kbd> or <kbd>Esc</kbd> this screen.';
 }
 function paintKeys() {
   const rows = $('keyRows');
@@ -1927,7 +1938,22 @@ const TEAL = "#b9e3cd";
 const PINK = "#ee896c";
 const BOX = "#000";
 
-const uiScale = () => Number(G.DRIVE && G.DRIVE.uiScale) || 1;
+// Manual "UI Scale" setting (Small/Normal/Large/X-Large) folded together with an automatic width-based factor,
+// so the HUD (boxes here in layout()/paint(), matching canvas drawing in render.js's drawHUD) stays legible on
+// a narrow phone screen even for a player who never opens settings. The two factors multiply rather than either
+// replacing the other. Exposed as G.UI.uiScale84 so render.js can use the exact same combined value.
+const uiScaleWant84 = () => {
+  const manual = Number(G.DRIVE && G.DRIVE.uiScale) || 1;
+  const w = window.innerWidth || 900;
+  const viewScale = Math.min(1, w / 900);
+  const auto = viewScale > 0 ? Math.min(1.4, 1 / viewScale) : 1;
+  return manual * auto;
+};
+// The scale the HUD is actually drawn at. layout() starts from the wanted scale above and, on a screen too small
+// to hold the stats block plus readable centre bands at that size, steps it down until they fit (plan.scale).
+// Everything that draws HUD text or boxes (paint() here, drawHUD in render.js) uses this value, so text and boxes agree.
+const uiScale = () => plan ? plan.scale : uiScaleWant84();
+UI.uiScale84 = uiScale;
 
 const empty = [];
 const mask = {id:-1,name:"",t:0};
@@ -1968,14 +1994,36 @@ function ngTouchBounds(w, h) {
   return rect;
 }
 function layout(w,h,touch) {
+const want = uiScaleWant84();
+let s = want;
+let p = layoutAt84(w,h,touch,s);
+// Above Normal, two things limit the scale on a small screen (never below 1):
+// 1. the stats block has to fit in the width it is given beside the touch buttons (layoutAt84 narrows personal.w there);
+if (s>1 && p.personal.w<140*s-.5) {
+s = Math.max(1,p.personal.w/140);
+p = layoutAt84(w,h,touch,s);
+}
+// 2. the stats block and the right-hand column grow with the scale and take room from the centre bands;
+//    152 px is what objective + timer + toast + meter need at Normal size, so below that the scale steps down.
+while (s>1 && p.room<152) {
+s = Math.max(1,s-.05);
+p = layoutAt84(w,h,touch,s);
+}
+p.want = want;
+return p;
+}
+function layoutAt84(w,h,touch,s84) {
 const box = (name,x,y,w,h) => ({name,x,y,w,h});
 const d = Math.min(w,h)<520 ? 140 : 200;
 
-const stats84 = box("stats",10,0,140,116);
+// UI scale (Small .85 / Normal 1 / Large 1.15 / X-Large 1.3, times the automatic narrow-screen factor) sizes the boxes
+// as well as the text drawn in them. render.js draws the stats cluster and the clock with the same factor. At 1 every number below is unchanged.
+const ms84 = Math.max(1,s84);
+const stats84 = box("stats",10,0,140*s84,116*s84);
 const fixed = [
 stats84,
 box("radar",w-10-d,10,d,d),
-box("clock",w-10-d,14+d,d,18)
+box("clock",w-10-d,14+d,d,18*s84)
 ];
 
 if(touch) {
@@ -1988,7 +2036,7 @@ fixed.push(box("touch",...ngTouchBounds(w,h)));
 fixed.push(box("pause",162,10,50,44));
 }
 
-const street = box("street",w-d-34,d+34,d+24,20);
+const street = box("street",w-d-34,d+16+18*s84,d+24,20*s84);
 
 // Very short landscape screens leave no room below the clock.
 if(touch && street.y+street.h>h-195) {
@@ -1997,7 +2045,7 @@ street.y=101;
 }
 
 const wide = w>=480 && (h<480 || w>=h);
-const top = wide ? (touch?60:10) : d+56;
+const top = wide ? (touch?60:10) : d+18+38*s84;
 
 const portraitCar = touch && h>w && !!(G.player && G.player.car);
 const footReserve84 = 203;
@@ -2033,7 +2081,7 @@ const compactBottom = (middle||tiny) && !portraitCar;
 const bottom = h-(touch ? (compactBottom?8:touchReserve) : 52);
 const width = tiny
 ? w-200
-: Math.min(560,w-2*(middle?191:wide?158:12));
+: Math.min(560*ms84,w-2*(middle?191:wide?158:12));
 
 const buttons84 = fixed.find(b => b.name === "touch");
 const center84 = (tiny ? w-184 : w)/2;
@@ -2071,21 +2119,32 @@ const meterBottom84 = mx84<right84 ? upperBottom84 : centerBottom84;
 const room = Math.max(1,upperBottom84-top);
 
 // Objective, timer, meter, title, toast, inter-band gap.
-const sizes = room>=270
+// The row is chosen by the room measured in scaled units, then multiplied back up, so each band grows with its text.
+const rs84 = room/s84;
+let sizes = rs84>=270
 ? [46,31,29,82,62,5]
-: room>=215
+: rs84>=215
 ? [38,26,24,60,55,3]
 : [23,25,21,44,36,2];
 
-const k = Math.min(1,room/157);
+let k = Math.min(1,rs84/157)*s84;
+// Scaled up with too little room for a fully scaled row (phones): keep the middle row and share the room between
+// objective, timer, toast and meter so those stay as large as will fit. The radio title gets no band of its own
+// here; it borrows the toast band for its few seconds (share84; paint() and update() hold the toast meanwhile).
+let share84 = false;
+if (s84>1 && rs84<215 && room>=112) {
+sizes = [38,26,24,60,55,3];
+share84 = true;
+k = Math.min(s84,room/152);
+}
 const gap = sizes[5]*k;
 let y=top;
 
 function band(name,i,maxWidth) {
-const bw=Math.min(width,maxWidth);
+const bw=Math.min(width,maxWidth*ms84);
 const bh=sizes[i]*k;
 const b=box(name,center84-bw/2,y,bw,bh);
-y+=bh+gap;
+if(!(share84 && i===3)) y+=bh+gap;
 return b;
 }
 
@@ -2104,9 +2163,10 @@ b.w = 2*(street.x-4-center84);
 b.x = center84-b.w/2;
 }
 }
+if (share84) { banner.x=message.x; banner.y=message.y; banner.w=message.w; banner.h=message.h; }
 
 return {
-w,h,touch,fixed,street,objective,timer,meter,banner,message,personal:stats84
+w,h,touch,fixed,street,objective,timer,meter,banner,message,personal:stats84,scale:s84,share84,room
 };
 }
 
@@ -2127,8 +2187,8 @@ function wrap(key,text,width,hi,lo,count,style) {
 text=String(text);
 
 const scale=uiScale();
-hi=Math.round(hi*scale);
-lo=Math.round(lo*scale);
+hi=Math.max(1,Math.round(hi*scale));
+lo=Math.max(1,Math.min(hi,Math.round(lo*scale)));
 
 const prev=cache[key];
 if(prev &&
@@ -2152,7 +2212,8 @@ if(lines.length<=count &&
 lines.every(s=>c.measureText(s).width<=width)) break;
 }
 
-if(lines.length>count) {
+const cut=lines.length>count;
+if(cut) {
 lines.length=count;
 lines[count-1]=lines[count-1].trimEnd()+"…";
 }
@@ -2162,7 +2223,7 @@ lines[i]=fit(lines[i],width);
 }
 
 return cache[key]={
-text,width,hi,lo,count,font,lines,size:Math.max(size,lo)
+text,width,hi,lo,count,font,lines,cut,size:Math.max(size,lo)
 };
 }
 
@@ -2247,7 +2308,7 @@ title.source.t=title.left;
 if(!title.left) title=null;
 }
 
-if(toast) {
+if(toast && !(plan && plan.share84 && title && title.kind==="radio")) {
 toast.age+=dt;
 toast.left-=dt;
 
@@ -2338,7 +2399,7 @@ UI.hudLayout84 = function(w,h) {
 const touch=document.body.classList.contains("touch");
 const inCar=!!(G.player && G.player.car);
 
-if(!plan || w!==plan.w || h!==plan.h || touch!==plan.touch || inCar!==plan.inCar) {
+if(!plan || w!==plan.w || h!==plan.h || touch!==plan.touch || inCar!==plan.inCar || plan.want!==uiScaleWant84()) {
 plan=layout(w,h,touch);
 plan.inCar=inCar;
 }
@@ -2371,8 +2432,9 @@ c.shadowOffsetY=0;
 if(R.street) {
 const b=street;
 const right=b.x+b.w;
-const minW=Math.min(w,h)<520?110:132;
-let maxW=Math.min(190,right-10);
+const us84=uiScale();
+const minW=(Math.min(w,h)<520?110:132)*us84;
+let maxW=Math.min(190*us84,right-10);
 
 if(right===w-10 && objective.y<b.y+b.h) {
 maxW=Math.min(maxW,right-objective.x-objective.w-6);
@@ -2391,7 +2453,7 @@ b.x=right-b.w;
 begin(b);
 
 c.textAlign="right";
-line(p.lines[0],p.font,CREAM,b.w-4,8,b.w-8);
+line(p.lines[0],p.font,CREAM,b.w-4,b.h*.4,b.w-8);
 
 c.restore();
 }
@@ -2402,9 +2464,14 @@ const b=objective;
 
 begin(b);
 
+// Line count and the largest font both follow the band height in scaled units, so text never outgrows its box.
+const os84=uiScale();
+// Scaled up, the text may come back down to its Normal size (16 px) before it loses a line or is cut short.
+const on84=(b.h/2-1)/Math.min(1,os84)>=15.4?2:1;
+const oh84=Math.min(18,(on84===2?b.h/2-1:b.h-3)/os84);
 const p=wrap(
 "objective",R.objective,b.w-18,
-18,16,b.h>=36?2:1,"700"
+oh84,Math.min(16/Math.max(1,os84),oh84),on84,"700"
 );
 
 paragraph(
@@ -2440,9 +2507,11 @@ const m = R.meter;
 
 begin(b);
 
+// Above Normal the bar gives the (taller) label a little more of the band; at Normal this is max(1, min(12, h - 12)) as before.
+const bs84 = uiScale();
 const bh = Math.max(
-  1,
-  Math.min(12, b.h - 12)
+  bs84 > 1 ? 3 : 1,
+  Math.min(12 * bs84, b.h - (bs84 > 1 ? 14 : 12) * bs84)
 );
 
 const w = b.w - 12;
@@ -2459,7 +2528,8 @@ c.fillRect(
   bh
 );
 
-const p=wrap("meter",m.label||"",b.w-12,16,16,1,"700");
+const ml84=Math.min(16,(b.h-bh-2)/(bs84>1?.76:.62)/bs84);
+const p=wrap("meter",m.label||"",b.w-12,ml84,ml84,1,"700");
 
 line(
 p.lines[0],p.font,CREAM,
@@ -2479,19 +2549,26 @@ const radio=t.kind==="radio";
 begin(b,fade(t),radio);
 
 if(radio) {
-const compact=b.h<75;
-const tiny=b.h<55;
-const size=(tiny?16:compact?21:24)*uiScale();
+// Row heights follow the UI scale; a band too short for all three rows drops the DJ quote first, then the station line.
+const rs84=uiScale();
+const compact=b.h<75*rs84;
+const tiny=b.h<55*rs84;
+const size=Math.min((tiny?16:compact?21:24)*rs84,b.h-2);
+const mh84=(tiny?11:14)*rs84;
+const qh84=(tiny?13:15)*rs84;
 
-const q=t.quote && wrap(
+let q=t.quote && wrap(
 "quote",t.quote,b.w-16,
 16,16,compact?1:2,"italic 500"
 );
+let meta84=t.meta;
+if(q && size+3+(meta84?mh84:0)+q.lines.length*qh84>b.h) q=null;
+if(meta84 && size+3+mh84>b.h) meta84="";
 
 const height=
 size+3+
-(t.meta?(tiny?11:14):0)+
-(q?q.lines.length*(tiny?13:15):0);
+(meta84?mh84:0)+
+(q?q.lines.length*qh84:0);
 
 let y=(b.h-height)/2;
 
@@ -2502,20 +2579,20 @@ b.w/2,y+size/2,b.w-16
 
 y+=size+3;
 
-if(t.meta) {
+if(meta84) {
 line(
-t.meta,"600 16px "+FONT,TEAL,
-b.w/2,y+(tiny?5:7),b.w-16
+meta84,"600 "+16*rs84+"px "+FONT,TEAL,
+b.w/2,y+mh84/2,b.w-16
 );
 
-y+=tiny?11:14;
+y+=mh84;
 }
 
 if(q) {
 paragraph(
 b,q,CREAM,
-y+q.lines.length*(tiny?6.5:7.5),
-tiny?13:15
+y+q.lines.length*qh84/2,
+qh84
 );
 }
 } else {
@@ -2535,21 +2612,36 @@ c.fillText(t.text,b.w/2,b.h/2,b.w-18);
 c.restore();
 }
 
-// TOAST — a single FIFO message.
-if(toast) {
+// TOAST — a single FIFO message. (Held back while a radio title is borrowing its band; see share84 in layout().)
+if(toast && !(plan.share84 && title && title.kind==="radio")) {
 const b=message;
 
 begin(b,fade(toast));
 
+// Sizes are worked out in unscaled units (wrap() applies the UI scale once), and both the font and the
+// line step are limited by the band height so two or three lines always fit inside the box.
 const scale84=uiScale();
-const hi84=Math.max(20*scale84,Math.min(34*scale84,Math.floor(b.h*.42*scale84)));
-const lo84=Math.max(18*scale84,Math.min(hi84-2,Math.floor(b.h*.3*scale84)));
-const p=wrap(
-"toast",toast.text,b.w-16,
-hi84,lo84,b.h>=60?3:2,"600"
-);
+const u84=b.h/scale84;
+const hi84=Math.max(20,Math.min(34,Math.floor(u84*.42)));
+const lo84=Math.max(18,Math.min(hi84-2,Math.floor(u84*.3)));
+const h2=Math.min(hi84,Math.floor((u84-2)/1.75));
+let p=h2>=13
+? wrap("toast",toast.text,b.w-16,h2,Math.min(lo84,h2),2,"600")
+: wrap("toast",toast.text,b.w-16,Math.min(hi84,u84-3),Math.min(lo84,u84-3),1,"600");
+if(p.cut && h2>=13) {
+// Too long for two lines. Three lines: as before on the tall band; when scaled up, also wherever three lines still come out at 18 px or more.
+const h3=Math.min(lo84,Math.floor((u84-2)/3.11));
+let q=(u84>=60 || (scale84>1 && h3*scale84>=18)) ? wrap("toast3",toast.text,b.w-16,h3,Math.min(16,h3),3,"600") : null;
+// Scaled up and still cut short: let two lines come back down to the Normal text size (18 px) rather than lose words.
+if((!q || q.cut) && scale84>1) {
+const r=wrap("toastS",toast.text,b.w-16,h2,Math.min(lo84/scale84,h2),2,"600");
+if(!q || !r.cut) q=r;
+}
+if(q) p=q;
+}
+const n84=p.lines.length;
 
-paragraph(b,p,"#fff",b.h/2,23);
+paragraph(b,p,"#fff",b.h/2,n84>1?Math.min(23*scale84,1.28*p.size,(b.h-2-(n84>2?.95:.8)*p.size)/(n84-1)):0);
 
 c.restore();
 }

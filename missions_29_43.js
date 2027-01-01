@@ -1,8 +1,8 @@
 /* RAP SHEET: NEUTRAL GROUND — missions_29_43.js : Stage 2, "Thin Blue Line". Fifteen jobs as Officer Theo Villere.
    An original story. All characters, agencies and incidents are fictional; see notes/stage2_treatment.md \u00a77.
 
-   NOT MERGED. Data in the shipped G.MISSIONS schema, loaded as its own <script> straight after missions_15_28.js
-   (see index.html). Reuses every primitive missions_15_28.js defines on A2/G — no new engine, no new step types.
+   Merged and shipping: data in the G.MISSIONS schema, loaded as its own <script> straight after missions_15_28.js
+   (see index.html), and appended to G.MISSIONS by the hand-off block at the bottom of this file. Reuses every primitive missions_15_28.js defines on A2/G — no new engine, no new step types.
    Three new pieces of persistent state (spec'd in the treatment's Appendix): S.flags.crewTrust / S.flags.tfConfidence
    (0-100 dual meter), S.flags.locker (array of evidence ids), S.flags.signal (mission-local wiretap value). */
 (function () {
@@ -65,6 +65,46 @@ const free = p => { if (!W.solidPx(p.x, p.y)) return p; for (let r = 1; r < 7; r
 const off = (f, dx, dy) => () => { const p = typeof f === 'function' ? f() : f; return { x: p.x + dx, y: p.y + dy }; };
 const alive = g => G.peds.filter(p => p.mission && p.group === g && p.st !== 'dead');
 const kerb = f => () => { const p = typeof f === 'function' ? f() : f; return { x: p.cx != null ? p.cx : p.x, y: p.cy != null ? p.cy : p.y }; };
+const ammo = () => (S.wpn.pistol | 0) + (S.wpn.shotgun | 0) + (S.wpn.smg | 0);   // same gunfire test as jobs 20 and 26: a falling total means a round was spent
+
+/* ================= m42: Picou's run and the levee standoff =================
+   The sedan is a driven 'route' car that flees ahead of the player (a 'chase' car hunts the player, and a car
+   with no driver flag is never ticked at all). The route is the shortest drivable path over the street lattice
+   (W.edgeOK), HQ -> lakeshore corridor -> the levee, so it follows whatever streets the map actually has. */
+const nodePx = (i, j) => ({ x: (W.VX[i] + 1) * W.T, y: (W.HY[j] + 1) * W.T });
+function roadLeg(from, toPx) {   // lattice nodes [[i,j],...] from `from` to the reachable node nearest toPx
+  const nH = W.HY.length, N = W.VX.length * nH, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+  dist[from[0] * nH + from[1]] = 0;
+  for (;;) { let u = -1, ud = Infinity; for (let k = 0; k < N; k++) if (!done[k] && dist[k] < ud) { ud = dist[k]; u = k; } if (u < 0) break; done[u] = 1;
+    const i = (u / nH) | 0, j = u % nH;
+    for (let d = 0; d < 4; d++) { if (!W.edgeOK(i, j, d)) continue; const ni = i + (d === 0 ? 1 : d === 2 ? -1 : 0), nj = j + (d === 1 ? 1 : d === 3 ? -1 : 0), k = ni * nH + nj, w = Math.abs(W.VX[ni] - W.VX[i]) + Math.abs(W.HY[nj] - W.HY[j]); if (ud + w < dist[k]) { dist[k] = ud + w; prev[k] = u; } } }
+  let best = -1, bd = Infinity; for (let k = 0; k < N; k++) { if (!done[k]) continue; const q = nodePx((k / nH) | 0, k % nH), d = Math.hypot(q.x - toPx.x, q.y - toPx.y); if (d < bd) { bd = d; best = k; } }
+  const out = []; for (let k = best; k >= 0; k = prev[k]) out.push([(k / nH) | 0, k % nH]); return out.reverse();
+}
+function picouRoute(startPx) {   // begins a block or so from the cruiser so the sedan is in sight when the job opens
+  let s = null, sd = Infinity; for (let i = 0; i < W.VX.length; i++) for (let j = 0; j < W.HY.length; j++) { if (![0, 1, 2, 3].some(d => W.edgeOK(i, j, d))) continue; const q = nodePx(i, j), d = Math.hypot(q.x - startPx.x, q.y - startPx.y); if (d >= 150 && d < sd) { sd = d; s = [i, j]; } }
+  if (!s) return null; const a = roadLeg(s, CORRIDOR()), b = roadLeg(a[a.length - 1], LEVEE()); const nodes = a.concat(b.slice(1));
+  if (nodes.length < 2) return null; const R = G.gridRoute(nodes, { speed: 200 });
+  R.via = R.pts[a.length - 1]; R.end = R.pts[R.pts.length - 1];   // the two drive objectives sit on the route itself: the lakeshore zone centre and the wharf are both off the pavement
+  return R;
+}
+const PICOU_HP = 130, PICOU_RES = 5000;   // the reserve keeps the engine from killing him outright, so the standoff step can see how he was finished
+/* Picou leaves the sedan where it has stopped; if it never got near the levee and is out of sight, it is waiting there. */
+function picouOut(m, atLevee) {
+  if (m.p.picou5) return; const v = m.v.picouCar, L = LEVEE(); let at = L;
+  if (v) { v.ai = 'parked'; v.driver = false; v.vx *= .3; v.vy *= .3;
+    if (atLevee && !v.dead && Math.hypot(v.x - L.x, v.y - L.y) > 420 && !G.onScreen(v.x, v.y, 80)) { const R = v.route, e = R && R.pts[R.pts.length - 1]; if (e) { v.x = e.x; v.y = e.y; v.vx = v.vy = 0; } }
+    if (!atLevee || Math.hypot(v.x - L.x, v.y - L.y) <= 420) at = { x: v.x - Math.sin(v.a) * 40, y: v.y + Math.cos(v.a) * 40 }; }
+  const q = free(at), p = G.makePed('goon', q.x, q.y, { mission: true, name: 'picou5', wpn: 'pistol', label: 'SGT. PICOU', group: 'picouFinal', hostile: true, hp: PICOU_HP + PICOU_RES, boss: true });
+  p.keep = true; m.p.picou5 = p; m.standAt = { x: p.x, y: p.y };
+}
+/* ticked from the two drive steps' `at` callbacks: the sedan eases off when it is far ahead and runs when the
+   cruiser is on its bumper, and the run ends early wherever the sedan is wrecked or reaches the end of its route. */
+function picouRun(m) {
+  const v = m.v.picouCar; if (!v || m.p.picou5) return; const d = Math.hypot(v.x - P.x, v.y - P.y);
+  if (v.route) v.route.speed = d > 700 ? 40 : d > 420 ? 120 : d > 220 ? 180 : 210;
+  if (v.dead || v.fireT > 0 || v.routeDone || !v.route) picouOut(m, false);
+}
 
 const HEAD = {
   29: ['Rookie Class Graduates 40 to N.C.P.D.', 'Mayor Aucoin Vows "A Department New Crescent Can Trust"'],
@@ -105,7 +145,7 @@ const NEWS = {
 const STAGE2 = [
 /* ---- m29 Rookie Blue ---- */
 { id: 'm29', poster: 'quarter', title: 'Rookie Blue', blurb: 'A badge, a partner, and a shift sergeant who talks in suggestions.', start: 'police', glyph: 'T', reward: 400, time: 7.5,
-  chapter: card('1993 \u00b7 NEW CRESCENT', 'Stage Two', 'Thin Blue Line', 'quarter'),
+  chapter: card('1993 \u00b7 NEW CRESCENT', 'Act Three', 'Thin Blue Line', 'quarter'),
   steps: [
     { t: 'do', f: () => { S.flags.crewTrust = 50; S.flags.tfConfidence = 50; S.flags.locker = S.flags.locker || []; } },
     say(['VO93', "I signed the papers six months after they forced my uncle out for refusing to look away from a precinct shakedown. The 9th District was the worst house in the city, which is exactly why Reyes's office wanted me in it."],
@@ -140,9 +180,9 @@ const STAGE2 = [
     { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); A.P('witness', 'civ', GARDENS('m31'), { look: A.look('YVETTE'), st: 'idle', invuln: true, label: 'TENANT' }); } },
     { t: 'go', at: kerb(() => GARDENS('m31')), r: 120, veh: 'cruiser', keep: ['cruiser'], txt: 'Drive to a tenant\u2019s unit at Gentilly Gardens, reached via Lock Street.' },
     afoot(() => GARDENS('m31'), 'Go talk to the tenant alone.'),
-    { t: 'choice', key: 'a3quiet', title: 'Quiet word', text: 'Picou wants this witness to recant. There\u2019s a line between convincing and something Theo won\u2019t cross.', opts: [
+    { t: 'choice', key: 'a3quiet', title: 'Quiet word', text: 'Picou wants this witness to recant. There\u2019s a line between convincing her and something you can\u2019t take back.', opts: [
         { k: 'press', label: 'Press, right up to the line', sub: 'Convincing enough for Picou, without crossing it.' },
-        { k: 'shove', label: 'Push past it', sub: 'Trips a conscience threshold the game will not let you dialogue past.' }] },
+        { k: 'shove', label: 'Push past it', sub: "She'll recant. You'll be hearing yourself say it for a long time." }] },
     { t: 'branch', f: () => S.flags.a3quiet === 'shove', yes: [
         { t: 'do', f: () => { S.flags.cleanHands = false; } }, say(['VO93', "I heard myself say something I couldn't take back, and I knew I wasn't going to be the kind of cop who gets to feel clean about any of this."]) ],
       no: [ { t: 'do', f: () => meterDelta(5, 0) },
@@ -152,9 +192,9 @@ const STAGE2 = [
 { id: 'm32', poster: 'pelican', title: 'The Gardens Run', blurb: "A ride-along with a man who thinks zoning is a kind of honesty.", start: 'police', glyph: 'T', reward: 250, time: 22,
   steps: [
     { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); A.P('picou2', 'civ', 'police', { look: A.look('PICOU'), st: 'follow', invuln: true, label: 'SGT. PICOU' }); } },
-    { t: 'go', at: kerb(() => GARDENS('m32')), r: 160, veh: 'cruiser', keep: ['cruiser'], withP: 'picou2', txt: 'Drive Picou on a guided loop through Gentilly Gardens, past Castelar Street, ending at Maurepas\u2019s numbers window.' },
+    { t: 'go', at: kerb(() => GARDENS('m32')), r: 160, veh: 'cruiser', keep: ['cruiser'], withP: 'picou2', txt: 'Drive Picou through Gentilly Gardens, past Castelar Street, to Maurepas\u2019s numbers window.' },
     say(['PICOU', "Every building you see, somebody in my building gets paid. That's not corruption, rook. That's zoning."]),
-    { t: 'choice', key: 'a3gardens', title: 'Riding along', text: 'A small dialogue choice \u2014 nothing here fails the mission.', opts: [
+    { t: 'choice', key: 'a3gardens', title: 'Riding along', text: 'Picou watches the buildings go by, and then he watches you. He is waiting to see what you do with it.', opts: [
         { k: 'nod', label: 'Nod along', sub: "Picou likes a rookie who listens." },
         { k: 'push', label: 'Ask one question too many', sub: "Picou's smile doesn't move, but something behind it does." }] },
     { t: 'do', f: m => { if (S.flags.a3gardens === 'push') meterDelta(-5, 0); } }
@@ -163,12 +203,12 @@ const STAGE2 = [
 { id: 'm33', poster: 'quarter', title: 'Paper Trail', blurb: 'The evidence room, after hours.', start: 'police', glyph: 'T', reward: 500, time: 23.5,
   steps: [
     { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); S.flags.suspicion33 = 0; } },
-    afoot(TCH, 'Walk into the Tchoupitoulas House \u2014 the 9th District\u2019s own satellite station house, apart from Cypress Avenue Central.'),
+    afoot(TCH, 'Walk into the Tchoupitoulas House, the 9th District\u2019s own station house.'),
     say(['VO93', "The evidence room introduces a new kind of fear: not getting caught holding a gun, but getting caught holding a camera."]),
     { t: 'collect', keep: ['cruiser'], clean: true, txt: 'Photograph the ledger pages. No police heat.', items: [
         { at: () => TCH(), label: 'EVIDENCE ROOM LEDGER', line: 'The dates match Picou\u2019s overtime slips exactly.', f: () => lock('ledger') } ] },
     { t: 'until', txt: 'Slip out before anyone notices you were in there.', f: (m, dt) => { m.st.q = (m.st.q || 0) + .1; S.flags.suspicion33 = Math.min(100, (S.flags.suspicion33 || 0) + 14 * (dt || 0));
-        if (S.flags.suspicion33 >= 100) { meterDelta(-10, 0); G.toast('Somebody noticed the evidence room door. Cover strained, not blown.', 4); return true; }
+        if (S.flags.suspicion33 >= 100) { meterDelta(-10, 0); G.toast('Somebody noticed the evidence room door. Nobody says a word about it, which is worse.', 4); return true; }
         return m.st.t > 6; } }
   ] },
 /* ---- m34 Yvette's Complaint ---- */
@@ -190,8 +230,8 @@ const STAGE2 = [
 { id: 'm35', poster: 'quarter', title: 'Whisper Campaign', blurb: 'Picou starts building a case to discredit her.', start: 'police', glyph: 'T', reward: 400, time: 21,
   steps: [
     { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); } },
-    { t: 'enter', v: 'cruiser', txt: 'Drive the Seawall Boulevard / Shoreline Drive corridor.' },
-    { t: 'go', at: CORRIDOR, r: 120, veh: 'cruiser', keep: ['cruiser'], txt: 'Patrol Seawall Boulevard and Shoreline Drive, then head back to the station house.' },
+    { t: 'enter', v: 'cruiser', txt: 'Take the cruiser out to Seawall Boulevard.' },
+    { t: 'go', at: CORRIDOR, r: 180, veh: 'cruiser', keep: ['cruiser'], txt: 'Patrol Seawall Boulevard and Shoreline Drive, then head back to the station house.' },
     { t: 'go', at: kerb(TCH), r: 110, veh: 'cruiser', keep: ['cruiser'], txt: 'Return to the Tchoupitoulas House.' },
     { t: 'do', f: (m, A) => { A.P('picou3', 'civ', TCH, { look: A.look('PICOU'), st: 'idle', invuln: true, label: 'SGT. PICOU' }); } },
     afoot(TCH, 'Walk up to Picou.'),
@@ -221,7 +261,7 @@ const STAGE2 = [
         return false; } }
   ] },
 /* ---- m37 The Diner Job ---- */
-{ id: 'm37', poster: 'pelican', title: 'The Diner Job', blurb: 'A 911 call, and the worst scene of the campaign.', start: 'police', glyph: 'T', reward: 400, time: 2,
+{ id: 'm37', poster: 'pelican', title: 'The Diner Job', blurb: 'A 911 call, and a scene nobody in the house wants worked.', start: 'police', glyph: 'T', reward: 400, time: 2,
   steps: [
     { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); A.P('landry', 'civ', DINER, { look: A.look('LANDRY'), st: 'idle', invuln: true, label: 'CAPT. LANDRY' }); } },
     { t: 'go', at: kerb(DINER), r: 120, veh: 'cruiser', keep: ['cruiser'], txt: 'Respond to the 911 call at the 24-hour diner on Crown Street, near the Crown Street Ferry landing.' },
@@ -237,14 +277,17 @@ const STAGE2 = [
   ] },
 /* ---- m38 Burn Notice ---- */
 { id: 'm38', poster: 'quarter', title: 'Burn Notice', blurb: 'A loyalty test for the whole shift.', start: 'police', glyph: 'T', reward: 500, time: 3,
+  /* shown by promptRetry (main.js) in place of the stock line when the job was blown at the trust gate below: the
+     only way back up is the pawn shop's "Pay a Snitch in the House" row (ui.js drawSnitch), so say so, in-world. */
+  retryText: () => (S.flags.crewTrust | 0) < 25 ? 'Nobody on that shift will vouch for you: crew trust stands at ' + (S.flags.crewTrust | 0) + ', and Picou wants to see 25 before he stops counting your answers. The man behind the counter at Bayou Pawn & Tackle knows somebody in the house. Ask him to Pay a Snitch in the House, forty dollars a point, then walk back into the station.' : null,
   steps: [
-    { t: 'until', txt: 'Gate check: crewTrust must be 25 or higher to survive this room.', f: () => { if ((S.flags.crewTrust | 0) < 25) { blow('Picou made you for a cop that writes things down.'); return false; } return true; } },
+    { t: 'until', txt: 'The whole shift is waiting in the locker room.', f: () => { if ((S.flags.crewTrust | 0) < 25) { blow('Picou made you for a cop that writes things down.'); return false; } return true; } },
     { t: 'do', f: (m, A) => { A.P('picou4', 'civ', TCH, { look: A.look('PICOU'), st: 'idle', invuln: true, label: 'SGT. PICOU' }); } },
     afoot(TCH, 'Walk into the locker room and motor pool at the Tchoupitoulas House.'),
     say(['PICOU', "Everybody's got a price, rook. I ain't worried about yours. I'm worried about the day you forget you already took it."]),
-    { t: 'choice', key: 'a3burn', title: 'The gauntlet', text: 'No safety net \u2014 a wrong answer here blows your cover outright.', opts: [
-        { k: 'hold', label: 'Give the house exactly what it expects', sub: 'Passes.' },
-        { k: 'slip', label: 'Hesitate, just for a second', sub: 'Any wrong choice ends the campaign on the Burned branch.' }] },
+    { t: 'choice', key: 'a3burn', title: 'The gauntlet', text: 'Picou has the whole shift watching your face. Whatever you give him now, he keeps.', opts: [
+        { k: 'hold', label: 'Give the house exactly what it expects', sub: 'Laugh when they laugh. Owe what they owe.' },
+        { k: 'slip', label: 'Hesitate, just for a second', sub: 'Half a second is a long time in a room full of cops.' }] },
     { t: 'branch', f: () => S.flags.a3burn === 'slip', yes: [ { t: 'do', f: () => blow('You hesitated half a second too long. Burned.') } ],
       no: [ say(['VO93', "I passed, the way you pass a test you've already decided to fail the men giving it."]) ] }
   ] },
@@ -253,13 +296,13 @@ const STAGE2 = [
   steps: [
     { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); A.P('yvette2', 'civ', GARDENS('m39'), { look: A.look('YVETTE'), st: 'idle', invuln: true, label: 'YVETTE PRUDHOMME' }); S.flags.hitRace = 0; } },
     say(['PICOU', "This was never about her. It's about everybody watching what happens to people who talk."]),
-    { t: 'choice', key: 'a3hit', title: "Race or fight", text: "Yvette's apartment at Gentilly Gardens is the scene. Race Doucette's extraction team there along Lock Street and Cypress Avenue, or go in yourself.", opts: [
-        { k: 'race', label: 'Race to Cypress Avenue Central and call it in', sub: 'Fastest if the roads are clear.' },
-        { k: 'fight', label: 'Go in yourself, non-lethal priority', sub: 'Lethal force here spikes suspicion hard and forecloses the best epilogue.' }] },
+    { t: 'choice', key: 'a3hit', title: 'The hit', text: "Picou's people are already on their way to Yvette's apartment at Gentilly Gardens. Call Doucette's extraction team and race them there, or say nothing and go through her door yourself.", opts: [
+        { k: 'race', label: "Call it in and race Doucette's team there", sub: 'A hallway full of federal jackets. Nobody has to draw.' },
+        { k: 'fight', label: 'Go in yourself, alone', sub: 'Nobody hears it on a radio. If a gun comes out in that apartment, it is on you.' }] },
     { t: 'do', f: m => { m.hitDriveStart = performance.now(); m.hitDrivePauseMs = G.pauseAccumMs || 0; } },
     { t: 'go', at: kerb(() => GARDENS('m39')), r: 140, veh: 'cruiser', keep: ['cruiser'], txt: "Get to Yvette's apartment at Gentilly Gardens." },
     { t: 'do', f: m => { S.flags.hitRace = (performance.now() - m.hitDriveStart - ((G.pauseAccumMs || 0) - m.hitDrivePauseMs)) / 1000; } },
-    { t: 'until', txt: 'How it plays out depends on whether you made it in time and how.', f: m => { m.st.q = (m.st.q || 0) + .1;
+    { t: 'until', txt: "Up the stairs to Yvette's door. It is over, one way or the other, in the next few seconds.", f: m => { m.st.q = (m.st.q || 0) + .1;
         if (m.st.t > 14) { const drive = S.flags.hitRace || 10, swing = Math.max(-1, Math.min(1, (drive - 10) / 10)) * .05;
           const lethal = S.flags.a3hit === 'fight' && Math.random() < (.15 + swing);
           if (lethal) { S.flags.yvetteAlive = false; S.flags.lethalM39 = true; meterDelta(0, -20); }
@@ -275,7 +318,7 @@ const STAGE2 = [
     { t: 'go', at: kerb(HQ), r: 120, veh: 'cruiser', keep: ['cruiser'], txt: "Drive to Cypress Avenue Central \u2014 Reyes's office, NCPD HQ." },
     afoot(HQ, "Walk up to Reyes's office."),
     say(['REYES', "I didn't come here to make friends in that building. I came here to make sure there's a building left worth saving."]),
-    { t: 'choice', key: 'a3handover', title: 'The handover', text: "Reyes is waiting on everything in the Locker. Whether she gets it depends on how much of this building still trusts you to ask.", opts: [
+    { t: 'choice', key: 'a3handover', title: 'The handover', text: "Reyes wants everything you have put away since the academy. How much of it she can move on depends on how far Doucette's people still believe your reports.", opts: [
         { k: 'full', label: 'Hand over everything', sub: "She'll move on the whole thing \u2014 if she believes you." },
         { k: 'partial', label: 'Hand over what you can justify', sub: "Enough to act on. Not enough to finish it." }] },
     { t: 'do', f: m => { if (S.flags.a3handover === 'full' && (S.flags.tfConfidence | 0) >= 25) { lock('handover'); } else { S.flags.a3handover = 'partial'; G.toast('Doucette: "I can\u2019t sell the rest of this upstairs yet."', 4); } } }
@@ -287,36 +330,55 @@ const STAGE2 = [
     say(['LANDRY', "Villere. Tell me you're not part of this."],
         ['VO93', "I didn't answer him. Some questions you let sit so the silence can answer them for you."]),
     afoot(TCH, 'Move in on the Tchoupitoulas House from the inside.'),
-    { t: 'kill', g: 'raid', txt: "Protect Reyes's people, isolate Landry, and neutralize his inner circle \u2014 non-lethally where possible \u2014 before reinforcements arrive." },
+    { t: 'kill', g: 'raid', txt: "Landry and his inner circle are not coming out quietly. Put them down." },
     say(['LANDRY', "Reyes's office owns tonight. That doesn't mean she owns tomorrow."]),
     { t: 'do', f: () => { const n = (S.flags.locker || []).length;
         if (n >= 4) { S.flags.raidOutcome = 'full'; }
         else if (n >= 2) { S.flags.raidOutcome = 'partial'; G.toast('Reyes: "It\u2019s not enough to touch Maurepas."', 5); }
-        else { S.flags.raidOutcome = 'disrupted'; G.toast('The raid disrupts the house but dismantles nothing.', 5); }
+        else { S.flags.raidOutcome = 'disrupted'; G.toast('The house is rattled tonight. By Monday it will be the same house.', 5); }
         S.flags.landryFate = S.flags.raidOutcome === 'full' ? 'convicted' : S.flags.raidOutcome === 'partial' ? 'indicted' : 'reassigned'; } },
     { t: 'sayf', f: () => (S.flags.raidOutcome === 'full'
         ? [['DOUCETTE', "Every name in that locker just became a subpoena. Landry's lawyer already knows it."]]
         : S.flags.raidOutcome === 'partial'
           ? [['DOUCETTE', "It's enough to break the house. It isn't enough to touch Maurepas."]]
           : [['DOUCETTE', "We scattered them. Scattered isn't the same as gone."]]) },
-    { t: 'choice', key: 'a3maurepas', title: 'Maurepas', text: 'Does the syndicate get taken down alongside the cops, or walk in exchange for testimony? (Only matters if the locker supported a full takedown.)', opts: [
-        { k: 'take', label: 'Take Maurepas down too', sub: 'Full-network ending, if the locker was strong enough.' },
-        { k: 'deal', label: 'Let him walk for testimony', sub: 'Cops fall; the syndicate survives under a different name.' }] }
+    { t: 'choice', key: 'a3maurepas', title: 'Maurepas', text: 'Maurepas is in a holding room upstairs, offering everything he has on the house. Charge him with the cops he paid, or let him walk on his testimony.', opts: [
+        { k: 'take', label: 'Take Maurepas down too', sub: 'The whole arrangement, badge and bagman. It only sticks if your evidence does.' },
+        { k: 'deal', label: 'Let him walk for testimony', sub: 'The cops fall. He opens again under a different name.' }] }
   ] },
 /* ---- m42 Thin Blue Line ---- */
 { id: 'm42', poster: 'quarter', title: 'Thin Blue Line', blurb: 'Picou goes rogue rather than be arrested.', start: 'police', glyph: 'T', reward: 1200, time: 1,
   steps: [
-    { t: 'do', f: (m, A) => { A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' }); A.V('picouCar', 'sedan', TCH, { tag: "PICOU'S SEDAN", color: '#2a2a2a', ai: 'chase' }); A.P('picou5', 'goon', TCH, { wpn: 'pistol', label: 'SGT. PICOU', group: 'picouFinal', hostile: true, hp: 130 }); } },
+    { t: 'do', f: (m, A) => { S.flags.picouFate = null; A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' });
+        const c = m.v.cruiser, R = picouRoute({ x: c.x, y: c.y });
+        if (R) { const a = R.pts[0], b = R.pts[1]; const v = A.V('picouCar', 'sedan', a, { tag: "PICOU'S SEDAN", color: '#2a2a2a', ai: 'route', route: R, a: Math.atan2(b.y - a.y, b.x - a.x) }); v.driver = true; v.hp = 300; }   // sturdy enough that a traffic scrape at speed does not end the run for him
+        else A.V('picouCar', 'sedan', kerb(LEVEE), { tag: "PICOU'S SEDAN", color: '#2a2a2a' }); } },
     say(['PICOU', "This was never about her."]),
-    { t: 'go', at: CORRIDOR, r: 150, veh: 'cruiser', keep: ['cruiser'], txt: 'Chase Picou along the Seawall Boulevard / Shoreline Drive corridor toward the levee.' },
-    { t: 'go', at: kerb(LEVEE), r: 120, veh: 'cruiser', keep: ['cruiser'], txt: 'Run him down to the levee near Front Levee Street for the final standoff.' },
-    afoot(LEVEE, 'Get out for the standoff.'),
+    { t: 'go', at: m => { picouRun(m); const R = m.v.picouCar && m.v.picouCar.route; return m.standAt || (R && R.via) || CORRIDOR(); }, r: 150, veh: 'cruiser', keep: ['cruiser'], txt: "Stay on Picou's sedan. He is running for Seawall Boulevard and Shoreline Drive." },
+    { t: 'go', at: m => { picouRun(m); const R = m.v.picouCar && m.v.picouCar.route; return m.standAt || (R && R.end) || kerb(LEVEE)(); }, r: 120, veh: 'cruiser', keep: ['cruiser'], txt: 'Run him down to the levee. He runs out of road at the wharf.' },
+    { t: 'do', f: m => picouOut(m, true) },
+    { t: 'until', at: m => m.standAt, txt: 'Get out of the cruiser. Picou is not going any farther.', f: () => !P.car && !G.ferry },
     { t: 'do', f: () => { const g = G.gumbo; if (g && !g.gone) { g.x = P.x + 24; g.y = P.y + 16; g.inCar = false; g.st = 'follow'; } } },
-    { t: 'kill', g: 'picouFinal', txt: "Final confrontation. Sic 'Em is available as the non-lethal finishing option \u2014 lethal force here is costlier than anywhere else in the stage." },
-    { t: 'do', f: () => { S.flags.picouFate = S.flags.lethalM39 ? 'killed' : (S.flags.a3burn === 'hold' ? 'captured' : 'escaped'); } }
+    /* Either ending completes the step, and the finishing blow picks it. Sic 'Em and fists spend no ammunition, so
+       a man who goes down with no round fired in the last moment is taken alive ('captured'); a man finished with
+       a gun is 'killed', and the task force pays for it (-25, past the -20 of the shooting in job 39). */
+    { t: 'until', at: m => m.p.picou5, txt: "Take Picou alive: swap weapons to Sic 'Em and let Gumbo put him down, or use your fists. A bullet ends it the other way, and Doucette answers for it.", f: m => {
+        const p = m.p.picou5, st = m.st, MM = G.M; if (!p) return true;
+        if (MM) { MM.stepMarkers.length = 0; MM.stepBlips.push({ x: p.x, y: p.y, col: '#ff5a4a', shape: 'sm' }); }
+        const a = ammo(); if (st.ammo != null && a < st.ammo) st.shotT = st.t; st.ammo = a;
+        if (st.t > 1.5) p.alert = true;
+        if (p.st !== 'dead' && p.hp > PICOU_RES) return false;
+        const g = G.gumbo, dog = !!(g && g.sicTarget === p), shot = p.st === 'dead' || (st.shotT != null && st.t - st.shotT < .3);
+        if (G.cancelGumboSic) G.cancelGumboSic();
+        if (shot) { S.flags.picouFate = 'killed'; if (p.st !== 'dead') { p.hp = 1; G.hurtPed(p, 1e6, false, P.x, P.y); } meterDelta(0, -25); G.toast('Picou is dead by the levee. Doucette will be explaining that round all winter.', 5); }
+        else { S.flags.picouFate = 'captured'; p.hp = 1; p.prev = 'idle'; p.st = 'down'; p.t = 600; p.vx = p.vy = 0; p.hostile = false; p.alert = false; p.wpn = null; p.invuln = true;
+          G.toast(dog ? 'Gumbo has him by the gun arm, face down on the pavement. Picou is yours.' : 'Picou is face down on the pavement with your knee in his back. He is yours.', 5); }
+        return true; } },
+    { t: 'wait', s: 3.5, txt: '' },
+    { t: 'do', f: () => { if (!S.flags.picouFate) S.flags.picouFate = S.flags.lethalM39 ? 'killed' : (S.flags.a3burn === 'hold' ? 'captured' : 'escaped'); } }
   ] },
 /* ---- m43 Neutral Ground (Epilogue) ---- */
-{ id: 'm43', poster: 'pelican', title: 'Neutral Ground (Epilogue)', blurb: 'What the campaign cost, and what it bought.', start: 'police', glyph: 'T', reward: 0, time: 8,
+{ id: 'm43', poster: 'pelican', title: 'Neutral Ground (Epilogue)', blurb: 'What the year cost, and what it bought.', start: 'police', glyph: 'T', reward: 0, time: 8,
   steps: [
     { t: 'do', f: (m, A) => { A.P('aucoin', 'civ', HQ, { look: A.look('AUCOIN'), st: 'idle', invuln: true, label: 'MAYOR AUCOIN' }); } },
     say(['REYES', "I came into that building promising to make it worth trusting again. Whether I did is for you to decide, not me."]),
