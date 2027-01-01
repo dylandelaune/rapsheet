@@ -1402,14 +1402,29 @@ function wallNormalAt(x, y, fbx, fby) { // snap a bullet-hit point to the wall's
 function fire(sh, ang, wpn, byPlayer) {
   const w = WEAPON[wpn]; const ox = sh.x + Math.cos(ang) * 12, oy = sh.y + Math.sin(ang) * 12;
   sfxAt(w.snd, ox, oy, byPlayer ? .9 : .7); part(ox, oy, 'flash');
-  for (let n = 0; n < w.n; n++) { const a = ang + rand(-w.spread, w.spread), r = raycast(ox, oy, a, w.range, byPlayer ? P.car : sh, !byPlayer);
+  for (let n = 0; n < w.n; n++) { const a = ang + rand(-w.spread, w.spread), r = raycast(sh.x, sh.y, a, w.range, byPlayer ? P.car : sh, !byPlayer);
     G.tracers.push({ x0: ox, y0: oy, x1: r.x, y1: r.y, t: .07 });
     const h = r.hit; if (!h) { spark(r.x, r.y, 3); if (r.d < w.range - .5 && G.wallBulletHit84) { const bn = wallNormalAt(r.x, r.y, -Math.cos(a), -Math.sin(a)); G.wallBulletHit84(r.x, r.y, bn[0], bn[1]); } continue; }
     if (h === P) hurtPlayer((wpn === 'shotgun' ? 6 : wpn === 'smg' ? 5 : 9) * (1 + (S.mi || 0) / 150), 'gun');
     else if (h.spec) { damageVehicle(h, w.dmg * (byPlayer ? .28 : .16), byPlayer); spark(r.x, r.y, 3); if (G.carBulletHit84) G.carBulletHit84(h, r.x, r.y); if (h === P.car && !byPlayer && Math.random() < .18) hurtPlayer(3, 'gun'); if (byPlayer && (h.type === 'cop' || h.type === 'fed')) addHeat(.3, 'Firing on police'); if (byPlayer && h.driver && h.ai === 'traffic') { h.panic = 5; h.fright = true; } }
     else { hurtPed(h, w.dmg, byPlayer, sh.x, sh.y); puff(r.x, r.y, '#b44', 4); } }
   scare(sh.x, sh.y, 330);
-  if (byPlayer) { cityGunfire(sh.x, sh.y); if (copNear(sh.x, sh.y, 460)) addHeat(.5, 'Discharging a firearm'); }
+  if (byPlayer) { cityGunfire(sh.x, sh.y); reportGunfire(sh.x, sh.y); }
+}
+// An officer has to actually see the shot for it to raise heat on the spot — a cop on the far
+// side of a wall at 460 units no longer reacts to gunfire he never witnessed. Failing that, a
+// burst of shots near bystanders gets reported by them, with a realistic delay for the radio call.
+let gunfireShotT = [];
+function reportGunfire(x, y) {
+  let seen = false;
+  for (const p of G.peds) { if (p.kind !== 'cop' || p.st === 'dead') continue; if (Math.hypot(p.x - x, p.y - y) < 460 && los(x, y, p.x, p.y)) { seen = true; break; } }
+  if (!seen) for (const v of G.vehicles) { if (v === P.car || (v.type !== 'cop' && v.type !== 'fed') || !v.driver) continue; if (Math.hypot(v.x - x, v.y - y) < 460 && los(x, y, v.x, v.y)) { seen = true; break; } }
+  if (seen) { addHeat(.5, 'Discharging a firearm'); gunfireShotT.length = 0; return; }
+  let witnessed = false;
+  for (const p of G.peds) { if (p.kind !== 'civ' || p.st === 'dead' || p.st === 'down') continue; if (Math.hypot(p.x - x, p.y - y) < 260 && los(x, y, p.x, p.y)) { witnessed = true; break; } }
+  if (!witnessed) return;
+  const now = fightTime; gunfireShotT.push(now); while (gunfireShotT.length && now - gunfireShotT[0] > 6) gunfireShotT.shift();
+  if (gunfireShotT.length >= 5) { gunfireShotT.length = 0; const rx = x, ry = y; setTimeout(() => { if (G.state === 'play') { G.toast('Someone phoned in shots fired.'); addHeat(.5, 'Reported gunfire'); } }, 4000); }
 }
 G.fire = fire;
 function autoAim(range) { let best = null, bd = range * range; const fa = P.a;
@@ -2025,7 +2040,12 @@ function enemyAI(p, dt) {
     } else p._huntStuckT = 0;
     return; }
   p._scan = 0; p.a += angd(a, p.a) * easeK(15, dt);
-  if (bust) { const slow = !P.car || Math.hypot(q.vx, q.vy) < 28; if (d < 22 && slow && !underFire) { p.bustT = (p.bustT || 0) + dt; if (p.bustT >= 1.1 && !P.dead) { p.bustT = 0; if (G.onBusted) G.onBusted(); } } else p.bustT = decay(p.bustT, .65 * dt); }
+  if (bust) { const slow = !P.car || Math.hypot(q.vx, q.vy) < 28; if (d < 22 && slow && !underFire && !(P.missionProtect > 0)) { p.bustT = (p.bustT || 0) + dt; if (p.bustT >= 1.1 && !P.dead) { p.bustT = 0; if (G.onBusted) G.onBusted(); } } else p.bustT = decay(p.bustT, .65 * dt); }
+  // Nightsticks Out (heat level 3): nobody gets cuffed from behind the wheel, but sitting
+  // still with officers crowding the car isn't safe either — they drag the driver out and
+  // go to fists, same as anyone caught on foot.
+  const pull3 = cop && l === 3 && !p.hostile && P.car;
+  if (pull3) { const slow = Math.hypot(q.vx, q.vy) < 28; if (d < 22 && slow && !underFire && !(P.missionProtect > 0)) { p.bustT = (p.bustT || 0) + dt; if (p.bustT >= 2 && !P.dead) { p.bustT = 0; pullDriverOut(); } } else p.bustT = decay(p.bustT, .65 * dt); }
   const close = bust || melee, want = close ? 16 : Math.min(w.range * .54, 146);
   const can = !bust && !P.dead && !p.cd && (melee ? !P.car && d < 22 : d < w.range * .92 && (!cop || !l || (l >= 4 && !shotWait)));
   if (can && fightTime >= nextSwing && claimTurn(p, melee ? rand(.38, .45) : cop ? rand(.51, .66) : p.wpn === 'shotgun' ? rand(.65, .8) : rand(.31, .39), !melee)) { p._aim = p.a = a; p.vx = p.vy = p.anim = 0; return; }
@@ -4212,6 +4232,17 @@ function populate(dt) {
   }
 }
 
+function pullDriverOut() {
+  const v = P.car; if (!v) return; const c = Math.cos(v.a), s = Math.sin(v.a), o = v.spec.Wd / 2 + 11;
+  const A = [v.x + s * o, v.y - c * o], B = [v.x - s * o, v.y + c * o];
+  const best = W.solidPx(A[0], A[1]) ? B : A; let ex = best[0], ey = best[1];
+  if (W.solidPx(ex, ey)) { ex = v.x; ey = v.y; }
+  P.x = ex; P.y = ey; P.car = null; v.driver = false; v.ai = 'parked'; v.used = true; v.siren = false; G.lastCar = v;
+  sfx('door'); try { AudioSys.engine(false); AudioSys.radio(false); AudioSys.siren(false, 0); } catch (e) {}
+  G.toast('Pulled out of the car!');
+  if (G.onExitCar) G.onExitCar(v);
+}
+
 /* ---------------- player ---------------- */
 let radioPreloaded = false;
 function enterExit() {
@@ -4364,7 +4395,7 @@ function syncStreetcar84() {
 }
 
 function stepPlayer(dt) {
-  readMove(); if (P.cd > 0) P.cd -= dt; if (P.punchT > 0) P.punchT -= dt; if (P.inv > 0) P.inv -= dt; if (P.flash > 0) P.flash -= dt;
+  readMove(); if (P.cd > 0) P.cd -= dt; if (P.punchT > 0) P.punchT -= dt; if (P.inv > 0) P.inv -= dt; if (P.flash > 0) P.flash -= dt; if (P.missionProtect > 0) P.missionProtect -= dt;
   const ride84 = G.streetcarRide84;
   if (ride84 && (P.dead || P.car || ride84.v !== G.streetcar || ride84.v.dead ||
       ride84.v.ai !== 'rail' || !ride84.v.driver || !G.vehicles.includes(ride84.v))) {

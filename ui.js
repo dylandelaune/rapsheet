@@ -172,7 +172,7 @@ UI.choice = function (title, text, opts, cb) { $('chT').textContent = title; $('
 UI.shop = function () { const L = $('shopL'); L.innerHTML = ''; G.state = 'menu'; UI.playChrome(false);
   const refreshMoney = () => { $('shopMoney').textContent = 'You have $' + S.money; };
   refreshMoney();
-  const items = [{ k: 'pistol', n: '.38 Special', d: '24 rounds. Fits in a po-boy bag.', p: 150, a: 24 }, { k: 'shotgun', n: 'Pump 12-Gauge', d: '12 shells. For ducks, officially.', p: 450, a: 12 }, { k: 'smg', n: 'Machine Pistol', d: '60 rounds. He never saw it, you never bought it.', p: 900, a: 60 }, { k: 'hp', n: 'Muffuletta, whole', d: 'Fixes everything short of a bullet.', p: 12, a: 0 }];
+  const items = [{ k: 'pistol', n: '.38 Special', d: '24 rounds. Fits in a po-boy bag.', p: 150, a: 24 }, { k: 'shotgun', n: 'Pump 12-Gauge', d: '12 shells. For ducks, officially.', p: 650, a: 12 }, { k: 'smg', n: 'Machine Pistol', d: '60 rounds. He never saw it, you never bought it.', p: 1500, a: 60 }, { k: 'hp', n: 'Muffuletta, whole', d: 'Fixes everything short of a bullet.', p: 35, a: 0 }];
   items.forEach(it => { const d = document.createElement('div'); d.className = 'item'; d.innerHTML = '<b></b><span></span>'; d.children[0].textContent = it.n + ' \u2014 $' + it.p; d.children[1].textContent = it.d; const b = document.createElement('button'); b.className = 'btn alt'; b.textContent = 'Buy'; b.addEventListener('click', () => { if (S.money < it.p) { b.textContent = 'Short'; U.sting('fail'); return; } S.money -= it.p; refreshMoney(); U.sfx('cash'); if (it.k === 'hp') G.player.hp = 100; else { S.wpn[it.k] += it.a; S.cur = it.k; G.player.cd = 0; G.player._chainUntil = 0; G.player._nextPistol = 0; } b.textContent = 'Sold'; setTimeout(() => b.textContent = 'Buy', 700); }); d.appendChild(b); L.appendChild(d); });
   const gearRows84 = [];
   function drawGear84(cooldown) {
@@ -215,10 +215,10 @@ UI.shop = function () { const L = $('shopL'); L.innerHTML = ''; G.state = 'menu'
       addGear('Replacement Inserts', names[a.tier - 1] + ' · ' + a.left + '/' + a.cap + ' · $10 per point',
         Math.ceil((a.cap - a.left) * 10), a.tier);
     }
-    if (a.tier < 3 && mi >= 8 + 2 * a.tier) {
+    if (a.tier < 3 && mi >= 4 + 2 * a.tier) {
       const next = a.tier + 1;
       addGear(names[a.tier], 'Absorbs half of gun damage. Includes ' + (next * 25) + ' points.',
-        next * 2000, next);
+        next === 1 ? 1500 : next * 2000, next);
     }
   }
   drawGear84(false);
@@ -269,19 +269,19 @@ UI.shop = function () { const L = $('shopL'); L.innerHTML = ''; G.state = 'menu'
       { k: 'tfConfidence', n: 'Pay an Informant for Doucette', d: "Buys confidence in what you're feeding the task force." }
     ];
     defs.forEach(def => {
-      const cur = S.flags[def.k] | 0;
+      const cur = S.flags[def.k] | 0, buyable = cur < 40;
       const row = document.createElement('div');
       row.className = 'item';
       row.innerHTML = '<b></b><span></span>';
-      row.children[0].textContent = def.n + (cur < 100 ? ' \u2014 $40/pt' : ' \u2014 Maxed');
-      row.children[1].textContent = def.d + ' (' + cur + '/100)';
+      row.children[0].textContent = def.n + (buyable ? ' \u2014 $40/pt' : ' \u2014 Earn the rest');
+      row.children[1].textContent = def.d + ' (' + cur + '/100)' + (buyable ? '' : ' \u2014 past 40, only mission choices move this.');
       const b = document.createElement('button');
       b.className = 'btn alt';
-      b.textContent = cur < 100 ? 'Buy 5' : 'Full';
-      b.disabled = cur >= 100;
+      b.textContent = buyable ? 'Buy 5' : (cur >= 100 ? 'Full' : 'Locked');
+      b.disabled = !buyable;
       b.addEventListener('click', () => {
         if (b.disabled) return;
-        const pts = Math.min(5, 100 - (S.flags[def.k] | 0)), price = pts * 40;
+        const pts = Math.min(5, 40 - (S.flags[def.k] | 0)), price = pts * 40;
         if (S.money < price) { b.textContent = 'Short'; U.sting('fail'); return; }
         S.money -= price;
         refreshMoney();

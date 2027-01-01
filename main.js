@@ -79,9 +79,24 @@ function startMission(def, o) {
   if (def.poster && !o.retry) { const c = def.chapter, n = G.MISSIONS.indexOf(def) + 1; UI.card({ over: c ? c.over : 'JOB ' + n + ' OF ' + G.MISSIONS.length, title: def.title, under: c ? c.title + (c.under ? ': ' + c.under : '') : def.blurb, poster: def.poster, seed: def.id }, begin); } else begin();
 }
 function clearStepUI() { R.objective = ''; R.target = null; R.timer = null; R.meter = null; M.stepMarkers = []; M.stepBlips = []; }
+// A mission's remaining steps are "closing" once every step left is narration (say/sayf/card) or
+// a housekeeping 'do' — nothing left that can still be failed. Once we reach that point the job's
+// outcome is already decided, so we commit success right away instead of leaving the reward (and
+// the player) hostage to a stray arrest or death during the goodbye dialogue.
+function isClosingFrom(m, idx) {
+  for (let k = idx; k < m.steps.length; k++) { const t = m.steps[k].t; if (t !== 'say' && t !== 'sayf' && t !== 'card' && t !== 'do') return false; }
+  return true;
+}
+function sealMission(m) {
+  if (m.sealed) return; m.sealed = true;
+  S.mi++; if (m.def.reward) G.giveMoney(m.def.reward);
+  G.setHeat(0); clearCops();
+  P.inv = Math.max(P.inv || 0, 8); P.missionProtect = Math.max(P.missionProtect || 0, 8);
+}
 function next() {
   const m = M.cur; if (!m) return; clearStepUI(); m.i++;
   if (m.i >= m.steps.length) { G.skipScene = false; return pass(); }
+  if (!m.sealed && !m.def.side && !m.silent && isClosingFrom(m, m.i)) sealMission(m);
   const s = m.step = m.steps[m.i]; m.st = { t: 0 };
   // "Skip Scene" only fast-forwards through the non-interactive say/sayf/card chain that
   // makes up a cutscene; the first step needing player input clears the flag and shows normally.
@@ -187,7 +202,8 @@ function tickMission(dt) {
     case 'lose': { R.objective = s.txt; R.target = null; if (s.alive) for (const n of s.alive) if (m.p[n].st === 'dead') return fail('You lost him.'); let ok = true; if (s.withP) { const q = m.p[s.withP]; if (!q.inCar) { ok = false; R.objective = 'Pull up next to ' + (q.label || 'him') + ' and stop so he can get in.'; R.target = q; } } if (ok && G.heatLevel() === 0 && st.t > 1) { S.heat = 0; next(); } break; }
     case 'shake': { const v = m.v[s.v], d = Math.hypot(v.x - P.x, v.y - P.y); R.objective = s.txt; R.target = null; M.stepBlips.push({ x: v.x, y: v.y, col: '#ff5a4a', shape: 'sm' }); st.h = d > s.dist ? (st.h || 0) + dt : 0; R.meter = { v: U.clamp(d / s.dist, 0, 1), label: 'DISTANCE FROM THE TAIL', col: '#6fe0d0' }; if (st.h >= s.hold || v.dead) { v.mission = false; v.gone = !v.dead; G.toast('Lost him.'); next(); } break; }
     case 'ram': { const v = m.v[s.v], d = Math.hypot(v.x - P.x, v.y - P.y); R.objective = s.txt; R.target = v; R.meter = { v: U.clamp((v.hp - v.spec.hp * s.frac) / (150 - v.spec.hp * s.frac), 0, 1), label: (v.tag || 'TARGET') + ' \u00b7 HOW MUCH FIGHT IS LEFT', col: '#ffd95a' }; if (v.routeDone) { v.routeDone = false; v.ri = 0; }
-      if (v.dead || v.fireT > 0) return fail('The van went up in flames, cakes and all.'); st.far = d > 1500 ? (st.far || 0) + dt : 0; if (st.far > 7) return fail('The van got away.');
+      if (v.dead || v.fireT > 0) return fail('The van went up in flames, cakes and all.');
+      if (!s.stationary) { st.far = d > 1500 ? (st.far || 0) + dt : 0; if (st.far > 7) return fail(s.failMsg || 'The van got away.'); }
       if (v.hp <= v.spec.hp * s.frac) { v.ai = 'parked'; v.driver = false; v.vx *= .3; v.vy *= .3; U.sfx('horn'); next(); } break; }
     case 'tail': { const v = m.v[s.v], d = Math.hypot(v.x - P.x, v.y - P.y); R.objective = s.txt; R.target = v; st.sus = U.clamp((st.sus || 0) + (d < s.near ? dt * .55 : -dt * .12), 0, 1.01); st.lost = d > s.far ? (st.lost || 0) + dt : 0;
       R.meter = { v: st.sus, label: d > s.far ? 'TOO FAR BACK' : d < s.near ? 'TOO CLOSE' : 'SUSPICION', col: d < s.near ? '#ff5a4a' : '#ffd95a' };
@@ -205,9 +221,9 @@ function cleanupMission(passed) {
   S.timeLock = null; S.parade = false; S.noFerry = false; S.noHeat = false; S.maxCops = null; M.armed = false;
 }
 function pass() {
-  const m = M.cur, def = m.def, silent = m.silent; cleanupMission(true); if (def.side) return G.SIDE.pass(def); // SIDE
+  const m = M.cur, def = m.def, silent = m.silent, alreadySealed = m.sealed; cleanupMission(true); if (def.side) return G.SIDE.pass(def); // SIDE
   if (silent) { M.armed = true; return; }
-  S.mi++; if (def.reward) G.giveMoney(def.reward); P.hp = Math.min(100, P.hp + 40);
+  if (!alreadySealed) { S.mi++; if (def.reward) G.giveMoney(def.reward); } P.hp = Math.min(100, P.hp + 40);
   if (def.id !== 'm43') UI.banner('JOB DONE', def.title + (def.reward ? '  \u00b7  +$' + def.reward.toLocaleString('en-US') : ''), false, 3600); try { AudioSys.sting('pass'); } catch (e) {}
   const mn = +def.id.slice(1), X = G.X2 || {}; if (X.radio_news && X.radio_news[mn]) M.news = X.radio_news[mn]; { const ch = { 3: 1, 6: 2, 9: 3, 11: 4, 13: 5, 18: 6, 23: 7, 26: 8 }[mn]; if (ch && X.reflections) M.reflect = X.reflections[ch]; }
   const H = G.HEADLINES && G.HEADLINES[def.id.slice(1)]; if (H) setTimeout(() => { if (G.state === 'play') { G.toast('THE CRESCENT COURIER: ' + H[0], 8); if (H[1]) G.toast('ALSO TODAY: ' + H[1], 8); } }, 4200);
@@ -216,7 +232,7 @@ function pass() {
 }
 const ACT2_HINT = "ACT TWO \u00b7 HURRICANE SEASON. Jamey is asking for you at Clotilde's All-Nite. Walk into the gold ring there when you are ready.";
 function fail(reason, noPrompt) {
-  const m = M.cur; if (!m) return; const def = m.def; if (def.side) reason = G.SIDE.failText(reason); /* SIDE */ cleanupMission(false);
+  const m = M.cur; if (!m) return; if (m.sealed) return; const def = m.def; if (def.side) reason = G.SIDE.failText(reason); /* SIDE */ cleanupMission(false);
   UI.banner('JOB BLOWN', reason, true, 2800); try { AudioSys.sting('fail'); } catch (e) {}
   if (def.id === 'intro') return;
   M.retry = def; if (!noPrompt) setTimeout(promptRetry, 2900);
@@ -237,12 +253,20 @@ G.onBusted = function () { if (G.downing) return; downed('PINCHED', 'police', 'Y
 function downed(title, where, reason) {
   if (G.downing) return; G.downing = true; G.clearStreetcar84();
   if (S.flags.armorTier84) S.flags.armorLeft84 = 0;
-  const hadM = M.cur && !M.cur.pending;
+  const sealedM = M.cur && M.cur.sealed; const hadM = M.cur && !M.cur.pending && !sealedM;
   if (P.car) { P.car.driver = false; P.car.ai = 'parked'; P.car = null; } try { AudioSys.engine(false); AudioSys.radio(false); AudioSys.siren(false, 0); AudioSys.sting(where === 'police' ? 'busted' : 'wasted'); } catch (e) {}
   if (hadM) { const def = M.cur.def; cleanupMission(false); M.retry = def; }
-  P.dead = true; UI.banner(title, hadM ? (/^job blown/i.test(reason || '') ? reason : 'Job blown. ' + reason) : (where === 'police' ? 'Bail came out of your pocket.' : 'Providence General patched you up. It was not free.'), true, 3000);
+  else if (sealedM) cleanupMission(true); // the job was already committed — an arrest during closing dialogue doesn't take it away
+  // Arrest and hospital fees are asymmetric on purpose: arrest also costs you half your ammo
+  // (never the weapons themselves), so its cash cut stays a little lower than it used to be,
+  // and a death should never be the financially smarter way out of trouble.
+  const fee = where === 'police' ? Math.min(S.money, 2000, Math.max(25, Math.round(S.money * .12))) : Math.min(S.money, 2000, Math.max(20, Math.round(S.money * .10)));
+  let ammoLost = 0;
+  if (where === 'police') for (const k of ['pistol', 'shotgun', 'smg']) { const had = S.wpn[k]; if (had > 0) { const lose = Math.ceil(had * .5); ammoLost += lose; } }
+  const lossTxt = where === 'police' ? 'Bail: $' + fee + (ammoLost ? '  \u00b7  Half your ammo confiscated (' + ammoLost + ' rounds)' : '') : 'Hospital bill: $' + fee;
+  P.dead = true; UI.banner(title, hadM ? (/^job blown/i.test(reason || '') ? reason : 'Job blown. ' + reason) : lossTxt, true, 3000);
   setTimeout(() => UI.fade(true), 1500);
-  setTimeout(() => { const L = W.LOC[where]; P.x = L.x; P.y = L.y; P.hp = 100; P.dead = false; P.inv = 3; G.setHeat(0); clearCops(); const fee = Math.min(S.money, 2000, Math.max(50, Math.round(S.money * .12))); S.money -= fee; if (where === 'police') { S.wpn.pistol = S.wpn.shotgun = S.wpn.smg = 0; S.cur = 'fist'; } S.time = (S.time + 3) % 24; G.cam.x = P.x; G.cam.y = P.y; UI.fade(false); G.downing = false; if (M.retry) setTimeout(promptRetry, 900); }, 2600);
+  setTimeout(() => { const L = W.LOC[where]; P.x = L.x; P.y = L.y; P.hp = 100; P.dead = false; P.inv = 3; G.setHeat(0); clearCops(); S.money -= fee; if (where === 'police') { for (const k of ['pistol', 'shotgun', 'smg']) S.wpn[k] = Math.floor(S.wpn[k] * .5); if (S.wpn[S.cur] <= 0 && S.cur !== 'fist') S.cur = 'fist'; } S.time = (S.time + 3) % 24; G.cam.x = P.x; G.cam.y = P.y; UI.fade(false); G.downing = false; if (M.retry) setTimeout(promptRetry, 900); }, 2600);
 }
 
 /* ---------------- services & world extras ---------------- */

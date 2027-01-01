@@ -18,6 +18,13 @@ proto.add=function(){
  return add.apply(this,arguments);
 };
 
+const midxCache={};
+function midx(id){
+ if(!(id in midxCache))midxCache[id]=(G.MISSIONS||[]).findIndex(d=>d.id===id);
+ return midxCache[id];
+}
+function ended(){return S.mi>=(G.MISSIONS||[]).length;}
+function fairClosed(){return midx('m7')>=0&&S.mi>=midx('m7')+1&&!ended();} // the Fair stops hosting the family once "Ti-Boy" (id m7) is completed, until the epilogue brings them back as a flashback encounter
 function flags(){
  const f=S.flags||(S.flags={});
  let v=f.side;
@@ -157,14 +164,17 @@ function step(m){
 }
 function updateOffers(){
  let f=flags(),next=G.MISSIONS[S.mi]?.start,starts=new Set();
- let ok=d=>S.mi>=d.need&&d.start!==next&&!(d.giver==='BOUCH'&&S.mi>=14)&&!(d.id==='side_good_boy'&&G.gumbo&&G.gumbo.st==='follow'); // Boucherie dies in m14 "Ash Wednesday" (index 13): completing it sets S.mi=14, so S.mi>=14 (not >=15) is the first moment he's dead; no side work from a dead man. Gumbo can't be the "missing" dog while she's actively following Dalton
+ let boucheriDead=midx('m14')>=0&&S.mi>=midx('m14')+1&&!ended();
+ let ok=d=>S.mi>=d.need&&d.start!==next&&!(d.giver==='BOUCH'&&boucheriDead)&&!(d.id==='side_good_boy'&&G.gumbo&&G.gumbo.st==='follow'); // Boucherie dies in "Ash Wednesday" (id m14): completing it sets S.mi to m14's index, the first moment he's dead; no side work from a dead man, except once the story ends (epilogue) when his two outstanding jobs become reachable again as a flashback. Gumbo can't be the "missing" dog while she's actively following Dalton
  // d.start!==next: avoids a side job's marker overlapping the next main-story mission's own start marker at the same corner
  let j=data.jobs.filter(d=>{
  if(!ok(d)||f.jobs.includes(d.id)||starts.has(d.start))return false;
  starts.add(d.start);return true;
  }).slice(0,5);
- let gold=data.races.every(d=>best(d.id).m===3);
- offers=j.concat(data.races.filter(d=>ok(d)&&(gold||best(d.id).m<3)).slice(0,2));
+ let eligibleRaces=data.races.filter(d=>ok(d));
+ let playedRaces=eligibleRaces.filter(d=>best(d.id).m>=1); // already attempted (any medal) races stay offered for repeat runs, uncapped
+ let newRaces=eligibleRaces.filter(d=>best(d.id).m<1).slice(0,2); // first-time races still trickle in two at a time
+ offers=j.concat(playedRaces).concat(newRaces);
 }
 function start(d){
  if(!d||busy())return;
@@ -1596,7 +1606,7 @@ function instruments(dt,free){
 
   if(!instruments.hinted&&n<=160){
    instruments.hinted=true;
-   G.toast('Instrument nearby - walk or drive over it to collect',4);
+   G.toast('Keepsake nearby - walk or drive over it to collect',4);
   }
 
   if(n>(P.car?46:34))continue;
@@ -1638,14 +1648,17 @@ function remove(walk){
 }
 function spawn(){
  let pool=data.encounters.filter(e=>!flags().enc.includes(e.id)&&dog(e)&&
- !(e.where==='fair'&&S.mi>=7)&&(e.where==='any'||(dist(loc(e.where))>=190&&dist(loc(e.where))<=750)));
+ !(e.where==='fair'&&fairClosed())&&(e.where==='any'||(dist(loc(e.where))>=190&&dist(loc(e.where))<=750)));
  for(let k=0;k<100&&pool.length;k++){
  let e=U.pick(pool),any=e.where==='any',a=any?P:loc(e.where),r=any?17*32/T:3;
  let x=Math.floor(a.x/T+U.rand(-r,r)),y=Math.floor(a.y/T+U.rand(-r,r));
  if(x<0||y<0||x>=W.MW||y>=W.MH)continue;
  let p=point(y*W.MW+x),n=dist(p);
  if((any&&(n<9*32||n>17*32))||W.solidAt(x,y)||G.onScreen(p.x,p.y,0))continue;   // 288..544 units, as on the 32-unit map: sight and the 550-unit give-up range below did not grow with the tile
- if(![W.TT.WALK,W.TT.PLAZA].includes(W.tileAt(x,y)))continue;
+ let okTiles=[W.TT.WALK,W.TT.PLAZA];
+ if(e.where==='camp')okTiles.push(W.TT.DIRT);
+ if(e.where==='wharf')okTiles.push(W.TT.WHARF);
+ if(!okTiles.includes(W.tileAt(x,y)))continue;
  let ped=G.makePed('civ',p.x,p.y,{st:'idle',mission:true,label:e.who});
  ped.invuln=ped.keep=true;
  if(!G.peds.includes(ped))G.peds.push(ped);
@@ -1659,7 +1672,7 @@ function street(dt){
  if(!G.peds.includes(enc.ped)){enc=null;return}
  let e=enc,n=dist(e.ped);
  e.t+=dt;
- if((e.t>100&&n>550)||!dog(e)||(e.where==='fair'&&S.mi>=7)){
+ if((e.t>100&&n>550)||!dog(e)||(e.where==='fair'&&fairClosed())){
  remove(false);return;
  }
  if(P.car||n>30||G.heatLevel()||asking)return;
@@ -1670,7 +1683,8 @@ function street(dt){
  let yes=k==='yes'&&S.money>=e.cost;
  asking=false;UI.resume();
  if(yes&&e.reward!==e.cost)G.giveMoney(e.reward-e.cost);
- flags().enc.push(e.id);G.toast(yes?e.yes:e.no,6);
+ if(yes)flags().enc.push(e.id); // only the real completion sets the permanent-completion flag; a decline leaves the encounter eligible to reappear later
+ G.toast(yes?e.yes:e.no,6);
  remove(true);G.save();
  });
 }
@@ -1683,21 +1697,21 @@ function markers(mk,bl){
   if(!got.includes(d.i)&&dist(d)<=500){
    bl.push({
     x:d.x,y:d.y,
-    col:'#e0a83a',lab:'I',near:true,shape:'sm'
+    col:'#e0a83a',lab:'K',near:true,shape:'sm'
    });
   }
  }
 
  if(busy())return;
  for(const d of offers){
-  const j=d.side==='job',x=d.x,y=d.y;
+  const j=d.side==='job',x=d.x,y=d.y,medal=!j&&best(d.id).m;
   mk.push({
    x,y,r:30,col:j?VI:OR,
-   label:(j?'SIDE JOB: ':'RACE: ')+d.title.toUpperCase()
+   label:(j?'SIDE JOB: ':'RACE: ')+d.title.toUpperCase()+(medal?'  \u2713 '+med[medal]:'')
   });
   bl.push({
-   x,y,col:j?'#b078ff':'#ff8c28',
-   lab:j?'J':'R',near:true
+   x,y,col:j?'#b078ff':(medal===3?'#ffd95a':'#ff8c28'),
+   lab:j?'J':(medal===3?'\u2713':'R'),near:true
   });
  }
 }
@@ -1715,7 +1729,7 @@ function counts(){
 function stats(){
  let a=document.getElementById('sideStat'),b=document.getElementById('pSide');
  let c=counts();
- if(a&&c)a.textContent=`Jobs ${c.jobs[0]}/${c.jobs[1]} · Gold ${c.gold[0]}/${c.gold[1]} · Instruments ${c.inst[0]}/${c.inst[1]} · Encounters ${c.enc[0]}/${c.enc[1]}`;
+ if(a&&c)a.textContent=`Jobs ${c.jobs[0]}/${c.jobs[1]} · Gold ${c.gold[0]}/${c.gold[1]} · Keepsakes ${c.inst[0]}/${c.inst[1]} · Encounters ${c.enc[0]}/${c.enc[1]}`;
  if(b){
  b.hidden=!G.M.cur?.def.side;b.style.display=b.hidden?'none':'';
  b.onclick=()=>{

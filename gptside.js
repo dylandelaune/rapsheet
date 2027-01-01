@@ -486,6 +486,8 @@ enter('dentTruck', 'Get in the work truck.'),
 t: 'ram',
 v: 'dentWagon',
 frac:0.7,
+stationary: true,
+failMsg: 'Dizzy\'s demonstration wagon got towed before you could dent it.',
 txt: 'Put a respectable dent in the marked station wagon at the car wash.'
 },
 say(
@@ -646,6 +648,8 @@ enter('dentTruck2', 'Get in the work truck.'),
 t: 'ram',
 v: 'dentCoupe',
 frac: 0.45,
+stationary: true,
+failMsg: 'The bank\'s circled coupe got towed before you could dent it.',
 txt: 'Dent the coupe at the bank, inside the chalk circle.'
 },
 say(
