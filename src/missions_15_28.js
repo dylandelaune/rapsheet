@@ -771,7 +771,7 @@ const ACT2 = [
     card('8:15 P.M.', 'The Stern', 'one watchman, one dog', 'river'),
     { t: 'do', f: (m, A) => { cut(m, () => A2.queen(0), 20.3); towed(m, 'truck'); towed(m, 'ride'); gumFetch(off(() => A2.queen(0), 18, 8)); const q = A2.queen(7); m.ammo = ammo();
         A.P('watch', 'goon', { x: q.x, y: q.y }, { wpn: 'pistol', guard: 110, label: 'WATCHMAN', group: 'watch', hp: 70 }); } },
-    { t: 'until', at: () => alive('watch')[0] || null, txt: "Walk east along the levee to the Queen's stern. The watchman is Royce's. One shot brings the police detail from the gangway: swap weapons to Sic 'Em, or use your hands.", f: m => {
+    { t: 'until', at: () => alive('watch')[0] || null, txt: "STAY QUIET: any gunshot brings the whole police detail down on you \u2014 hands or Sic 'Em only. Walk east along the levee to the Queen's stern. The watchman is Royce's.", f: m => {
         if (ammo() < m.ammo) { blow('The police detail at the gangway heard the shot.'); return false; } return !alive('watch').length; } },
     { t: 'collect', txt: 'Four ice chests marked SHRIMP are stacked by the stern door. Carry them out.', items: [
         { at: off(() => A2.queen(7), -30, -18), label: 'SHRIMP', line: 'Twenty-nine thousand five hundred, on ice.' },
