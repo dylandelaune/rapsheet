@@ -430,7 +430,16 @@
       else finish(r, false);
     } else {
       await resume();
-      if (valid(r) && ctx.state === 'running') playBuffer(r, buffer);
+      // ctx.resume()'s promise can settle a tick before ctx.state actually flips to
+      // 'running' in some browsers (most often right after a tab regains focus, which
+      // is exactly when a radio/dialogue line is likely to fire). A single synchronous
+      // check here would silently drop the line with no retry. Give it a brief, bounded
+      // window to catch up before giving up for real.
+      for (let tries = 0; ctx && ctx.state !== 'running' && ctx.state !== 'closed' && tries < 5; tries++) {
+        await new Promise(res => setTimeout(res, 40));
+        await resume();
+      }
+      if (valid(r) && ctx && ctx.state === 'running') playBuffer(r, buffer);
       else finish(r, false);
     }
   }
