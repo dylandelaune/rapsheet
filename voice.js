@@ -767,6 +767,8 @@
     stop: safe(stop),
     kick: safe(unlock),
     duration: safe(duration),
+    /* true if this exact line has a recorded clip, so callers can prefer voiced lines (radio DJ picks) */
+    has: (speaker, text) => { try { return !!lookup(speaker, text); } catch (_) { return false; } },
     enabled: () => on,
     /* true only while a dialogue line's clip is audibly playing (subtitles-off setting in ui.js) */
     speaking: () => !!(current && current.dialog && current.clip && current.started && on && !muted()),
