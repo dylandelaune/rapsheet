@@ -66,9 +66,11 @@ function drawHUD(t, dt) {
   c.textAlign = 'left'; c.font = '700 ' + (sm ? 21 : 25) + 'px ' + DISP; const mt = '$' + Math.floor(S.money).toLocaleString('en-US');
   c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(mt, pad + 1.5, padB + 22.5); c.fillStyle = '#f2d59b'; c.fillText(mt, pad, padB + 21);
   if (G.moneyFx && G.moneyFx.t > 0) { G.moneyFx.t -= dt; c.globalAlpha = Math.min(1, G.moneyFx.t); c.font = '700 15px ' + FONT; c.fillStyle = G.moneyFx.n >= 0 ? '#8fe08f' : '#ff8a7a'; c.fillText((G.moneyFx.n >= 0 ? '+$' : '-$') + Math.abs(G.moneyFx.n).toLocaleString('en-US'), pad + c.measureText(mt).width + (sm ? 46 : 60), padB + 20); c.globalAlpha = 1; }
+  const cb84 = G.DRIVE && G.DRIVE.cb === 'on';
   const hw = sm ? 104 : 130; c.fillStyle = 'rgba(0,0,0,.5)'; W.rr(c, pad, padB + 29, hw, 9, 4); c.fill(); c.fillStyle = P.hp > 30 ? '#e0524a' : (Math.sin(t * 10) > 0 ? '#ff7a6a' : '#b03028'); const vest84 = G.armor84();
   const hpH84 = vest84.cap ? 3.5 : 6;
   W.rr(c, pad + 1.5, padB + 30.5, Math.max(3, (hw - 3) * P.hp / 100), hpH84, hpH84 / 2); c.fill();
+  if (cb84) { c.font = '700 9px ' + FONT; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText('HP ' + Math.ceil(P.hp), pad + hw + 5, padB + 37); }
   if (vest84.cap) {
     c.save();
     c.fillStyle = '#183748';
@@ -92,15 +94,16 @@ function drawHUD(t, dt) {
     if (fill84 > 0) { c.fillStyle = color84; W.rr(c, pad + 1.5, padB + 59.5, fill84, 6, Math.min(3, fill84 / 2)); c.fill(); }
   }
   const lvl = G.heatLevel(); for (let i = 0; i < 5; i++) { const on = i < lvl, blink = on && S.heatT < 5 && Math.sin(t * 9) > 0; fleur(c, pad + 10 + i * 21, padB + 85, .82, on ? (blink ? '#fff' : '#f2d59b') : 'rgba(255,255,255,.18)'); }
+  if (cb84) { c.font = '700 12px ' + FONT; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText('HEAT ' + lvl + '/5', pad + 10 + 5 * 21 + 4, padB + 89); }
   c.font = '600 14px ' + FONT; const w = G.WEAPON[S.cur]; const wTxt = w.name.toUpperCase() + (S.cur === 'fist' || S.cur === 'sicem' ? '' : '  ' + S.wpn[S.cur]); c.fillStyle = 'rgba(0,0,0,.6)'; c.fillText(wTxt, pad + 1, padB + 112); c.fillStyle = '#fffbed'; c.fillText(wTxt, pad, padB + 111);
   // radar
   const rr0 = sm ? 70 : 100, rx = cw - pad - rr0, ry = pad + rr0, span = 46;
   c.save(); c.beginPath(); c.arc(rx, ry, rr0, 0, TAU); c.clip(); c.fillStyle = '#103b35'; c.fillRect(rx - rr0, ry - rr0, rr0 * 2, rr0 * 2);
   const k = rr0 * 2 / (span * 2), rot = -(G.camYaw || 0) - PI / 2, cr = Math.cos(rot), sr = Math.sin(rot); c.save(); c.translate(rx, ry); c.rotate(rot); c.imageSmoothingEnabled = false; const big = span * 1.45; c.drawImage(mini, P.x / T * 2 - big, P.y / T * 2 - big, big * 2, big * 2, -big * k, -big * k, big * 2 * k, big * 2 * k); c.imageSmoothingEnabled = true; c.restore();
-  const blip = (x, y, col, shape, lab) => { const ex = (x - P.x) / T * 2 * k, ey = (y - P.y) / T * 2 * k; let dx = ex * cr - ey * sr, dy = ex * sr + ey * cr; const d = Math.hypot(dx, dy), lim = rr0 - 6; if (d > lim) { dx = dx / d * lim; dy = dy / d * lim; } c.fillStyle = col; c.strokeStyle = '#000'; c.lineWidth = 1; c.beginPath(); if (shape === 'sq') c.rect(rx + dx - 3.5, ry + dy - 3.5, 7, 7); else c.arc(rx + dx, ry + dy, shape === 'big' ? 5.5 : 3.2, 0, TAU); c.fill(); c.stroke(); if (lab) { c.fillStyle = '#102f43'; c.font = '700 8px ' + FONT; c.textAlign = 'center'; c.fillText(lab, rx + dx, ry + dy + 3); } };
+  const blip = (x, y, col, shape, lab) => { const ex = (x - P.x) / T * 2 * k, ey = (y - P.y) / T * 2 * k; let dx = ex * cr - ey * sr, dy = ex * sr + ey * cr; const d = Math.hypot(dx, dy), lim = rr0 - 6; if (d > lim) { dx = dx / d * lim; dy = dy / d * lim; } c.fillStyle = col; c.strokeStyle = '#000'; c.lineWidth = 1; c.beginPath(); if (shape === 'sq') c.rect(rx + dx - 3.5, ry + dy - 3.5, 7, 7); else if (shape === 'tri') { c.moveTo(rx + dx, ry + dy - 5.5); c.lineTo(rx + dx + 5, ry + dy + 4); c.lineTo(rx + dx - 5, ry + dy + 4); c.closePath(); } else c.arc(rx + dx, ry + dy, shape === 'big' ? 5.5 : 3.2, 0, TAU); c.fill(); c.stroke(); if (lab) { c.fillStyle = '#102f43'; c.font = '700 8px ' + FONT; c.textAlign = 'center'; c.fillText(lab, rx + dx, ry + dy + 3); } };
   for (const b of R.blips) { if (b.near && Math.hypot(b.x - P.x, b.y - P.y) > span * T * .47) continue; blip(b.x, b.y, b.col || '#f2d59b', b.shape || 'big', b.lab); }
-  for (const v of G.vehicles) if ((v.type === 'cop' || v.type === 'fed') && v.ai === 'cop' && Math.hypot(v.x - P.x, v.y - P.y) < span * T * .6) blip(v.x, v.y, (t * 4 | 0) % 2 ? '#ff4a4a' : '#4a8aff', 'sm');
-  if (R.target) blip(R.target.x, R.target.y, '#ee896c', 'big');
+  for (const v of G.vehicles) if ((v.type === 'cop' || v.type === 'fed') && v.ai === 'cop' && Math.hypot(v.x - P.x, v.y - P.y) < span * T * .6) blip(v.x, v.y, (t * 4 | 0) % 2 ? '#ff4a4a' : '#4a8aff', cb84 ? 'tri' : 'sm', cb84 ? 'C' : null);
+  if (R.target) blip(R.target.x, R.target.y, '#ee896c', 'big', cb84 ? '\u2605' : null);
   c.restore(); c.strokeStyle = '#f2d59b'; c.lineWidth = 2; c.beginPath(); c.arc(rx, ry, rr0, 0, TAU); c.stroke();
   c.save(); c.translate(rx, ry); c.rotate(P.a + PI / 2 + rot); c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 1; c.beginPath(); const arrowScale = rr0 / (sm ? 43 : 54); c.moveTo(0, -6 * arrowScale); c.lineTo(4.5 * arrowScale, 5 * arrowScale); c.lineTo(0, 2.5 * arrowScale); c.lineTo(-4.5 * arrowScale, 5 * arrowScale); c.closePath(); c.fill(); c.stroke(); c.restore();
   // clock under radar

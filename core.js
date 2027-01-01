@@ -118,22 +118,53 @@ G.WEAPON = WEAPON;
 
 /* ---------------- input ---------------- */
 const I = G.input = { mx: 0, my: 0, fire: false, brake: false, act: false, swap: false, radio: false, lights: false, src: 'kb', keys: {}, joy: null, up: false, down: false, left: false, right: false };
+
+// Remappable core action keys (movement/attack/interact). Arrow keys and the
+// other secondary binds below stay hardcoded as permanent alternates so
+// default behavior is unaffected by a custom keymap.
+const KEYMAP_DEFAULT = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', fire: 'KeyJ', act: 'KeyF' };
+const KEYMAP_LS_KEY = 'lagniappe84.keymap';
+function loadKeymap() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEYMAP_LS_KEY)); } catch (e) {}
+  return Object.assign({}, KEYMAP_DEFAULT, saved || {});
+}
+G.KEYMAP_DEFAULT = KEYMAP_DEFAULT;
+G.KEYMAP = loadKeymap();
+G.keymapCodeToAction = function (code) {
+  for (const action in G.KEYMAP) if (G.KEYMAP[action] === code) return action;
+  return null;
+};
+G.setKeymapBind = function (action, code) {
+  if (!(action in KEYMAP_DEFAULT)) return false;
+  G.KEYMAP[action] = code;
+  try { localStorage.setItem(KEYMAP_LS_KEY, JSON.stringify(G.KEYMAP)); } catch (e) {}
+  return true;
+};
+
 function bindInput(canvas) {
-  const kmap = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+  const arrowMap = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
   addEventListener('keydown', e => {
-    if (e.repeat) { if (kmap[e.code] || e.code === 'Space') e.preventDefault(); return; }
+    const action = arrowMap[e.code] || G.keymapCodeToAction(e.code);
+    if (e.repeat) { if (action || e.code === 'Space') e.preventDefault(); return; }
     if (G.UI && G.UI.keydown && G.UI.keydown(e)) { e.preventDefault(); return; }
     I.src = 'kb'; I.keys[e.code] = true;
-    if (kmap[e.code]) { I[kmap[e.code]] = true; e.preventDefault(); }
-    if (e.code === 'KeyF' || e.code === 'Enter') I.act = true;
-    if (e.code === 'KeyJ' || e.code === 'ControlLeft' || e.code === 'KeyK') I.fire = true;
+    if (action === 'up' || action === 'down' || action === 'left' || action === 'right') { I[action] = true; e.preventDefault(); }
+    if (action === 'act' || e.code === 'Enter') I.act = true;
+    if (action === 'fire' || e.code === 'ControlLeft' || e.code === 'KeyK') I.fire = true;
     if (e.code === 'Space') { I.brake = true; e.preventDefault(); }
     if (e.code === 'KeyQ' || e.code === 'KeyE') I.swap = true;
     if (e.code === 'KeyR') I.radio = true;
     if (e.code === 'KeyL') I.lights = true;
     if (e.code === 'KeyG') I.sic = true;
   });
-  addEventListener('keyup', e => { I.keys[e.code] = false; if (kmap[e.code]) I[kmap[e.code]] = false; if (e.code === 'KeyJ' || e.code === 'ControlLeft' || e.code === 'KeyK') I.fire = false; if (e.code === 'Space') I.brake = false; });
+  addEventListener('keyup', e => {
+    I.keys[e.code] = false;
+    const action = arrowMap[e.code] || G.keymapCodeToAction(e.code);
+    if (action === 'up' || action === 'down' || action === 'left' || action === 'right') I[action] = false;
+    if (action === 'fire' || e.code === 'ControlLeft' || e.code === 'KeyK') I.fire = false;
+    if (e.code === 'Space') I.brake = false;
+  });
   addEventListener('blur', () => {
     I.up = I.down = I.left = I.right = false;
     I.fire = I.brake = false;
@@ -2004,6 +2035,7 @@ function playerAttack() {
     P._chainUntil = fightTime + P.cd + .34; cancelTell(p);
     hurtPed(p, Math.max(1, Math.round(w.dmg * (big ? 1.16 : .53) * (counter ? 1.55 : 1))), true, P.x, P.y);
     p._stun = big ? .44 : counter ? .32 : .22; p._stunEnd = fightTime + p._stun; p.cd = Math.max(p.cd || 0, p._stun + .11); p._ka = a; p._kick = big ? 25 : 7; p.vx = Math.cos(a) * p._kick * 12; p.vy = Math.sin(a) * p._kick * 12;
+    puff(p.x, p.y, '#fff', big ? 5 : 3); G.cam.shake = Math.max(G.cam.shake || 0, big ? 3.5 : 1.6);
     if (p.st !== 'dead' && p.kind === 'civ' && !p.mission && !p.invuln && !p.pet) { if (Math.random() < .4) { p.prev = 'walk'; p.st = 'down'; p.t = 1.6; } bark(p, 'hit', true); }
     sfx('punch'); scare(P.x, P.y, 150); return;
   }

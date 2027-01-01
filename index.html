@@ -8,6 +8,7 @@
 <style>
 /* one visual world: humid night, carnival neon. layout: full-bleed canvas, DOM overlays on top */
 :root {
+--uis: 1;
 --ink: #0c211e;
 --ink2: #153b32;
 --gold: #f2d59b;
@@ -131,14 +132,20 @@ body:not(.touch) #keys.on{display:block}
 /* pause */
 #pause,#shop,#choice{background:rgba(8,5,12,.9);flex-direction:column;align-items:center;padding:14px 12px;gap:10px;overflow:hidden}
 #pause h2,#shop h2,#choice h2{font-family:var(--disp);font-weight:400;color:var(--gold);margin:4px 0 0;font-size:30px;text-align:center;text-wrap:balance}
+#pause h2{font-size:calc(30px*var(--uis))}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .tabs button{background:transparent;border:1.5px solid rgba(255,255,255,.3);border-radius:9px;padding:7px 13px;font-size:18px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+#pause .tabs button{font-size:calc(18px*var(--uis))}
 .tabs button.on{border-color:var(--gold);color:var(--gold);background:rgba(255,217,90,.1)}
 .pane{flex:1;min-height:0;width:min(720px,100%);overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;display:none;font-size:20px;line-height:1.32}#pMap{width:min(1700px,96vw)}
+#pause .pane{font-size:calc(20px*var(--uis))}
 .pane.on{display:block}
 .pane canvas{width:100%;height:auto;border:1.5px solid rgba(255,217,90,.5);border-radius:10px;display:block}
 .pane dl{margin:0}.pane dt{color:var(--gold);font-weight:700;font-size:21px;margin-top:10px}.pane dd{margin:0;color:#e9dfc8}
 .pane h3{color:var(--teal);letter-spacing:.14em;text-transform:uppercase;font-size:18px;margin:14px 0 4px}
+#pause .pane h3{font-size:calc(18px*var(--uis))}
+#pause>.row .btn{font-size:calc(23px*var(--uis))}
+#pause .setrow button{font-size:calc(19px*var(--uis))}
 .pane p{margin:4px 0}.pane kbd{font-family:var(--ui);background:rgba(255,255,255,.12);border-radius:5px;padding:1px 6px;color:var(--gold);font-weight:700}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
 .item{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;border:1.5px solid rgba(255,255,255,.2);border-radius:12px;padding:10px 12px;width:min(460px,100%)}
@@ -514,7 +521,7 @@ body.car #bLights {
   <dialog id="case84" aria-label="Case Files"></dialog>
   <div class="ov" id="pause">
     <h2>Neutral Ground</h2>
-    <div class="tabs" id="ptabs"><button data-p="pMap" class="on">Map</button><button data-p="pStory">Rap sheet</button><button data-p="pGloss">Yat-ionary</button><button data-p="pHelp">How to play</button><button data-p="pDrive">Driving</button></div>
+    <div class="tabs" id="ptabs"><button data-p="pMap" class="on">Map</button><button data-p="pStory">Rap sheet</button><button data-p="pGloss">Yat-ionary</button><button data-p="pHelp">How to play</button><button data-p="pDrive">Driving</button><button data-p="pKeys">Controls</button></div>
     <div class="pane on" id="pMap"><canvas id="mapcv" width="1040" height="720"></canvas><p style="font-size:17px;color:#c9bfa8;margin-top:8px">Gold letter: your next job. Pink: current objective. E: Earl's Paint &amp; Body loses the heat for $100. P: pawn shop. H: home. Violet J: side job. Orange R: race. <span id="sideStat"></span></p><p id="mapCredit" style="font-size:16px;color:#8f8778;margin-top:2px">New Crescent, Louisiana is a fictional city. Street layout derived from OpenStreetMap data &copy; OpenStreetMap contributors.</p></div>
     <div class="pane" id="pStory"></div>
     <div class="pane" id="pGloss"></div>
@@ -533,6 +540,17 @@ body.car #bLights {
       <div class="setrow" data-set="slide"><button data-v="on">On</button><button data-v="off">Off</button></div>
       <p>Camera behind the car.</p>
       <div class="setrow" data-set="cam"><button data-v="close">Close</button><button data-v="far">Far</button></div>
+      <p>UI scale: size of HUD and menu text and icons.</p>
+      <div class="setrow" data-set="uiScale"><button data-v="0.85">Small</button><button data-v="1">Normal</button><button data-v="1.15">Large</button><button data-v="1.3">X-Large</button></div>
+      <p>Colorblind mode: adds shapes, icons and numbers alongside color on the radar, health and heat HUD.</p>
+      <div class="setrow" data-set="cb"><button data-v="off">Off</button><button data-v="on">On</button></div>
+    </div>
+    <!-- TOUCH: key rebinding; rows built by ui.js from G.KEYMAP, saved in localStorage 'lagniappe84.keymap' -->
+    <div class="pane" id="pKeys">
+      <h3>Keyboard controls</h3>
+      <p>Click a key, then press the new key for that action. Arrow keys always steer as a backup.</p>
+      <div id="keyRows"></div>
+      <button class="btn alt" id="pKeysReset">Reset to defaults</button>
     </div>
     <div class="row"><button class="btn" id="pResume">Resume</button><button class="btn alt" id="pFiles84">Save / Load</button><button class="btn alt" id="pSound">Sound: on</button><!-- MUSIC --><button class="btn alt" id="pTapes">Play your own songs</button><input id="tapeIn" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav" multiple style="display:none"><!-- /MUSIC --><button class="btn alt" id="pSide" style="display:none">Drop side job</button><button class="btn alt" id="pNew">New game</button></div>
   </div>
