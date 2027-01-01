@@ -1424,7 +1424,7 @@ function swapWeapon() {
 function heatLevel() { return Math.min(5, Math.floor(S.heat)); }
 G.heatLevel = heatLevel;
 G.addHeat = addHeat; G.setHeat = n => { S.heat = n; S.heatT = n ? 9 + n * 4 : 0; };
-function copNear(x, y, rad) { for (const p of G.peds) if (p.kind === 'cop' && p.st !== 'dead' && Math.hypot(p.x - x, p.y - y) < rad) return true; for (const v of G.vehicles) if ((v.type === 'cop' || v.type === 'fed') && v.driver && Math.hypot(v.x - x, v.y - y) < rad) return true; return false; }
+function copNear(x, y, rad) { for (const p of G.peds) if (p.kind === 'cop' && p.st !== 'dead' && Math.hypot(p.x - x, p.y - y) < rad) return true; for (const v of G.vehicles) if (v !== P.car && (v.type === 'cop' || v.type === 'fed') && v.driver && Math.hypot(v.x - x, v.y - y) < rad) return true; return false; }
 G.copNear = copNear;
 function randomRoadNear(minT, maxT, needHidden, good) {
   for (let n = 0; n < 30; n++) { const a = rand(0, TAU), d = rand(minT, maxT) * 32 / T, tx = Math.floor(P.x / T + Math.cos(a) * d), ty = Math.floor(P.y / T + Math.sin(a) * d); const dirs = W.laneDir(tx, ty); if (!dirs.length) continue; if (W.tileAt(tx, ty) === TT.BRIDGE) continue; if (good && !W.goodEdge(tx, ty)) continue; const x = (tx + .5) * T, y = (ty + .5) * T; if (needHidden && G.onScreen(x, y, 60)) continue; let clear = true; for (const v of G.vehicles) if (Math.abs(v.x - x) < 70 && Math.abs(v.y - y) < 70) { clear = false; break; } if (!clear) continue; return { x, y, dir: pick(dirs) }; }
