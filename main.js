@@ -2,6 +2,9 @@
 console.log('[boot] script-parse-complete: ' + performance.now().toFixed(0) + 'ms');
 (function () {
 'use strict';
+// Title-screen "Test: Stage Two" debug button. Defaults to true (no visible change) so that
+// hiding it for a real release is a one-line flip to false, staged here pending approval.
+const SHOW_DEBUG_BUTTON = true;
 const G = window.G, W = G.W, T = W.T, S = G.S, P = G.player, U = G.util, UI = G.UI, R = G.R;
 const $ = id => document.getElementById(id), PI = Math.PI;
 const SAVE_KEY = 'lagniappe84.v1';
@@ -326,7 +329,7 @@ function valid84(o) {
     (!G.MISSIONS || o.mi <= G.MISSIONS.length) &&
     Number.isFinite(o.money) && Number.isFinite(o.time) &&
     Array.isArray(o.dbl) && o.dbl.every(x => typeof x === 'string' || Number.isInteger(x)) &&
-    obj(o.wpn) && typeof o.cur === 'string' && obj(o.flags) &&
+    obj(o.wpn) && typeof o.cur === 'string' && !!G.WEAPON[o.cur] && obj(o.flags) &&
     Number.isFinite(o.hurt) && Number.isFinite(o.fares));
 }
 
@@ -489,7 +492,7 @@ function boot() {
   const go = fn => () => { try { AudioSys.init(); AudioSys.theme && AudioSys.theme(false); AudioSys.setStation(Math.floor(Math.random() * AudioSys.stations.length)); AudioSys.radio(false); } catch (e) {} U.sfx('select'); fn(); };
   $('title').addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button')) return; try { AudioSys.init(); AudioSys.theme && AudioSys.theme(true); } catch (err) {} });
   $('tStart').addEventListener('click', go(G.newGame)); $('tCont').addEventListener('click', go(G.continueGame));
-  if ($('tStage2')) $('tStage2').addEventListener('click', go(G.newGameStage2));
+  if ($('tStage2')) { if (SHOW_DEBUG_BUTTON) $('tStage2').addEventListener('click', go(G.newGameStage2)); else $('tStage2').style.display = 'none'; }
   $('title').classList.remove('loading');
 
   G.files84.start = data => go(() => {
