@@ -225,7 +225,7 @@ function pass() {
   if (silent) { M.armed = true; return; }
   if (!alreadySealed) { S.mi++; if (def.reward) G.giveMoney(def.reward); } P.hp = Math.min(100, P.hp + 40);
   if (def.id !== 'm43') UI.banner('JOB DONE', def.title + (def.reward ? '  \u00b7  +$' + def.reward.toLocaleString('en-US') : ''), false, 3600); try { AudioSys.sting('pass'); } catch (e) {}
-  const mn = +def.id.slice(1), X = G.X2 || {}; if (X.radio_news && X.radio_news[mn]) M.news = X.radio_news[mn]; { const ch = { 3: 1, 6: 2, 9: 3, 11: 4, 13: 5, 18: 6, 23: 7, 26: 8 }[mn]; if (ch && X.reflections) M.reflect = X.reflections[ch]; }
+  const mn = +def.id.slice(1), X = G.X2 || {}; if (X.radio_news && X.radio_news[mn]) { const n = X.radio_news[mn]; M.news = typeof n === 'function' ? n() : n; } { const ch = { 3: 1, 6: 2, 9: 3, 11: 4, 13: 5, 18: 6, 23: 7, 26: 8 }[mn]; if (ch && X.reflections) M.reflect = X.reflections[ch]; }
   const H = G.HEADLINES && G.HEADLINES[def.id.slice(1)]; if (H) setTimeout(() => { if (G.state === 'play') { G.toast('THE CRESCENT COURIER: ' + H[0], 8); if (H[1]) G.toast('ALSO TODAY: ' + H[1], 8); } }, 4200);
   if (def.id === 'm14' && G.MISSIONS[S.mi]) { S.flags.a2told = 1; setTimeout(() => { if (G.state === 'play') G.toast(ACT2_HINT, 10); }, 12500); }   // Act One is over, the game is not: point at job 15
   G.save();
@@ -254,7 +254,7 @@ function downed(title, where, reason) {
   if (G.downing) return; G.downing = true; G.clearStreetcar84();
   if (S.flags.armorTier84) S.flags.armorLeft84 = 0;
   const sealedM = M.cur && M.cur.sealed; const hadM = M.cur && !M.cur.pending && !sealedM;
-  if (P.car) { P.car.driver = false; P.car.ai = 'parked'; P.car = null; } try { AudioSys.engine(false); AudioSys.radio(false); AudioSys.siren(false, 0); AudioSys.sting(where === 'police' ? 'busted' : 'wasted'); } catch (e) {}
+  if (P.car) { P.car.driver = false; P.car.ai = 'parked'; P.car = null; } try { AudioSys.engine(false); AudioSys.radio(false); AudioSys.stopChase(); AudioSys.sting(where === 'police' ? 'busted' : 'wasted'); if (window.VoiceSys) VoiceSys.stop(); } catch (e) {}
   if (hadM) { const def = M.cur.def; cleanupMission(false); M.retry = def; }
   else if (sealedM) cleanupMission(true); // the job was already committed — an arrest during closing dialogue doesn't take it away
   // Arrest and hospital fees are asymmetric on purpose: arrest also costs you half your ammo
@@ -309,7 +309,7 @@ function tickStart() {
 let voT = 0, gumT = 60;
 function tickVoices(dt) {
   if (M.cur || G.state !== 'play') { voT = 0; return; }
-  if (P.car) { voT += dt; if (M.news && voT > 7) { G.toast('RADIO NEWS: ' + M.news, 9); M.news = null; voT = 0; } else if (M.reflect && voT > 20) { G.toast('DALTON: ' + M.reflect, 11); M.reflect = null; voT = 0; }
+  if (P.car) { voT += dt; if (M.news && voT > 7) { if (window.AudioSys && AudioSys.getStation() >= 0) { G.toast('RADIO NEWS: ' + M.news, 9); M.news = null; voT = 0; } /* else: no live station to carry it (incl. Radio Off) — leave it queued for later instead of forcing it out */ } else if (M.reflect && voT > 20) { G.toast('DALTON: ' + M.reflect, 11); M.reflect = null; voT = 0; }
     const g = G.gumbo; if (g && g.inCar) { gumT -= dt; if (gumT <= 0) { gumT = U.rand(70, 130); const a = G.X2 && G.X2.gumbo; if (a) G.toast('DALTON: ' + U.pick(a), 6); } } }
 }
 function machine() { const X = G.X2 && G.X2.stlouis; if (!X) return false; const due = [4, 6, 9, 11, 13, 17, 25, 27].filter(n => S.mi >= n).length, heard = S.flags.stl | 0; if (heard >= due || heard >= X.length) return false; S.flags.stl = heard + 1; UI.dialog([['VO', 'The light on the answering machine was blinking.'], ['STL', X[heard]]], () => G.save()); return true; }
@@ -480,6 +480,7 @@ const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)')
 function tickTitle(ts) { if (!titleCv || calm && titleSz === window.innerWidth + 'x' + window.innerHeight) return; if (titleSz !== window.innerWidth + 'x' + window.innerHeight) return titlePoster(); if (ts - titleT < 48) return; titleT = ts; try { GPTART.poster(titleCv, 'title', { title: 'Rap Sheet', subtitle: 'Neutral Ground \u2022 1984', seed: 1984, time: (ts / 14000) % 1 }); } catch (e) { UI.dropPoster($('title')); titleCv = null; } }
 function enterPlay() { $('title').classList.remove('on'); UI.dropPoster($('title')); titleCv = null; G.refreshStreet84 = () => UI.labels(); G.hidePlayer = !!G.streetcarRide84; G.camOverride = null; G.cam3.init = false; G.state = 'play'; UI.playChrome(true); UI.labels(); G.syncOutfit(); }
 G.newGame = function () {
+  try { window.AudioSys && AudioSys.resetForNewGame(); } catch (e) {}
   if (G.resetProps84) G.resetProps84();
   if (M.cur) cleanupMission(false); S.mi = 0; S.money = 40; S.dbl = []; S.wpn = { fist: 1, pistol: 0, shotgun: 0, smg: 0 }; S.cur = 'fist'; S.flags = {}; S.stats.hurt = 0; S.stats.fares = 0; S.stats.cars = 0; S.stats.dist = 0; S.heatT = 0; S.heat = 0; S.timeLock = null; S.time = 9; S.parade = false;
   populateStatic();
@@ -496,6 +497,7 @@ G.newGame = function () {
 // URL flag above; resets to a fresh save seated at Stage Two's opening mission rather than replaying
 // Act One/Two first.
 G.newGameStage2 = function () {
+  try { window.AudioSys && AudioSys.resetForNewGame(); } catch (e) {}
   if (G.resetProps84) G.resetProps84();
   if (M.cur) cleanupMission(false); S.mi = 0; S.money = 40; S.dbl = []; S.wpn = { fist: 1, pistol: 0, shotgun: 0, smg: 0 }; S.cur = 'fist'; S.flags = {}; S.stats.hurt = 0; S.stats.fares = 0; S.stats.cars = 0; S.stats.dist = 0; S.heatT = 0; S.heat = 0; S.timeLock = null; S.time = 9; S.parade = false;
   populateStatic();

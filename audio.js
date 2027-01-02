@@ -8,7 +8,7 @@
   'use strict';
 
   // ------------------------------------------------------------------ state
-  var ctx = null, master, comp, outGain, musicBus, duckG, radioG, sfxBus, ambBus, ambDuckG, ambFar, stingBus, revSend;
+  var ctx = null, master, comp, outGain, musicBus, duckG, radioG, sfxBus, ambBus, ambDuckG, ambFar, stingBus, chapterBus, revSend;
   var mSend, tSend, themeVol, distCurve = null;
   var noiseBuf = null, waves = {};
   var OUT = null;                       // current destination for instrument helpers
@@ -981,7 +981,13 @@ var recordings84 = (function () {
     var epoch = Date.now(), gone = false, retryWake = 0, missed = Object.create(null);
     var nearSince = 0, chaseUntil = 0, tapes = [], tapeIndex = 0, tapeStation = -1, previousStation = 0;
 
-    function signalSiren(on, distance) {
+    function signalSiren(on, distance, hardStop) {
+      // hardStop: the player was just busted/wasted/respawned — cut the chase timer
+      // dead instead of running the normal "siren just went off" branch below, which
+      // arms one more 4s stretch of chase music (chaseUntil = now + 4000) whenever the
+      // player had already been pursued 3+ seconds, so the busted/wasted sting was
+      // immediately followed by the chase track starting up again under it.
+      if (hardStop) { nearSince = 0; chaseUntil = 0; return; }
       var now = Date.now();
       if (on && (distance === undefined || distance > 0.15)) {
         if (!nearSince) nearSince = now;
@@ -1329,6 +1335,15 @@ var recordings84 = (function () {
         if (ambKind) sample(ambKind);
         sample('step');
         sample('shot');
+        // Predecode the rest of the weapon/impact samples at startup too: sample()/clip()
+        // return null for anything not yet in the decoded pcm cache, which silently fell
+        // back to the (noticeably weaker) synthesized SFX for whichever of these happened
+        // to be hit first in a session — reproducibly the first shotgun/SMG shot after
+        // every reload, since only 'shot' (pistol) was being warmed here.
+        sample('shotgun');
+        sample('smg');
+        sample('punch');
+        sample('hit');
       }
       if (window.NC_SFX) { ready(); return; }
       if (!musicRoot) return;
@@ -1555,8 +1570,13 @@ var recordings84 = (function () {
 
   // ----------------------------------------------------------------- radio
   function staticBurst(t) {
-    noise({ t: t, dur: 0.38, v: 0.09, type: 'bandpass', fc: 1500, fc2: 4600, q: 0.8, a: 0.02, d: duckG });
-    tone({ t: t, f: rnd(700, 1100), f2: rnd(2200, 3200), dur: 0.26, v: 0.012, d: duckG, a: 0.03 });
+    // The tuning whistle/crackle used to feed duckG directly — downstream of the radio's
+    // on/off fader but never the Music or Effects volume sliders themselves — so with both
+    // of those sliders at zero (but master Sound still on) it kept playing at full volume.
+    // Routed through sfxBus like any other sound effect, it is now silenced along with
+    // Effects volume as expected.
+    noise({ t: t, dur: 0.38, v: 0.09, type: 'bandpass', fc: 1500, fc2: 4600, q: 0.8, a: 0.02, d: sfxBus });
+    tone({ t: t, f: rnd(700, 1100), f2: rnd(2200, 3200), dur: 0.26, v: 0.012, d: sfxBus, a: 0.03 });
   }
   function retune() {
     var old = stBus;
@@ -1611,6 +1631,39 @@ var recordings84 = (function () {
     },
     punch: function (t, r) {
       noise({ t: t, dur: 0.08, v: 0.6, fc: 650 * r }); tone({ t: t, f: 150 * r, f2: 60, dur: 0.1, v: 0.6, dec: 1 }); return 0.15;
+    },
+    /* Gunfire hit-confirmation cues — restrained and quieter than the weapon reports above
+     * (0.14-0.22 here vs. 0.5-0.85 for shot/shotgun/smg) so they read as feedback, not
+     * competing noise. Each takes a small pitch-varied "kind" (0-2, picked by the caller) so
+     * a burst of hits doesn't sound like the exact same sample repeating. */
+    hitFlesh: function (t, r) {
+      var k = (Math.random() * 3 | 0);
+      noise({ t: t, dur: 0.05, v: 0.22, type: 'bandpass', fc: (1100 + k * 220) * r, fc2: (2000 + k * 200) * r, q: 1.1, a: 0.002 });
+      tone({ t: t, f: (170 + k * 20) * r, f2: 70, dur: 0.07, v: 0.16, type: 'sine', a: 0.002, r: 0.05 });
+      return 0.09;
+    },
+    hitMetal: function (t, r) {
+      var k = (Math.random() * 3 | 0);
+      tone({ t: t, f: (1600 + k * 260) * r, f2: (500 - k * 60), dur: 0.08, v: 0.18, type: 'square', a: 0.001, r: 0.06 });
+      noise({ t: t, dur: 0.05, v: 0.14, type: 'highpass', fc: (2400 + k * 300) * r, a: 0.001 });
+      return 0.1;
+    },
+    armorHit: function (t, r) {
+      var k = (Math.random() * 3 | 0);
+      noise({ t: t, dur: 0.08, v: 0.2, type: 'bandpass', fc: (450 + k * 60) * r, fc2: (850 + k * 80) * r, q: 0.9, a: 0.002 });
+      tone({ t: t, f: (110 + k * 12) * r, dur: 0.11, v: 0.16, type: 'sine', a: 0.002, r: 0.09 });
+      return 0.13;
+    },
+    playerHurt: function (t, r) {
+      var k = (Math.random() * 3 | 0);
+      tone({ t: t, f: (280 - k * 18) * r, f2: (150 - k * 10), dur: 0.16, v: 0.2, type: 'sawtooth', lp: 1200, a: 0.004, r: 0.12 });
+      return 0.18;
+    },
+    enemyDown: function (t, r) {
+      var k = (Math.random() * 3 | 0);
+      tone({ t: t, f: (230 - k * 14) * r, f2: (85 - k * 6), dur: 0.22, v: 0.18, type: 'sawtooth', lp: 900, a: 0.006, r: 0.18 });
+      noise({ t: t, dur: 0.12, v: 0.1, fc: 380, fc2: 110, a: 0.01 });
+      return 0.25;
     },
     whoosh: function (t, r) {
       noise({ t: t, dur: 0.2, v: 0.7, type: 'bandpass', fc: 500 * r, fc2: 2100 * r, q: 1.5, a: 0.07 }); return 0.25;
@@ -1918,6 +1971,10 @@ var recordings84 = (function () {
     ambFar = ctx.createBiquadFilter(); ambFar.type = 'lowpass'; ambFar.frequency.value = 1400;
     var farG = ctx.createGain(); farG.gain.value = 0.22; ambFar.connect(farG); farG.connect(ambBus);
     stingBus = ctx.createGain(); stingBus.gain.value = 0.85; stingBus.connect(sfxBus);
+    // The chapter sting (piano + brass swell, ~4s long) gets its own sub-bus so a mission
+    // card's dismissal and the dialogue that follows it can fade/duck it independently of
+    // every other one-shot sting — see sting()/duckChapterSting()/fadeChapterSting() below.
+    chapterBus = ctx.createGain(); chapterBus.gain.value = 1; chapterBus.connect(stingBus);
 
     makeReverb(master);
     mSend = ctx.createGain(); mSend.gain.value = 0; mSend.connect(revSend);
@@ -2077,11 +2134,11 @@ var recordings84 = (function () {
       } catch (e) {}
     },
 
-    siren: function (on, dist01) {
+    siren: function (on, dist01, hardStop) {
       try {
         if (!ctx) return;
         var now = ctx.currentTime;
-        recordings84.signal(on, dist01);
+        recordings84.signal(on, dist01, hardStop);
         if (!on) {
           if (sir && !sirOff) {
             sir.g.gain.setTargetAtTime(0, now, 0.12);
@@ -2127,15 +2184,64 @@ var recordings84 = (function () {
           if (p && p.then) p.then(function () { if (!muted) self.sting(name); }, function () {});
           return;
         }
-        if (recordings84.shot('sting_' + name, ctx.currentTime + 0.02, 1, 1, stingBus)) return;
-        OUT = stingBus;
+        if (name === 'chapter' && chapterBus) {
+          // Reset the chapter sting's own bus to full before each new card, in case a
+          // previous one left it faded/ducked down (see fadeChapterSting/duckChapterSting).
+          chapterBus.gain.cancelScheduledValues(ctx.currentTime);
+          chapterBus.gain.setValueAtTime(1, ctx.currentTime);
+        }
+        if (recordings84.shot('sting_' + name, ctx.currentTime + 0.02, 1, 1, name === 'chapter' && chapterBus ? chapterBus : stingBus)) return;
+        OUT = name === 'chapter' && chapterBus ? chapterBus : stingBus;
         STING[name](ctx.currentTime + 0.02);
       } catch (e) {}
     },
 
     addTapes: recordings84.addTapes,
     nextTape: recordings84.nextTape,
-    duck: function (amount01) { duckAmt = clamp01(amount01); try { applyLevels(); } catch (e) {} }
+    duck: function (amount01) { duckAmt = clamp01(amount01); try { applyLevels(); } catch (e) {} },
+
+    /* Ramps the chapter sting's own bus to silence over `ms` (default 250) — used right as a
+     * mission card is dismissed, so the brass swell doesn't ring on indefinitely into the
+     * scene instead of cutting off with the card. */
+    fadeChapterSting: function (ms) {
+      try {
+        if (!chapterBus) return;
+        var now = ctx.currentTime, s = (ms || 250) / 1000;
+        chapterBus.gain.cancelScheduledValues(now);
+        chapterBus.gain.setValueAtTime(chapterBus.gain.value, now);
+        chapterBus.gain.linearRampToValueAtTime(0, now + s);
+      } catch (e) {}
+    },
+    /* Ducks (on=true, ~12dB/0.25x) or restores (on=false) the chapter sting's own bus —
+     * used once dialogue actually begins, so a still-ringing swell sits well under the first
+     * spoken line instead of competing with it. */
+    duckChapterSting: function (on) {
+      try {
+        if (!chapterBus) return;
+        var now = ctx.currentTime;
+        chapterBus.gain.cancelScheduledValues(now);
+        chapterBus.gain.setTargetAtTime(on ? 0.25 : 1, now, 0.1);
+      } catch (e) {}
+    },
+
+    /* Kills the pursuit music timer outright — used right as a busted/wasted sting plays and
+     * on respawn, so the normal siren(false) "grace period" logic (which re-arms ~4s of chase
+     * music if the player had already been pursued a while) can't restart the chase track
+     * underneath the sting or carry it into the respawn location. */
+    stopChase: function () { try { recordings84.signal(false, 0, true); } catch (e) {} },
+
+    /* Single entry point for "start completely fresh" (new game / Act Three dev-skip): stops
+     * every standing audio/voice system so nothing from the previous save — a car radio
+     * station, engine note, siren, chase cue or a still-queued voice line — survives into the
+     * rebuilt game state. */
+    resetForNewGame: function () {
+      try { this.engine(false); } catch (e) {}
+      try { this.siren(false, 0, true); } catch (e) {}
+      try { this.radio(false); } catch (e) {}
+      try { this.theme(false); } catch (e) {}
+      try { this.duck(0); } catch (e) {}
+      try { if (window.VoiceSys && VoiceSys.stop) VoiceSys.stop(); } catch (e) {}
+    }
   };
 
   window.AudioSys = API;

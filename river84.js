@@ -1026,6 +1026,9 @@
         ? Math.max(0,dt)
         : 0;
 
+      // keyboard and on-foot joystick players steer with the move axis (render3d only passes the in-car touch ring)
+      if (!steer && G.input) steer=G.input.mx||0;
+
       steer=Math.max(
         -1,
         Math.min(1,steer||0)

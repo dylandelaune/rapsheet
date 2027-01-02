@@ -134,10 +134,20 @@ const NEWS = {
   36: 'Residents on Chandler Street report an unmarked van parked for several nights running.',
   37: 'Three people, including an off-duty officer, were killed in an overnight robbery at a Crown Street diner.',
   38: 'The 9th District shift was reportedly placed on alert amid fears of an internal leak.',
-  39: 'A Gentilly Gardens tenant organizer was found dead early this morning.',
-  40: 'The reform superintendent has promised a full accounting of the organizer\u2019s death.',
+  // 39/40 (Yvette) and 42 (Picou) used to announce a fixed outcome regardless of how the
+  // player actually left things in m39/m42 — the broadcast text now reads the same
+  // S.flags.yvetteAlive / S.flags.picouFate the epilogue dialogue already keys off (see the
+  // 'sayf' steps above), so it can't contradict what actually happened.
+  39: () => S.flags.yvetteAlive
+    ? 'A Gentilly Gardens tenant organizer was hospitalized after an overnight attack but is expected to recover.'
+    : 'A Gentilly Gardens tenant organizer was found dead early this morning.',
+  40: () => S.flags.yvetteAlive
+    ? 'The reform superintendent has promised a full investigation into the attack on the organizer.'
+    : 'The reform superintendent has promised a full accounting of the organizer\u2019s death.',
   41: 'A coordinated raid by city and federal agents hit the 9th District station house before dawn.',
-  42: 'A sergeant named in the raid remains at large tonight.',
+  42: () => S.flags.picouFate === 'killed' ? 'A sergeant named in the raid was killed resisting arrest, officials say.'
+    : S.flags.picouFate === 'captured' ? 'A sergeant named in the raid is in custody tonight.'
+    : 'A sergeant named in the raid remains at large tonight.',
   43: 'The mayor announced the 9th District will be disbanded and its territory folded into Cypress Avenue Central.'
 };
 

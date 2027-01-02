@@ -10,6 +10,11 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[(Math.random() * a.length) | 0];
 function sfx(n, o) { try { window.AudioSys && window.AudioSys.sfx(n, o); } catch (e) {} }
 function sfxAt(n, x, y, vol) { const p = G.player, d = Math.hypot(x - p.x, y - p.y); if (d > 700) return; sfx(n, { vol: (vol || 1) * clamp(1 - d / 700, 0, 1), pan: clamp((x - p.x) / 400, -1, 1) }); }
+// Shared across every blocked-traffic vehicle (trafficTick below): a plain wall-clock cooldown
+// (not dt-decremented, since many vehicles call into this in the same frame) so only one
+// "stopped in traffic" horn can sound at a time city-wide, instead of every blocked car within
+// earshot honking independently over the top of DJ/mission dialogue.
+let lastTrafficHonk = -1e9;
 // Stings (fail/unlock/pass/etc.) live in AudioSys's STING table, a separate playback path from SFX —
 // sfx('fail')/sfx('unlock') silently no-op since those names aren't in the SFX table. Callers that want
 // a sting (the UI "insufficient funds" buzz, the body-shop/payphone "unlock" chime) use this instead.
@@ -671,8 +676,15 @@ function trafficAI(v,dt) {
       // bleed the last of the speed off instead of coasting into the car ahead
       if (normal && thr===0) wlStop=true;
       if (ob===2 && (v.honk-=dt)<=0 && sp<10) {
-        v.honk=rand(2.5,5);
-        sfxAt('horn',v.x,v.y,.5);
+        v.honk=rand(5,9);   // longer per-vehicle cooldown (was 2.5-5s) — fewer honks overall from any one blocked car
+        const now=performance.now();
+        const speaking=!!(window.VoiceSys && VoiceSys.speaking && VoiceSys.speaking());
+        // Global concurrent-horn limit: only one ambient traffic horn at a time city-wide, and
+        // a wider gap while DJ/mission dialogue is actually speaking (vs. just ducking music).
+        if (now-lastTrafficHonk > (speaking?2600:900)) {
+          lastTrafficHonk=now;
+          sfxAt('horn',v.x,v.y, speaking?.15:.5);   // ~-10dB under dialogue, matching music's duck
+        }
       }
       v.blockT=(v.blockT||0)+dt;
       // worldlife: queued behind a car that is itself waiting? wait too,
@@ -753,9 +765,13 @@ function routeAI(v, dt) {
   const g = R.pts[v.ri], d = Math.hypot(g.x - v.x, g.y - v.y); if (d < (R.near || 46)) { v.ri++; return routeAI(v, dt); }
   const df = angd(Math.atan2(g.y - v.y, g.x - v.x), v.a), spd = Math.hypot(v.vx, v.vy);
   let steer = clamp(df * 2.8, -1, 1), thr = spd < (R.speed || 150) * (Math.abs(df) > .7 ? .55 : 1) ? 1 : 0;
-  if (R.polite) { const ob = obstacleAhead(v, 28 + spd * .4); if (ob) thr = spd > 6 ? -1 : 0; }
+  if (R.polite) { const ob = obstacleAhead(v, 28 + spd * .4); if (ob) { if (ob === 2) v._rpT = 0; v.politeT = ob === 2 ? 0 : (v.politeT || 0) + dt; if (v.politeT < 3.5) thr = spd > 6 ? -1 : 0; else if (v.politeT > 6) v.politeT = 0; } else v.politeT = 0; }   // a polite driver waits 3.5 s, then noses round whatever is parked in his lane (a tail job used to sit behind a parked car for ever)
   if (spd < 8 && thr > 0) { v.stuckT += dt; if (v.stuckT > 1.4) { v.rev = .8; v.stuckT = 0; } } else if (spd > 25) v.stuckT = 0;
   if (v.rev > 0) { v.rev -= dt; thr = -1; steer = -steer; }
+  /* a scripted driver wedged in ambient traffic (play-test harness, job 24's linen truck at a corner) used to sit there for ever and take the tail job with it:
+     7 s without covering 30 units clears the ambient cars touching him and backs him off once */
+  if (!v._rpA || Math.hypot(v.x - v._rpA.x, v.y - v._rpA.y) > 30) { v._rpA = { x: v.x, y: v.y }; v._rpT = 0; }
+  else if ((v._rpT = (v._rpT || 0) + dt) > 7) { v._rpT = 0; v.rev = .6; for (let i = G.vehicles.length - 1; i >= 0; i--) { const o = G.vehicles[i]; if (o !== v && o !== P.car && o.ai === 'traffic' && !o.mission && Math.hypot(o.x - v.x, o.y - v.y) < 110) G.vehicles.splice(i, 1); } }
   stepVehicle(v, dt, thr, steer, false);
 }
 /* route from grid intersections [[i,j],...] -> lane-correct waypoints */
@@ -1141,8 +1157,10 @@ function hurtPlayer(d, src) {
     if (absorbed > 0) {
       S.flags.armorLeft84 = left - absorbed;
       d -= absorbed;
+      sfxAt('armorHit', P.x, P.y, .45);
     }
   }
+  if (src === 'gun' && d > 0) sfxAt('playerHurt', P.x, P.y, .45);
   P.hp -= d; P.flash = .15; G.cam.shake = Math.max(G.cam.shake, 4); if (P.hp <= 0) { P.hp = 0; P.dead = true; if (P.car) { P.car.driver = false; P.car = null; } G.onWasted && G.onWasted(src); } }
 G.hurtPlayer = hurtPlayer;
 function civAI(p,dt) {
@@ -1208,7 +1226,7 @@ function civAI(p,dt) {
           gy=g.y;
         }
       }
-      if (p === G.gumbo && !P.car) {
+      if ((p === G.gumbo || p.mission) && !P.car) {   // mission escorts get Gumbo's unstick too: 3.5 s without closing on the player and they step up beside him
         if (p._gfD == null || d < p._gfD - 4) { p._gfD = d; p._gfStuckT = 0; }
         else { p._gfStuckT = (p._gfStuckT || 0) + dt; }
         if (p._gfStuckT > 3.5) {
@@ -1538,10 +1556,10 @@ function fire(sh, ang, wpn, byPlayer) {
   sfxAt(w.snd, ox, oy, byPlayer ? .9 : .7); part(ox, oy, 'flash');
   for (let n = 0; n < w.n; n++) { const a = ang + rand(-w.spread, w.spread), r = raycast(sh.x, sh.y, a, w.range, byPlayer ? P.car : sh, !byPlayer);
     G.tracers.push({ x0: ox, y0: oy, x1: r.x, y1: r.y, t: .07 });
-    const h = r.hit; if (!h) { spark(r.x, r.y, 3); if (r.d < w.range - .5 && G.wallBulletHit84) { const bn = wallNormalAt(r.x, r.y, -Math.cos(a), -Math.sin(a)); G.wallBulletHit84(r.x, r.y, bn[0], bn[1]); } continue; }
+    const h = r.hit; if (!h) { spark(r.x, r.y, 3); if (r.d < w.range - .5 && G.wallBulletHit84) { const bn = wallNormalAt(r.x, r.y, -Math.cos(a), -Math.sin(a)); G.wallBulletHit84(r.x, r.y, bn[0], bn[1]); sfxAt('hitMetal', r.x, r.y, .3); } continue; }
     if (h === P) hurtPlayer((wpn === 'shotgun' ? 6 : wpn === 'smg' ? 5 : 9) * (1 + (S.mi || 0) / 150), 'gun');
-    else if (h.spec) { damageVehicle(h, w.dmg * (byPlayer ? .28 : .16), byPlayer); spark(r.x, r.y, 3); if (G.carBulletHit84) G.carBulletHit84(h, r.x, r.y); if (h === P.car && !byPlayer && Math.random() < .18) hurtPlayer(3, 'gun'); if (byPlayer && (h.type === 'cop' || h.type === 'fed')) addHeat(.3, 'Firing on police'); if (byPlayer && h.driver && h.ai === 'traffic') { h.panic = 5; h.fright = true; } }
-    else { hurtPed(h, w.dmg, byPlayer, sh.x, sh.y); puff(r.x, r.y, '#b44', 4); } }
+    else if (h.spec) { damageVehicle(h, w.dmg * (byPlayer ? .28 : .16), byPlayer); spark(r.x, r.y, 3); sfxAt('hitMetal', r.x, r.y, .35); if (G.carBulletHit84) G.carBulletHit84(h, r.x, r.y); if (h === P.car && !byPlayer && Math.random() < .18) hurtPlayer(3, 'gun'); if (byPlayer && (h.type === 'cop' || h.type === 'fed')) addHeat(.3, 'Firing on police'); if (byPlayer && h.driver && h.ai === 'traffic') { h.panic = 5; h.fright = true; } }
+    else { const wasHostile = h.kind === 'cop' || h.kind === 'goon' || h.hostile; hurtPed(h, w.dmg, byPlayer, sh.x, sh.y); puff(r.x, r.y, '#b44', 4); if (h.st === 'dead' && wasHostile) sfxAt('enemyDown', r.x, r.y, .4); else sfxAt('hitFlesh', r.x, r.y, .35); } }
   scare(sh.x, sh.y, 330);
   if (byPlayer) { cityGunfire(sh.x, sh.y); reportGunfire(sh.x, sh.y); }
 }
@@ -2131,7 +2149,22 @@ function stepHeat(dt) {
   }
   if (rammer && !activeRam) stopRam(rammer);
   if (l) for (const p of G.peds) { if (p.kind !== 'cop' || p.st === 'dead' || p.st === 'down' || p.inCar || p.gone) continue; if (hasEyes(p, l)) seen = true; }
-  try { if (window.AudioSys) window.AudioSys.siren(l > 0 && near < 900, clamp(1 - near / 900, 0, 1)); } catch (e) {}
+  // Suppressed while busted/wasted is resolving (G.downing): the player is already
+  // defeated and a cop/pursuit can still be "near" for this one frame, which would
+  // otherwise immediately re-arm the chase-music timer underneath the busted/wasted
+  // sting and carry it straight into the respawn location.
+  //
+  // This is also the ONLY place that calls AudioSys.siren() per frame: the player's own
+  // manually-toggled cruiser lightbar (P.car.siren, set by the L key — see bindInput below)
+  // used to drive a second, independent AudioSys.siren() call every frame, racing this one.
+  // Whichever of the two ran later in a given frame won, so with both a manual siren on and
+  // a live pursuit near, the siren flipped on/off roughly twice a frame (~160 conflicting
+  // events in under 7 seconds at 60fps) instead of settling on a state. Folded into one
+  // decision: the player's own siren takes priority and always gets full proximity volume
+  // (dist01 1, i.e. as loud as pursuit siren gets at zero range) since it's right under the
+  // player, not out at some distance to compute near/900 against.
+  const ownSiren = !!(P.car && P.car.driver && P.car.siren);
+  try { if (window.AudioSys && !G.downing) window.AudioSys.siren(ownSiren || (l > 0 && near < 900), ownSiren ? 1 : clamp(1 - near / 900, 0, 1)); } catch (e) {}
   if (!l) { if (S.heat > 0) { S.heat = Math.max(0, S.heat - dt * .04); if (!S.heat) { S.heatT = 0; if (G.onHeatLost) G.onHeatLost(); } } return; }
   if (seen) { reportAt(q.x, q.y); seenT = 0; S.heatT = Math.min(evadeSecs[l], S.heatT + dt * (l === 1 ? .20 : l === 2 ? .36 : l === 3 ? .90 : l === 4 ? .92 : 1.38)); } // a glimpse restores time gradually
   else { seenT += dt; S.heatT = Math.min(evadeSecs[l], S.heatT) - dt;
@@ -4428,7 +4461,11 @@ if (G.streetcarRide84) return;
     const o = v.spec.Wd / 2 + 11, A = [v.x + s * o, v.y - c * o], B = [v.x - s * o, v.y + c * o], tg = G.R && G.R.target, sc = q => W.solidPx(q[0], q[1]) ? 1e9 : (tg ? Math.hypot(q[0] - tg.x, q[1] - tg.y) : (W.roadLike(W.tileAt(Math.floor(q[0] / T), Math.floor(q[1] / T))) ? 1 : 0)); const best = sc(A) <= sc(B) ? A : B; let ex = best[0], ey = best[1];
     if (W.solidPx(ex, ey)) { ex = v.x - c * (v.spec.L / 2 + 10); ey = v.y - s * (v.spec.L / 2 + 10); }
     v.doorAnimStart = performance.now(); v.doorSide = (-(ex - v.x) * s + (ey - v.y) * c) >= 0 ? 1 : -1;
-    P.x = ex; P.y = ey; P.car = null; v.driver = false; v.ai = 'parked'; v.used = true; v.siren = false; G.lastCar = v; sfx('door'); try { AudioSys.engine(false); AudioSys.radio(false); AudioSys.siren(false, 0); } catch (e) {}
+    P.x = ex; P.y = ey; P.car = null; v.driver = false; v.ai = 'parked'; v.used = true; v.siren = false; G.lastCar = v; sfx('door');
+    // A DJ line already queued/retrying for a station change made a moment before exiting
+    // (voice.js radio()'s djTimer fires up to ~4s after the keypress) must not start once
+    // the player is standing outside the car.
+    try { AudioSys.engine(false); AudioSys.radio(false); AudioSys.siren(false, 0); if (window.VoiceSys) VoiceSys.stop(); } catch (e) {}
     for (const p of G.peds) if (p.inCar) { p.inCar = false; p.x = v.x + s * (v.spec.Wd / 2 + 10); p.y = v.y - c * (v.spec.Wd / 2 + 10); pushOut(p, 6); }
     if (G.onExitCar) G.onExitCar(v); return; }
   const v = nearestVehicle(P.x, P.y, 46 * T / 32); if (!v) return; if (v.locked) { G.toast(v.locked); return; }
@@ -4589,7 +4626,20 @@ function stepPlayer(dt) {
   }
   if (G.streetcarRide84) { rideInput84(dt); return; }
   if (I.swap) { I.swap = false; swapWeapon(); }
-  if (I.radio) { I.radio = false; if (P.car && window.AudioSys) { let st = AudioSys.nextStation(); if (st && st.id === 'neon' && G.era93 && G.era93()) st = Object.assign({}, st, { name: 'N-97 "Neon Nights" (Now 24hr Hits)', dj: 'Roxy Lamarque (syndicated)', genre: '1993 dance-pop' }); let lotLine = st && st.id === 'lot' && window.FLAVOR && FLAVOR.lotOutcomeLine && FLAVOR.lotOutcomeLine(); G.radioFx = { st, t: 5, line: lotLine || (st && window.FLAVOR && FLAVOR.radio[st.id] ? (function (a) { var v = window.VoiceSys && VoiceSys.has ? a.filter(function (t) { return VoiceSys.has('DJ_' + st.id, t); }) : []; return pick(v.length ? v : a); })(FLAVOR.pick93('radio', st.id, FLAVOR.radio[st.id])) : '') }; } }
+  if (I.radio) { I.radio = false; if (P.car && window.AudioSys) {
+    // Any DJ line from the previous station (playing or merely queued/retrying — see
+    // voice.js radio()'s djTimer) must not survive a station change, and especially
+    // must not survive tuning to Off: nothing is left to "catch up" to once the
+    // station itself is gone, so stop it outright rather than letting it run out.
+    try { if (window.VoiceSys) VoiceSys.stop(); } catch (e) {}
+    let st = AudioSys.nextStation(); if (st && st.id === 'neon' && G.era93 && G.era93()) st = Object.assign({}, st, { name: 'N-97 "Neon Nights" (Now 24hr Hits)', dj: 'Roxy Lamarque (syndicated)', genre: '1993 dance-pop' }); let lotLine = st && st.id === 'lot' && window.FLAVOR && FLAVOR.lotOutcomeLine && FLAVOR.lotOutcomeLine(); let djLine = st ? (lotLine || (window.FLAVOR && FLAVOR.radio[st.id] ? (function (a) { return window.VoiceSys && VoiceSys.pickLine ? VoiceSys.pickLine(st.id, a) : (function () { var v = window.VoiceSys && VoiceSys.has ? a.filter(function (t) { return VoiceSys.has('DJ_' + st.id, t); }) : []; return pick(v.length ? v : a); })(); })(FLAVOR.pick93('radio', st.id, FLAVOR.radio[st.id])) : '')) : '';
+    // The caption used to show for a flat 5s regardless of the line's length, clipping
+    // anything longer than that short; now sized (with a floor of 5s so short lines are
+    // unaffected) off the clip's own recorded duration, or an estimate from its length when
+    // unvoiced, the same way driving dialogue times its own auto-advance (main.js/ui.js).
+    let djDur = st && djLine && window.VoiceSys && VoiceSys.duration ? VoiceSys.duration('DJ_' + st.id, djLine) : null;
+    if (!(typeof djDur === 'number' && djDur > 0)) djDur = djLine ? 1.4 + djLine.length * .035 : 0;
+    G.radioFx = st ? { st, t: Math.max(5, djDur + 1.2), line: djLine } : null; } }
   const v = P.car;
   if (v) {
     exertion84(P, dt, false, 0);
@@ -4599,10 +4649,10 @@ function stepPlayer(dt) {
     if (v.skid && spd > 60) { v.skT = (v.skT || 0) - dt; if (v.skT <= 0) { v.skT = .28; sfx('skid', { vol: .35 }); } const skx = v.x - Math.cos(v.a) * 18, sky = v.y - Math.sin(v.a) * 18; if (W.tileAt(Math.floor(skx / T), Math.floor(sky / T)) === TT.GRASS) puff(skx, sky, '#7a6a3a', 2); else part(skx, sky, 'dust'); }
     if (I.fire) { if (S.cur !== 'fist' && S.wpn[S.cur] > 0) playerAttack(); else if (P.cd <= 0) { P.cd = .6; sfx('horn'); if (G.onHorn) G.onHorn(); cityHorn(P.x, P.y); } } else P._sicHeld = false;
     if (I.lights) { I.lights = false; if (v.type === 'cop' || v.type === 'fed') { v.siren = !v.siren; sfx(v.siren ? 'door' : 'door'); G.toast(v.siren ? 'Lights and siren on.' : 'Lights and siren off.', 1.6); } else G.toast("This car doesn't have a lightbar.", 1.4); }
-    // Player-driven lightbar/siren: v.siren already drives the flashing lightbar render (render3d.js)
-    // and the chase-siren volume logic elsewhere keys off AI pursuit, not this manual toggle, so drive
-    // the siren audio here too whenever the player has it switched on, regardless of heat/pursuit state.
-    if (v.siren && v.driver) { try { AudioSys.siren(true, 0); } catch (e) {} }
+    // v.siren here only drives the flashing lightbar render (render3d.js) and flags state for
+    // stepHeat's single combined AudioSys.siren() call (core.js, above) to pick up — it used to
+    // also call AudioSys.siren() directly right here, a second independent per-frame call racing
+    // stepHeat's own, which is what caused the manual siren to flicker on/off against pursuit state.
   } else {
     const px84 = P.x, py84 = P.y;
     const m = Math.hypot(I.mx, I.my); P.moving = false; let mvx = 0, mvy = 0, sp = 0; const slow = surface(P.x, P.y) < .6 ? .6 : 1;

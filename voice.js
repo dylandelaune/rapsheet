@@ -267,12 +267,14 @@
     if (r.duck) { duckPending = false; duck(r.duck); }
   }
 
-  // Web Audio playback.
-  function playBuffer(r, buffer) {
+  // Web Audio playback. offset (seconds into the clip) lets pauseDialog/resumeDialog below
+  // restart a paused dialogue line from where it left off instead of from the top.
+  function playBuffer(r, buffer, offset) {
+    offset = offset || 0;
     const ac = ctx;
     const source = ac.createBufferSource();
     const gain = ac.createGain();
-    const take = voicePlayback(r);
+    const take = r._take || (r._take = voicePlayback(r));
     const nodes = [source, gain];
 
     source.buffer = buffer;
@@ -323,6 +325,7 @@
 
     source.onended = safe(() => {
       r.release = null;
+      if (r._pausing) return;   // stopped by pauseDialog(), not actually finished
       finish(r, false);
       nodes.forEach(node => node.disconnect());
     });
@@ -336,7 +339,30 @@
       source.stop(t + (fade ? 0.04 : 0));
     };
 
-    source.start();
+    // Buffer sources have no native pause/resume, so pausing one means stopping it and, on
+    // resume, starting a fresh source at the elapsed offset — same object identity (r), same
+    // nodes/levels, just picking the clip back up where it left off instead of replaying it
+    // from the top or letting it run on silently underneath the pause screen.
+    r._segStart = ac.currentTime;
+    r._offset = offset;
+    r.pauseFn = () => {
+      if (!r.started || r._pausing) return;
+      r._pausing = true;
+      try {
+        r._offset += ac.currentTime - r._segStart;
+        source.onended = null;
+        source.stop();
+      } catch (_) {}
+      nodes.forEach(node => { try { node.disconnect(); } catch (_) {} });
+    };
+    r.resumeFn = () => {
+      if (current !== r) return;
+      r._pausing = false;
+      if (r._offset >= buffer.duration - 0.01) return finish(r, false);
+      playBuffer(r, buffer, r._offset);
+    };
+
+    source.start(0, offset);
     started(r);
   }
 
@@ -364,6 +390,18 @@
         timer = setTimeout(safe(check), Math.max(4, left * 1000 - 5));
       }
     }
+
+    // The single shared <audio> element supports real pause/resume, so freezing this fallback
+    // path just means stopping check()'s polling timer along with the element itself.
+    r.pauseFn = () => {
+      if (!r.started) return;
+      clearTimeout(timer);
+      try { a.pause(); } catch (_) {}
+    };
+    r.resumeFn = () => {
+      if (current !== r) return;
+      Promise.resolve(a.play()).then(check).catch(() => fail(r));
+    };
 
     r.release = fade => {
       clearTimeout(timer);
@@ -548,6 +586,51 @@
     }
   }
 
+  // Per-station shuffled play history (DJ repetition fix): excludes the last 10-15 clips
+  // used on that station before a repeat is allowed, reset once the pool is exhausted.
+  const stationHistory = new Map();
+  function pickLine(stId, pool) {
+    if (!Array.isArray(pool) || !pool.length) return '';
+    const voiced = api.has ? pool.filter(t => api.has('DJ_' + stId, t)) : [];
+    const candidates = voiced.length ? voiced : pool;
+    let hist = stationHistory.get(stId);
+    if (!hist) { hist = []; stationHistory.set(stId, hist); }
+    let fresh2 = candidates.filter(t => hist.indexOf(t) < 0);
+    if (!fresh2.length) { hist.length = 0; fresh2 = candidates; }
+    const choice = fresh2[(Math.random() * fresh2.length) | 0];
+    hist.push(choice);
+    const cap = 12;
+    if (hist.length > cap) hist.splice(0, hist.length - cap);
+    return choice;
+  }
+
+  // Automatic DJ programming: talk radio used to go quiet between the single line played on
+  // station-change and the next manual retune — one host intro in ~72s, then nothing, even
+  // though plenty of recorded DJ/talk clips sit unused. Schedules a fresh line on a timer for
+  // as long as the relevant station stays tuned in, roughly matching a real talk/classifieds
+  // format: one host segment every 8-15s on the news/talk station, one classifieds-style
+  // segment every 12-20s on the other, and an occasional DJ intro/transition on music
+  // stations between tracks.
+  const PROGRAM = { talk: [8000, 15000], lot: [12000, 20000] };
+  let programDue = 0, programStation = null;
+  function scheduleProgram(stId) {
+    const range = PROGRAM[stId] || [20000, 34000];   // music stations: sparser DJ intros/transitions
+    programDue = now() + range[0] + Math.random() * (range[1] - range[0]);
+    programStation = stId;
+  }
+  function autoProgram(g) {
+    const st = g.S && window.AudioSys && AudioSys.getStation ? AudioSys.getStation() : -1;
+    const stId = st >= 0 && AudioSys.stations && AudioSys.stations[st] && AudioSys.stations[st].id;
+    if (!stId || g.state !== 'play') { programStation = null; return; }
+    if (stId !== programStation) { scheduleProgram(stId); return; }
+    if (now() < programDue) return;
+    scheduleProgram(stId);   // always re-arm first, even if nothing plays this round
+    if (current) return;     // don't preempt an active line for an ambient programming beat
+    const pool = w.FLAVOR && w.FLAVOR.radio && w.FLAVOR.radio[stId];
+    const line = pool && pickLine(stId, w.FLAVOR.pick93 ? w.FLAVOR.pick93('radio', stId, pool) : pool);
+    if (line) say('DJ_' + stId, line, { prio: 1, duck: 0.5 });
+  }
+
   function radio(g) {
     const fx = g.radioFx;
     if (!fx || !fx.line || !fx.st || !fresh(fx)) return;
@@ -593,7 +676,11 @@
   }
 
   function barks(g, time) {
-    if (g.state !== 'play' || !g.player) return;
+    // Suppressed during the busted/wasted resolve-and-respawn window (g.downing): an
+    // unrelated pedestrian bark talking over the defeat sting/music was part of the
+    // same bug family as the chase-music restart, and the player isn't meaningfully
+    // "at" the old scene anymore for this to matter.
+    if (g.state !== 'play' || !g.player || g.downing) return;
 
     const yaw = g.camYaw || 0;
 
@@ -689,7 +776,20 @@
     if (blocked()) {
       clearTimeout(djTimer);
       if (current && !current.dialog) finish(current, true);
+      // A dialogue line (current.dialog) must not finish, advance, or keep audibly playing
+      // while the game is paused: freeze it in place via pauseFn, and leave it frozen for as
+      // long as blocked() stays true (title screen included, harmlessly).
+      else if (current && current.dialog && current.started && !current._frozen) {
+        current._frozen = true;
+        if (current.pauseFn) current.pauseFn();
+      }
       return;
+    }
+
+    // Coming back from pause/title: pick a frozen dialogue line back up from where it left off.
+    if (current && current._frozen) {
+      current._frozen = false;
+      if (current.resumeFn) current.resumeFn();
     }
 
     // Flush a duck that got stuck because its owning clip finished underneath an
@@ -705,6 +805,7 @@
     toasts(g, time);
     radio(g);
     barks(g, time);
+    autoProgram(g);
   }
 
   // Settings.
@@ -765,6 +866,11 @@
     line: safe(line),
     say: safe(say),
     stop: safe(stop),
+    /* Picks a DJ/station line from `pool`, preferring a recorded clip and excluding the
+     * station's own recent plays (see stationHistory above) — exposed so core.js's
+     * station-change handler can share the same repetition-prevention as the automatic
+     * programming timer instead of a plain unweighted pick(). */
+    pickLine: safe(pickLine),
     kick: safe(unlock),
     duration: safe(duration),
     /* true if this exact line has a recorded clip, so callers can prefer voiced lines (radio DJ picks) */

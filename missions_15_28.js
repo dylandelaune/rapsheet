@@ -525,7 +525,7 @@ const ACT2 = [
         ['REMY', 'Why the dog?'],
         ['MAWMAW', "What'd you wrap that money in, cher?"],
         ['VO', "Butcher paper, from Clement's smokehouse. I'd had a roll of it, and at the time I thought it was funny. Gumbo had been trying to get into those cans since August."]),
-    { t: 'until', at: 'home', txt: "Walk up to Gumbo on the porch at home, three blocks down Chandler Street. She's coming along.", f: () => gumOn() },
+    { t: 'until', at: () => G.gumbo || W.LOC.home,   /* the marker sits on the dog: the porch ring is 12 units from the home point, and standing in it never picked her up */ txt: "Walk up to Gumbo on the porch at home, three blocks down Chandler Street. She's coming along.", f: () => gumOn() },
     { t: 'do', f: (m, A) => { A.V('pick', 'pickup', 'home@', { tag: 'THE PICKUP', color: '#b9783a' }); const c = W.LOC.camp; A.P('maw', 'civ', { x: c.x - 40, y: c.y + 44 }, { look: A.look('MAWMAW'), st: 'idle', invuln: true, label: 'MAW-MAW' });
         m.cans = [[-170, -40], [130, -120], [60, 160]].map(o => { const q = free({ x: c.x + o[0], y: c.y + o[1] }); return { x: q.x, y: q.y, up: false, got: false }; });
         // Decoys: old crab-trap and raccoon-dig spots that smell just as interesting to Gumbo but hold no can,
@@ -753,7 +753,7 @@ const ACT2 = [
         ['PROF', 'I weighed it. One hundred and eighteen thousand dollars in mixed bills comes within an ounce of four hundred and six commemorative teaspoons. It is the most beautiful number anyone has ever handed me.'],
         ['REMY', "Steve doesn't know."],
         ['PROF', 'He has been paid by Houston, in advance and in full. What he does not carry cannot weigh on him. The money leaves by the stern, in ice chests marked shrimp. Go and fetch them. And bring the dog. I am told there is a watchman.']),
-    { t: 'until', at: 'home', txt: 'Walk up to Gumbo on the porch at home, one block down Chandler Street. Tonight she works.', f: () => gumOn() },
+    { t: 'until', at: () => G.gumbo || W.LOC.home,   /* the marker sits on the dog: the porch ring is 12 units from the home point, and standing in it never picked her up */ txt: 'Walk up to Gumbo on the porch at home, one block down Chandler Street. Tonight she works.', f: () => gumOn() },
     { t: 'do', f: (m, A) => { A.V('ride', 'sedan', 'home@', { tag: 'YOUR RIDE', color: '#565b66' }); ferryWatch(m); } },
     ferry(1, 'W', { gumbo: true, miss: 'You crossed without Gumbo. Go back for her.', txt: 'Take Gumbo across on the Victory Avenue ferry, at the foot of the avenue past the wharf. On foot or in the car.' }),
     { t: 'until', at: () => A2.sign('SALETTE PACKING'), txt: 'Find Ti-Boy at the Salette Packing shed on the Last Light docks. Walk up to the door.', f: () => { if (!gumWith()) { G.R.objective = 'Go back for Gumbo.'; G.R.target = G.gumbo; return false; } return !P.car && far(P, A2.sign('SALETTE PACKING')) < 70; } },

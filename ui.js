@@ -125,12 +125,25 @@ UI.dialog = function (lines, cb) {
   dlg = { lines, i: 0, n: 0, cb, t: 0, driving, wait: 0 };
   if (driving) { $('dialog').classList.add('drv'); show('dialog', true); }
   else { G.state = 'dialog'; show('dialog', true); show('bars', true); show('touch', false); show('bPause', false); show('keys', false); }
-  try { AudioSys.duck(.6); } catch (e) {} if (window.VoiceSys) VoiceSys.scene(lines); /* VOICE */ setLine();
+  try { AudioSys.duck(.6); AudioSys.duckChapterSting(true); } catch (e) {} if (window.VoiceSys) VoiceSys.scene(lines); /* VOICE */ setLine();
 };
 function setLine() { const L = dlg.lines[dlg.i], key = L[0], d = CAST[key] || { name: key }; dlg.n = 0; dlg.text = L[1]; dlg.wait = 0; $('dwho').textContent = d.name; $('dtxt').textContent = ''; $('dbox').classList.toggle('vo', !!d.vo); portrait($('dport'), key); if (window.VoiceSys) VoiceSys.line(key, L[1], dlg.lines[dlg.i + 1]); /* VOICE */ }
 function advance() { if (!dlg || dlg.driving) return; if (dlg.n < dlg.text.length) { dlg.n = dlg.text.length; $('dtxt').textContent = dlg.text; return; } U.sfx('blip'); dlg.i++; if (dlg.i >= dlg.lines.length) endDialog(); else setLine(); }
-function endDialog() { if (window.VoiceSys) VoiceSys.stop(); /* VOICE */ const cb = dlg && dlg.cb; const wasDriving = dlg && dlg.driving; dlg = null; show('dialog', false); $('dialog').classList.remove('drv'); if (!wasDriving) { show('bars', false); G.state = 'play'; UI.playChrome(true); } try { AudioSys.duck(0); } catch (e) {} cb && cb(); }
-UI.tick = function (dt) { { /* subtitles off: the words hide only while that line's voice clip is audibly playing, so an unvoiced line always shows */ const hs = !!(dlg && G.DRIVE.subs === 'off' && window.VoiceSys && VoiceSys.speaking && VoiceSys.speaking()), ds = $('dtxt').style; if ((ds.visibility === 'hidden') !== hs) ds.visibility = hs ? 'hidden' : ''; } if (dlg && dlg.n < dlg.text.length) { dlg.n = Math.min(dlg.text.length, dlg.n + dt * 62); $('dtxt').textContent = dlg.text.slice(0, dlg.n | 0); } if (dlg) { dlg.t += dt; const b = dlg.t % 4.3, k = b < 4 ? -1 : b < 4.07 ? 0 : b < 4.14 ? 1 : b < 4.21 ? 2 : 3; if (k >= 0 && k !== dlg.bk) inked($('dport'), dlg.lines[dlg.i][0], [.04, .078, .12, 1][k]); dlg.bk = k;
+function endDialog() { if (window.VoiceSys) VoiceSys.stop(); /* VOICE */ const cb = dlg && dlg.cb; const wasDriving = dlg && dlg.driving; dlg = null; show('dialog', false); $('dialog').classList.remove('drv'); if (!wasDriving) { show('bars', false); G.state = 'play'; UI.playChrome(true); } try { AudioSys.duck(0); AudioSys.duckChapterSting(false); } catch (e) {} cb && cb(); }
+UI.tick = function (dt) {
+  // Driving dialogue keeps G.state === 'play' so the player keeps driving while it plays
+  // (see UI.dialog above), which is exactly what let Escape pause the game in the middle
+  // of one: G.state flips to 'pause' but this function kept running every frame anyway,
+  // so the line's text kept filling in, its auto-advance timer (dlg.wait) kept counting
+  // down, and a finished line could still fire setLine()/endDialog() -> the mission's
+  // callback -> completion and payout, all while the pause screen was up. Freeze the
+  // dialogue clock itself on pause; voice.js separately stops the clip's own audio timeline
+  // (see its blocked()/valid() checks), and both resume from the same spot on unpause since
+  // neither dlg.n/dlg.wait nor the clip's position were touched while frozen.
+  const paused = G.state === 'pause';
+  { /* subtitles off: the words hide only while that line's voice clip is audibly playing, so an unvoiced line always shows */ const hs = !!(dlg && G.DRIVE.subs === 'off' && window.VoiceSys && VoiceSys.speaking && VoiceSys.speaking()), ds = $('dtxt').style; if ((ds.visibility === 'hidden') !== hs) ds.visibility = hs ? 'hidden' : ''; }
+  if (!paused) {
+  if (dlg && dlg.n < dlg.text.length) { dlg.n = Math.min(dlg.text.length, dlg.n + dt * 62); $('dtxt').textContent = dlg.text.slice(0, dlg.n | 0); } if (dlg) { dlg.t += dt; const b = dlg.t % 4.3, k = b < 4 ? -1 : b < 4.07 ? 0 : b < 4.14 ? 1 : b < 4.21 ? 2 : 3; if (k >= 0 && k !== dlg.bk) inked($('dport'), dlg.lines[dlg.i][0], [.04, .078, .12, 1][k]); dlg.bk = k;
     // Driving dialogue auto-advances on a timer instead of waiting for a tap, since the
     // player's hands stay on the wheel.
     if (dlg.driving && dlg.n >= dlg.text.length) {
@@ -139,7 +152,7 @@ UI.tick = function (dt) { { /* subtitles off: the words hide only while that lin
       const waitFor = (typeof vd === 'number' && vd > 0) ? vd + 0.4 : 1.4 + dlg.text.length * .035;
       if (dlg.wait > waitFor) { dlg.i++; if (dlg.i >= dlg.lines.length) endDialog(); else setLine(); }
     }
-  } if (ring) stepRing(dt);
+  } if (ring) stepRing(dt); }
   if (!G.keysSeen) { const cab = G.player && G.player.car && G.player.car.type === 'taxi' && G.S.cur === 'fist';
     $('keys').innerHTML = '<b>W/S</b> go &middot; <b>A/D</b> turn &middot; <b>F</b> car &middot; <b>J</b> or click ' + (cab ? 'horn' : 'fire') + ' &middot; <b>Space</b> handbrake &middot; <b>Q</b> weapon &middot; <b>R</b> radio &middot; <b>M</b> map'; } };
 $('dialog').addEventListener('pointerdown', e => { if (e.target.id === 'dskip') return; e.preventDefault(); advance(); });
@@ -157,7 +170,7 @@ UI.posterCanvas = function (host) { let cv = host.querySelector('.pcv'); if (cv)
 UI.poster = function (host, id, title, sub, seed, time) { if (!window.GPTART) { host.classList.remove('pst'); return null; } try { const cv = UI.posterCanvas(host); GPTART.poster(cv, id, { title: wrapTitle(title), subtitle: String(sub || '').replace(/\u00b7/g, '\u2022'), seed, time: time || .3 }); host.classList.add('pst'); return cv; } catch (e) { console.warn('poster', e.message); const c = host.querySelector('.pcv'); if (c) c.remove(); host.classList.remove('pst'); return null; } };
 UI.dropPoster = function (host) { const c = host.querySelector('.pcv'); if (c) { c.width = c.height = 1; c.remove(); } host.classList.remove('pst'); };
 UI.card = function (o, cb) { $('c1').textContent = o.over || ''; $('c2').textContent = o.title || ''; $('c3').textContent = o.under || ''; show('card', true); UI.poster($('card'), o.poster || 'quarter', o.title || 'Neutral Ground', o.over || '', o.seed || o.title); G.state = 'card'; UI.playChrome(false); try { AudioSys.sting('chapter'); } catch (e) {} cardCb = cb; clearTimeout(cardT); cardT = setTimeout(closeCard, o.ms || 4200); };
-function closeCard() { if (G.state !== 'card') return; clearTimeout(cardT); show('card', false); UI.dropPoster($('card')); G.state = 'play'; UI.playChrome(true); const cb = cardCb; cardCb = null; cb && cb(); }
+function closeCard() { if (G.state !== 'card') return; clearTimeout(cardT); show('card', false); UI.dropPoster($('card')); G.state = 'play'; UI.playChrome(true); try { AudioSys.fadeChapterSting(250); } catch (e) {} const cb = cardCb; cardCb = null; cb && cb(); }
 $('card').addEventListener('pointerdown', () => { if (performance.now() - cardShown > 700) closeCard(); }); let cardShown = 0; new MutationObserver(() => { if ($('card').classList.contains('on')) cardShown = performance.now(); }).observe($('card'), { attributes: true });
 let banT = null;
 UI.banner = function (t1, t2, fail, ms) { $('b1').textContent = t1; $('b2').textContent = t2 || ''; $('banner').classList.toggle('fail', !!fail); show('banner', false); void $('banner').offsetWidth; show('banner', true); clearTimeout(banT); banT = setTimeout(() => show('banner', false), ms || 3200); };
@@ -1279,7 +1292,7 @@ window.addEventListener('keydown', e => {
 
 $('pResume').addEventListener('click', UI.resume); $('bPause').addEventListener('click', UI.pause);
 $('ptabs').addEventListener('click', e => { const p = e.target.dataset && e.target.dataset.p; if (!p) return; if (p !== 'pKeys') stopKeyListen(); for (const b of $('ptabs').children) { b.classList.toggle('on', b === e.target); b.setAttribute('aria-selected', b === e.target); } for (const id of ['pMap', 'pStory', 'pGloss', 'pHelp', 'pDrive', 'pKeys']) $(id).classList.toggle('on', id === p); /* TOUCH: pDrive, pKeys */ if (p === 'pMap') UI.bigMap($('mapcv')); if (p === 'pKeys') paintKeys(); if (p === 'pHelp') paintHelp(); });
-$('pSound').addEventListener('click', () => { try { const m = !AudioSys.isMuted(); AudioSys.setMuted(m); $('pSound').textContent = 'Sound: ' + (m ? 'off' : 'on'); } catch (e) {} });
+$('pSound').addEventListener('click', () => { try { const m = !AudioSys.isMuted(); AudioSys.setMuted(m); $('pSound').textContent = 'Sound: ' + (m ? 'off' : 'on'); G.DRIVE.sound = m ? 'off' : 'on'; localStorage.setItem('lagniappe84.drive', JSON.stringify(G.DRIVE)); } catch (e) {} });
 /* MUSIC */ $('pTapes').addEventListener('click', () => { try { AudioSys.init(); } catch (e) {} $('tapeIn').click(); });
 /* MUSIC */ $('tapeIn').addEventListener('change', e => { try { const n = AudioSys.addTapes(e.target.files); $('pTapes').textContent = n ? 'Your Tapes: ' + n + (n > 1 ? ' songs' : ' song') + ' \u00b7 add more' : 'Play your own songs'; } catch (x) {} e.target.value = ''; });
 let newArm = -Infinity; $('pNew').addEventListener('click', () => { if (performance.now() - newArm < 3000) { G.resetSave(); location.hash = ''; G.newGame(); show('pause', false); } else { newArm = performance.now(); $('pNew').textContent = 'Tap again to replace autosave'; setTimeout(() => $('pNew').textContent = 'New game', 3000); } });
@@ -1611,12 +1624,19 @@ const syncTouchArt = (() => {
 UI.labels = function () { const car = !!G.player.car; const isCop = car && (G.player.car.type === 'cop' || G.player.car.type === 'fed'); $('bAct').textContent = car ? 'EXIT' : (G.actLabel || 'ENTER'); $('bFire').textContent = car ? (S.cur === 'fist' ? 'HORN' : 'FIRE') : (S.cur === 'fist' ? 'PUNCH' : S.cur === 'sicem' ? 'SIC' : 'FIRE'); $('bAlt').textContent = car ? 'BRAKE' : 'SWAP'; $('bGas').textContent = 'GAS'; $('bRadio').style.display = car ? 'flex' : 'none'; $('bLights').style.display = isCop ? 'flex' : 'none'; $('bLights').classList.toggle('dn', !!(isCop && G.player.car.siren)); syncTouchArt(); };
 
 /* TOUCH: steering zone, left 40% of the lower screen, car only. Floating anchor where the thumb lands; dead zone 8% of the radius; soft near centre, full at edge. */
-G.DRIVE = Object.assign({ steer: 'medium', slide: 'on', cam: 'far', uiScale: '1', cb: 'off', music: 'medium', sfx: 'high', shake: 'on', subs: 'on' }, (() => { try { const v = JSON.parse(localStorage.getItem('lagniappe84.drive')); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; } })());
+G.DRIVE = Object.assign({ steer: 'medium', slide: 'on', cam: 'far', uiScale: '1', cb: 'off', music: 'medium', sfx: 'high', shake: 'on', subs: 'on', sound: 'on' }, (() => { try { const v = JSON.parse(localStorage.getItem('lagniappe84.drive')); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; } })());
 function applyUiScale() { try { const s = Number(G.DRIVE.uiScale) || 1; document.documentElement.style.setProperty('--uis', s); document.documentElement.classList.toggle('uisBig', s > 1); } catch (e) {} }
 applyUiScale();
 /* music / effects volume steps; 'medium' music (.5) and 'high' effects (.8) are audio.js's own defaults, and an unknown stored value falls back to them */
 const MUSIC_V = { off: 0, low: .25, medium: .5, high: .75, full: 1 }, SFX_V = { off: 0, low: .3, medium: .55, high: .8, full: 1 };
-function applyVolumes() { try { AudioSys.setMusicVolume(Object.prototype.hasOwnProperty.call(MUSIC_V, G.DRIVE.music) ? MUSIC_V[G.DRIVE.music] : .5); AudioSys.setSfxVolume(Object.prototype.hasOwnProperty.call(SFX_V, G.DRIVE.sfx) ? SFX_V[G.DRIVE.sfx] : .8); } catch (e) {} }
+function applyVolumes() { try { AudioSys.setMusicVolume(Object.prototype.hasOwnProperty.call(MUSIC_V, G.DRIVE.music) ? MUSIC_V[G.DRIVE.music] : .5); AudioSys.setSfxVolume(Object.prototype.hasOwnProperty.call(SFX_V, G.DRIVE.sfx) ? SFX_V[G.DRIVE.sfx] : .8);
+  // Master Sound Off used to live only as in-memory state toggled by the pSound button, so it
+  // never survived a reload (including loading a named save). Persisted here alongside the
+  // other volume prefs in 'lagniappe84.drive' and restored before AudioSys.init() runs its
+  // first applyLevels(), same as music/sfx above.
+  AudioSys.setMuted(G.DRIVE.sound === 'off');
+  const btn = document.getElementById('pSound'); if (btn) btn.textContent = 'Sound: ' + (G.DRIVE.sound === 'off' ? 'off' : 'on');
+} catch (e) {} }
 applyVolumes();
 const STEER_R = { low: 92, medium: 64, high: 44 };
 (function steerZone() {
