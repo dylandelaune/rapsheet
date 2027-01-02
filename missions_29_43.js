@@ -223,9 +223,17 @@ const STAGE2 = [
     say(['VO93', "The evidence room introduces a new kind of fear: not getting caught holding a gun, but getting caught holding a camera."]),
     { t: 'collect', keep: ['cruiser'], clean: true, txt: 'Photograph the ledger pages. No police heat.', items: [
         { at: () => TCH(), label: 'EVIDENCE ROOM LEDGER', line: 'The dates match Picou\u2019s overtime slips exactly.', f: () => lock('ledger') } ] },
-    { t: 'until', txt: 'Slip out before anyone notices you were in there.', f: (m, dt) => { m.st.q = (m.st.q || 0) + .1; S.flags.suspicion33 = Math.min(100, (S.flags.suspicion33 || 0) + 14 * (dt || 0));
-        if (S.flags.suspicion33 >= 100) { meterDelta(-10, 0); G.toast('Somebody noticed the evidence room door. Nobody says a word about it, which is worse.', 4); return true; }
-        return m.st.t > 6; } }
+    { t: 'until', txt: 'Get clear of the station.', f: (m, dt) => {
+        const room = TCH(), distance = Math.hypot(P.x - room.x, P.y - room.y);
+        const before = S.flags.suspicion33;
+        S.flags.suspicion33 = Math.min(100, before + 14 * dt);
+        if (before < 100 && S.flags.suspicion33 >= 100) {
+          meterDelta(-10, 0);
+          G.toast('Somebody noticed the evidence room door. Nobody says a word about it, which is worse.', 4);
+        }
+        if (S.flags.suspicion33 < 100) G.R.objective += ' Suspicion ' + Math.floor(S.flags.suspicion33) + '%.';
+        G.R.meter = { v: distance / (4 * W.T), label: 'DISTANCE FROM STATION', col: '#6fe0d0' };
+        return distance >= 4 * W.T; } }
   ] },
 /* ---- m34 Yvette's Complaint ---- */
 { id: 'm34', poster: 'pelican', title: "Yvette's Complaint", blurb: 'A formal complaint lands on the front desk.', start: 'police', glyph: 'T', reward: 300, time: 7,
@@ -261,16 +269,31 @@ const STAGE2 = [
 /* ---- m36 Static on the Line ---- */
 { id: 'm36', poster: 'quarter', title: 'Static on the Line', blurb: 'A recon van, a signal meter, and a patrol that won\u2019t stay away.', start: 'police', glyph: 'T', reward: 450, time: 1.5,
   steps: [
-    { t: 'do', f: (m, A) => { S.flags.signal = 0; A.V('reconvan', 'van', () => STASH(), { tag: 'RECON VAN' }); A.P('landryPatrol', 'cop', off(STASH, 220, 60), { wpn: 'fist', label: "LANDRY'S PATROL", group: 'landryPatrol', hostile: false, patrol: true }); } },
+    { t: 'do', f: (m, A) => { S.flags.signal = 0; A.V('reconvan', 'van', 'police@', { tag: 'RECON VAN', a: 0 }); } },
     say(['VO93', "Doucette wanted a wiretap on the stash house, not a confession. The recon van was supposed to be invisible. In this neighborhood, nothing parked for ten minutes was invisible."],
         ['VO93', "Landry ran a patrol past Chandler Street like clockwork. Every pass was a coin flip I hadn't agreed to make."]),
     { t: 'enter', v: 'reconvan', txt: 'Take the recon van to the stash house block off Chandler Street, near Front Levee Street.' },
-    { t: 'go', at: kerb(STASH), r: 130, veh: 'reconvan', keep: ['reconvan'], txt: 'Park the recon van near the stash house.' },
+    { t: 'go', at: kerb(STASH), r: 130, stop: true, veh: 'reconvan', keep: ['reconvan'], txt: 'Park the recon van near the stash house.' },
     say(['VO93', "I killed the engine and watched the needle twitch, like it was trying to decide whether it trusted me either."]),
-    { t: 'until', at: () => STASH(), txt: 'Hold the recon van near the stash house. Keep the signal up.', f: m => {
-        const st = m.st, d = Math.min(.1, st.t - (st.q || 0)); st.q = st.t;
-        const p = STASH(), near = Math.hypot(P.x - p.x, P.y - p.y) < 160, patrol = alive('landryPatrol').some(g => Math.hypot(g.x - P.x, g.y - P.y) < 220);
-        S.flags.signal = Math.max(0, Math.min(100, S.flags.signal + (near ? 6 : -4) * d));
+    { t: 'do', f: (m, A) => {
+        m.tapKerb = kerb(STASH)();
+        const cop = A.P('landryPatrol', 'cop', off(STASH, 12 * W.T, 0), { wpn: 'fist', label: "LANDRY'S PATROL", group: 'landryPatrol', speed: 32 });
+        cop.tx = STASH().x; // Start the sidewalk pass when recording begins.
+      } },
+    { t: 'until', keep: ['reconvan'], at: m => P.car === m.v.reconvan ? m.tapKerb : m.v.reconvan,
+      txt: 'Stay parked in the recon van.', f: (m, dt) => {
+        const v = m.v.reconvan, p = m.tapKerb, aboard = P.car === v;
+        const near = aboard && Math.hypot(v.x - p.x, v.y - p.y) < 130 + G.KERB_REACH;
+        const parked = near && Math.hypot(v.vx, v.vy) < 5;
+        S.flags.signal = Math.max(0, Math.min(60, S.flags.signal + (parked ? 6 : -4) * dt));
+        G.R.meter = { v: S.flags.signal / 60, label: 'SIGNAL', col: '#6fe0d0' };
+        if (!near) {
+          G.R.objective = aboard ? 'Return to the stash house.' : 'Get back in the recon van.';
+          m.st.t = 0; // The 50-second attempt starts over when Theo returns.
+          return false;
+        }
+        if (!parked || S.flags.signal < 12) return false; // Even a partial tap needs two seconds of signal.
+        const patrol = alive('landryPatrol').some(g => Math.hypot(g.x - v.x, g.y - v.y) < 220);
         if (patrol) { meterDelta(-5, 0); lock('wiretap-partial'); G.toast('A cruiser clocked the van. The tap is too thin to use alone.', 4); return true; }
         if (m.st.t > 50 && S.flags.signal < 60) { lock('wiretap-partial'); G.toast('Signal never held. Doucette: "Too thin to use alone."', 4); return true; }
         if (S.flags.signal >= 60) { lock('wiretap'); return true; }
