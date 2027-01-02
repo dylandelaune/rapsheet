@@ -47,7 +47,11 @@ const SIDE_A = { S: PI, N: 0, W: -PI / 2, E: PI / 2 };
 // Maps CAST keys (ui.js) to their matching NAMED_CAST_ART entry (core.js), by first name
 // (e.g. CAST.REMY is "Dalton" -> NAMED_CAST_ART.DALTON). CAST keys with no matching
 // NAMED_CAST_ART entry are left out and keep the plain CAST-derived look below.
-const CAST_NAMED_ART = { REMY: 'DALTON', GUS: 'LUKE', DIZZY: 'DIZZY', TIBOY: 'TIBOY', COLE: 'STEVE' };
+const CAST_NAMED_ART = {
+  REMY: 'DALTON', GUS: 'LUKE', DIZZY: 'DIZZY', TIBOY: 'TIBOY', COLE: 'STEVE',
+  LANDRY: 'LANDRY', PICOU: 'PICOU', REYES: 'REYES', AUCOIN: 'AUCOIN', YVETTE: 'YVETTE',
+  SUGGS: 'SUGGS', DOUCETTE: 'DOUCETTE', MAUREPAS: 'MAUREPAS', COP: 'COP'
+};
 function api(m) {
   return {
     V(name, type, at, o) { o = o || {}; const p = pos(at, m) || { x: P.x, y: P.y }; const a = o.a != null ? o.a : (p.curb && p.side ? SIDE_A[p.side] : 0);
@@ -64,6 +68,7 @@ function api(m) {
       const pal = art.palette;
       if (pal.skin) base.skin = pal.skin;
       if (pal.hair) base.hair = pal.hair;
+      if (pal.hat) base.hat = pal.hat;
       if (pal.jacket || pal.suit) base.jacket = pal.jacket || pal.suit;
       if (pal.shirt) base.shirt = pal.shirt;
       if (pal.pants || pal.denim) base.pants = pal.pants || pal.denim;

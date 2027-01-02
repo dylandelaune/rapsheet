@@ -9115,8 +9115,9 @@ window.GPTFAR={car,ped};
     const hair=rgb(o.hair || (hero ? '362219' : '342521'));
 
     const top=rgb(o.top||(cop?'203961':hero?'3a2a22':'1f5a45'));
-    const yoke=cop && o.shoulder ? rgb(o.shoulder) : null;
-    const badge=cop ? rgb('d3ac57') : gold;
+    const shoulder=o.shoulder || pal?.shoulder;
+    const yoke=shoulder ? rgb(shoulder) : null;
+    const badge=pal?.badge ? rgb(pal.badge) : cop ? rgb('d3ac57') : gold;
 
     const pants=(suit&&!o.suitPants)||dress||(track&&!o.bottom)||
       outfit==='coverall'?top:
@@ -9403,7 +9404,7 @@ window.GPTFAR={car,ped};
         [-83,105*mass,hipWidth*.89,-14],
         [12,135*mass,hipWidth,-13],
         [78,depth+9,waist+8,belly*.27],
-        [108,depth+9,waist+8,belly*.30,track?dark:cop?rgb('232329'):ink]
+        [108,depth+9,waist+8,belly*.30,track?dark:cop?rgb(pal?.belt||'232329'):ink]
       ];
 
       a.loft(pants,N,pantsRows,false,1);
@@ -9497,6 +9498,8 @@ window.GPTFAR={car,ped};
         ]);
       }
 
+      // Keep the contrasting trousers inside the new suit hems as the hips turn.
+      if(suit && pal?.shoulder) r[0]=[-86,154*mass,hipWidth+22,-7];
       a.loft(top,N,r,false,suit?1:0);
 
       if((open&&!suit)||bib) {
@@ -9626,6 +9629,9 @@ window.GPTFAR={car,ped};
       }
 
       if(cop) {
+        if(pal) for(const s of sides) {
+          a.tri(rgb(pal.shirt), [D-10,222,s*4], [D-10,222,s*57], [D+11,175,s*35]);
+        }
         a.tri(badge,
           [D+23,173,-78],
           [D+23,173,-34],
@@ -9634,6 +9640,12 @@ window.GPTFAR={car,ped};
       }
     } else if(track) {
       a.panel(cream,B+4,-18,6,D+23,126,6);
+    }
+
+    // Shield on the breast of a named officer's suit, in the existing chest batch.
+    if(suit && pal?.badge) {
+      a.panel(badge,D+22,132,21,D+9,170,21,-79);
+      a.tri(badge,[D+22,132,-100],[D+22,132,-58],[D+23,115,-79]);
     }
 
     // Small, portrait-matched colour cues in the existing chest batch.
@@ -10070,7 +10082,7 @@ window.GPTFAR={car,ped};
           a.tri(col,r[0],r[i],r[i+1]);
         }
       } else {
-        a.panel(cop?rgb('141e2d'):col,82,183,84,179,166,63);
+        a.panel(cop?rgb(pal?.brim||'141e2d'):col,82,183,84,179,166,63);
       }
 
       if(cop) {
@@ -11581,7 +11593,8 @@ window.GPTFAR={car,ped};
   }
   function styleCast(o, look, G, key) {
     const c = G.CAST[key], size = castSizes[key];
-    const cut = o.castCut = G.NAMED_CAST_ART && G.NAMED_CAST_ART[look.artKey];
+    // M41/M42 supply only the cast key when the opponent starts as a goon.
+    const cut = o.castCut = G.NAMED_CAST_ART?.[look.artKey || key];
     const pal = cut && cut.palette;
     o.beard = c.beard;
     o.glasses = c.glasses || 'none';
@@ -11589,15 +11602,15 @@ window.GPTFAR={car,ped};
     o.hairStyle = HAIRMAP[c.style] || o.hairStyle;
     o.female = !!FEM[key] || key === 'YVETTE';
     o.outfit = FEM[key] ? 'dress' : c.tie ? 'suit' : c.collar || look.jacket ? 'jacket' : 'shirt';
-    o.top = look.jacket || look.shirt || c.top;
-    o.shirt = look.jacket ? look.shirt : c.collar;
-    o.bottom = o.outfit === 'dress' ? c.top : look.pants;
+    o.top = pal?.jacket || look.jacket || look.shirt || c.top;
+    o.shirt = pal?.shirt || (look.jacket ? look.shirt : c.collar);
+    o.bottom = o.outfit === 'dress' ? c.top : pal?.pants || look.pants;
     o.chain = c.chain && pal && pal.chain;
     o.bowtie = c.bowtie;
     o.suitPants = !!(pal && pal.pants);
     o.tie = pal && pal.tie || c.tie;
     o.moustache = pal && pal.moustache || c.stache;
-    if (c.shoes) o.shoes = c.shoes;
+    o.shoes = pal?.shoes || c.shoes || o.shoes;
     if (c.style === 'hat') { o.hat = 'fedora'; o.hatColor = c.hatC; } else o.hat = 'none';
     o.build = size ? size[1] : key === 'TIBOY' ? 1.30 : key === 'DIZZY' ? .96 : 1.04;
     o.height = size ? size[0] : 1.77;
@@ -11632,6 +11645,17 @@ window.GPTFAR={car,ped};
       o.hairStyle = 'crop';
       o.shoulder = look.shoulder;
       o.shoes = look.shoes || '#1C2027';
+      // Generated patrols bypass A.look. Retain their four fits and rolled colours.
+      const uniform = G.NAMED_CAST_ART?.COP;
+      if (uniform) {
+        const pal = uniform.palette, delta = o.build - patrolSizes.Standard[1];
+        o.castCut = { height: look.copProfile ? o.height : uniform.height, palette: pal,
+          shoulders: uniform.shoulders + .74 * delta, waist: uniform.waist + 1.04 * delta,
+          upperArms: uniform.upperArms + .86 * delta };
+        o.top = look.copProfile ? look.shirt : pal.jacket;
+        o.shoulder = look.shoulder || pal.jacketHi;
+        o.hatColor = pal.hat; o.bottom = pal.pants; o.shoes = pal.shoes;
+      }
       o.glasses = look.glasses;
       if (look.moustache) o.moustache = look.hair;
     } else if (look.castKey && G.CAST && G.CAST[look.castKey]) {

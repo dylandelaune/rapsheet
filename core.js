@@ -974,7 +974,25 @@ const NAMED_CAST_ART = {
   TIBOY: { height: 1.93, shoulders: 1.30, waist: 1.12, upperArms: 1.32,
     palette: { shirt: '#252831', shirtHi: '#383C47', shirtLo: '#171B25', denim: '#385A7B', denimLo: '#29425F', shoes: '#65442F', hair: '#583721', hairHi: '#AD7440', beard: '#39261E', glasses: '#14202D', lens: '#526879' } },
   STEVE: { height: 1.88, shoulders: 1.15, waist: 1.04, upperArms: 1.14,
-    palette: { jacket: '#202632', jacketHi: '#3A4351', jacketLo: '#141A23', shirt: '#47515E', pants: '#282D38', shoes: '#191D22', hair: '#92989B', hairHi: '#BCC1C0', hairLo: '#585F64', glasses: '#101923', lens: '#405368', belt: '#1D2128' } }
+    palette: { jacket: '#202632', jacketHi: '#3A4351', jacketLo: '#141A23', shirt: '#47515E', pants: '#282D38', shoes: '#191D22', hair: '#92989B', hairHi: '#BCC1C0', hairLo: '#585F64', glasses: '#101923', lens: '#405368', belt: '#1D2128' } },
+  LANDRY: { height: 1.84, shoulders: 1.08, waist: .98, upperArms: 1.03,
+    palette: { jacket: '#303F59', jacketHi: '#637A99', jacketLo: '#1B243A', shoulder: '#425675', shirt: '#F0EBDC', pants: '#252F44', shoes: '#211C1D', tie: '#9BA4AD', badge: '#CFAB63' } },
+  PICOU: { height: 1.79, shoulders: 1.12, waist: 1.11, upperArms: 1.12,
+    palette: { jacket: '#385FA0', jacketHi: '#799CD0', jacketLo: '#203A68', shoulder: '#517CBA', shirt: '#D7E4F2', pants: '#223453', shoes: '#191D27', tie: '#1A2030', moustache: '#646064', badge: '#E1BC61' } },
+  REYES: { height: 1.82, shoulders: 1.19, waist: 1.13, upperArms: 1.17,
+    palette: { jacket: '#1E3043', jacketHi: '#536E82', jacketLo: '#111E2D', shoulder: '#2B465B', shirt: '#F4E9D0', pants: '#192634', shoes: '#181C23', tie: '#507594', badge: '#F1CA74' } },
+  AUCOIN: { height: 1.77, shoulders: 1.01, waist: 1.05, upperArms: .99,
+    palette: { jacket: '#C4A676', jacketHi: '#E8CF9F', jacketLo: '#816445', shoulder: '#D5B886', shirt: '#FFF2D7', pants: '#977A56', shoes: '#532E23', tie: '#812E39' } },
+  YVETTE: { height: 1.67, shoulders: .87, waist: .86, upperArms: .95,
+    palette: { jacket: '#935B88', jacketHi: '#D59AB9', jacketLo: '#562F52', shoulder: '#B2749E', shirt: '#EDD6DE', pants: '#392D43', shoes: '#322131' } },
+  SUGGS: { height: 1.75, shoulders: .99, waist: .97, upperArms: .98,
+    palette: { jacket: '#27384F', jacketHi: '#537395', jacketLo: '#172137', shoulder: '#395777', shirt: '#C4D8E7', pants: '#202B40', shoes: '#191C22', tie: '#263040', badge: '#C6CFD4' } },
+  DOUCETTE: { height: 1.86, shoulders: 1.09, waist: 1.00, upperArms: 1.06,
+    palette: { jacket: '#34353B', jacketHi: '#71757B', jacketLo: '#1C1E25', shoulder: '#4C4F57', shirt: '#F3F0E7', pants: '#272830', shoes: '#19191D', tie: '#62515A' } },
+  MAUREPAS: { height: 1.78, shoulders: 1.11, waist: 1.15, upperArms: 1.10,
+    palette: { jacket: '#384535', jacketHi: '#7B8962', jacketLo: '#20291F', shoulder: '#4F6047', shirt: '#EFDEB8', pants: '#38342C', shoes: '#432B20' } },
+  COP: { height: 1.79, shoulders: 1.04, waist: 1.05, upperArms: 1.04,
+    palette: { ...POLICE_SHARED, jacket: '#527BA6', jacketHi: '#6D91B4', jacketLo: '#2B4765', shirt: '#D3E0EA' } }
 };
 G.NAMED_CAST_ART = NAMED_CAST_ART;
 function makeLook(kind) {
