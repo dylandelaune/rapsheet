@@ -313,10 +313,17 @@ const STAGE2 = [
     { t: 'go', at: kerb(() => GARDENS('m39')), r: 140, veh: 'cruiser', keep: ['cruiser'], txt: "Get to Yvette's apartment at Gentilly Gardens." },
     { t: 'do', f: m => { S.flags.hitRace = (performance.now() - m.hitDriveStart - ((G.pauseAccumMs || 0) - m.hitDrivePauseMs)) / 1000; } },
     { t: 'until', txt: "Up the stairs to Yvette's door. It is over, one way or the other, in the next few seconds.", f: m => { m.st.q = (m.st.q || 0) + .1;
+        // Retryable rescue deadline: the countdown only runs once Theo is actually out of
+        // the cruiser and on foot near her door, so he can't wait this out from the driver's seat.
+        if (m.p.car) return false;
         if (m.st.t > 14) { const drive = S.flags.hitRace || 10, swing = Math.max(-1, Math.min(1, (drive - 10) / 10)) * .05;
           const lethal = S.flags.a3hit === 'fight' && Math.random() < (.15 + swing);
-          if (lethal) { S.flags.yvetteAlive = false; S.flags.lethalM39 = true; meterDelta(0, -20); }
-          else { S.flags.yvetteAlive = true; }
+          S.flags.yvetteAlive = !lethal;
+          S.flags.lethalM39 = lethal;
+          if (lethal) meterDelta(0, -20);
+          if (G.HEADLINES) G.HEADLINES[39] = lethal
+            ? HEAD[39]
+            : ['Gentilly Gardens Organizer Survives Attack', 'Yvette Prudhomme Filed Complaint Against Sergeant'];
           return true; } return false; } },
     { t: 'branch', f: () => S.flags.yvetteAlive, yes: [ say(['VO93', "We got there first. She lived. It was the only clean thing I did that whole year."]) ],
       no: [ say(['VO93', "We were seconds too slow. I have replayed those seconds more times than I've replayed anything."]) ] }
@@ -331,7 +338,11 @@ const STAGE2 = [
     { t: 'choice', key: 'a3handover', title: 'The handover', text: "Reyes wants everything you have put away since the academy. How much of it she can move on depends on how far Doucette's people still believe your reports.", opts: [
         { k: 'full', label: 'Hand over everything', sub: "She'll move on the whole thing \u2014 if she believes you." },
         { k: 'partial', label: 'Hand over what you can justify', sub: "Enough to act on. Not enough to finish it." }] },
-    { t: 'do', f: m => { if (S.flags.a3handover === 'full' && (S.flags.tfConfidence | 0) >= 25) { lock('handover'); } else { S.flags.a3handover = 'partial'; G.toast('Doucette: "I can\u2019t sell the rest of this upstairs yet."', 4); } } }
+    { t: 'do', f: m => { if (S.flags.a3handover === 'full' && (S.flags.tfConfidence | 0) >= 25) { lock('handover'); } else { S.flags.a3handover = 'partial'; G.toast('Doucette: "I can\u2019t sell the rest of this upstairs yet."', 4); } }
+      },
+    { t: 'do', f: () => { if (G.HEADLINES) G.HEADLINES[40] = S.flags.yvetteAlive
+        ? [HEAD[40][0], 'Inquiry Into Attack on Yvette Prudhomme']
+        : HEAD[40]; } }
   ] },
 /* ---- m41 Full Weight ---- */
 { id: 'm41', poster: 'pelican', title: 'Full Weight', blurb: 'A coordinated raid on the Tchoupitoulas House.', start: 'police', glyph: 'T', reward: 1500, time: 2.5,
@@ -341,17 +352,28 @@ const STAGE2 = [
         ['VO93', "I didn't answer him. Some questions you let sit so the silence can answer them for you."]),
     afoot(TCH, 'Move in on the Tchoupitoulas House from the inside.'),
     { t: 'kill', g: 'raid', txt: "Landry and his inner circle are not coming out quietly. Put them down." },
-    say(['LANDRY', "Reyes's office owns tonight. That doesn't mean she owns tomorrow."]),
-    { t: 'do', f: () => { const n = (S.flags.locker || []).length;
+    { t: 'do', f: m => { const n = (S.flags.locker || []).length;
+        // The evidence decides the case against the house. Read the captain's fate
+        // from the mission reference even if his body has already left G.peds.
+        const killed = m.p.landry2.st === 'dead';
         if (n >= 4) { S.flags.raidOutcome = 'full'; }
         else if (n >= 2) { S.flags.raidOutcome = 'partial'; G.toast('Reyes: "It\u2019s not enough to touch Maurepas."', 5); }
         else { S.flags.raidOutcome = 'disrupted'; G.toast('The house is rattled tonight. By Monday it will be the same house.', 5); }
-        S.flags.landryFate = S.flags.raidOutcome === 'full' ? 'convicted' : S.flags.raidOutcome === 'partial' ? 'indicted' : 'reassigned'; } },
-    { t: 'sayf', f: () => (S.flags.raidOutcome === 'full'
-        ? [['DOUCETTE', "Every name in that locker just became a subpoena. Landry's lawyer already knows it."]]
-        : S.flags.raidOutcome === 'partial'
-          ? [['DOUCETTE', "It's enough to break the house. It isn't enough to touch Maurepas."]]
-          : [['DOUCETTE', "We scattered them. Scattered isn't the same as gone."]]) },
+        S.flags.landryFate = killed ? 'killed' : S.flags.raidOutcome === 'full' ? 'convicted' : S.flags.raidOutcome === 'partial' ? 'indicted' : 'reassigned';
+        if (G.HEADLINES) G.HEADLINES[41] = killed ? [HEAD[41][0], 'Captain Landry Killed in Raid'] : HEAD[41]; } },
+    { t: 'sayf', f: () => S.flags.landryFate === 'killed' ? [] :
+        [['LANDRY', "Reyes's office owns tonight. That doesn't mean she owns tomorrow."]] },
+    { t: 'sayf', f: m => {
+        // Insert a speech-free card on this run only. Keep the normal Skip Scene chain.
+        if (S.flags.raidOutcome === 'full' && S.flags.landryFate === 'killed') {
+          m.steps.splice(m.i + 1, 0, card('FULL WEIGHT', 'The Evidence Locker', 'Every name in that locker just became a subpoena.', 'river'));
+          return [];
+        }
+        return S.flags.raidOutcome === 'full'
+          ? [['DOUCETTE', "Every name in that locker just became a subpoena. Landry's lawyer already knows it."]]
+          : S.flags.raidOutcome === 'partial'
+            ? [['DOUCETTE', "It's enough to break the house. It isn't enough to touch Maurepas."]]
+            : [['DOUCETTE', "We scattered them. Scattered isn't the same as gone."]]; } },
     { t: 'choice', key: 'a3maurepas', title: 'Maurepas', text: 'Maurepas is in a holding room upstairs, offering everything he has on the house. Charge him with the cops he paid, or let him walk on his testimony.', opts: [
         { k: 'take', label: 'Take Maurepas down too', sub: 'The whole arrangement, badge and bagman. It only sticks if your evidence does.' },
         { k: 'deal', label: 'Let him walk for testimony', sub: 'The cops fall. He opens again under a different name.' }] }
@@ -385,7 +407,12 @@ const STAGE2 = [
           G.toast(dog ? 'Gumbo has him by the gun arm, face down on the pavement. Picou is yours.' : 'Picou is face down on the pavement with your knee in his back. He is yours.', 5); }
         return true; } },
     { t: 'wait', s: 3.5, txt: '' },
-    { t: 'do', f: () => { if (!S.flags.picouFate) S.flags.picouFate = S.flags.lethalM39 ? 'killed' : (S.flags.a3burn === 'hold' ? 'captured' : 'escaped'); } }
+    { t: 'do', f: () => { if (!S.flags.picouFate) S.flags.picouFate = S.flags.lethalM39 ? 'killed' : (S.flags.a3burn === 'hold' ? 'captured' : 'escaped');
+        if (G.HEADLINES) G.HEADLINES[42] = S.flags.picouFate === 'captured'
+          ? ['Sgt. Picou Taken Into Custody', '9th District Inquiry Continues']
+          : S.flags.picouFate === 'killed'
+            ? ['Sgt. Picou Killed After Pursuit', '9th District Inquiry Continues']
+            : HEAD[42]; } }
   ] },
 /* ---- m43 Neutral Ground (Epilogue) ---- */
 { id: 'm43', poster: 'pelican', title: 'Neutral Ground (Epilogue)', blurb: 'What the year cost, and what it bought.', start: 'police', glyph: 'T', reward: 0, time: 8,
@@ -394,6 +421,11 @@ const STAGE2 = [
     say(['REYES', "I came into that building promising to make it worth trusting again. Whether I did is for you to decide, not me."]),
     { t: 'sayf', f: () => (S.flags.yvetteAlive ? [['YVETTE', "I filed that complaint so the next mother in Gentilly don't have to. Looks like maybe she won't."]] : [['AUCOIN', "This city owes her the truth, and I intend for it to get one."]]) },
     { t: 'sayf', f: () => { const lf = S.flags.landryFate;
+        if (lf === 'killed') {
+          const m = G.M.cur;
+          m.steps.splice(m.i + 1, 0, card('9TH DISTRICT', 'Captain Landry', 'Killed in the raid. He never stood trial.', 'wake'));
+          return [];
+        }
         return [['VO93', lf === 'convicted' ? "Landry went down with the house he built. A jury didn't need long."
           : lf === 'indicted' ? "Landry was indicted, out on bond, and still finding reporters who'd print his version."
           : "Landry got reassigned to a desk at Cypress Avenue Central \u2014 same pension, different door. Some lines don't bend. That one just moved."]]; } },

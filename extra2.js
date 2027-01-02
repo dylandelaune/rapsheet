@@ -124,5 +124,43 @@ smooth: ["New Crescent, turn that kitchen radio up. It's Saturday on Quiet Storm
   "Quiet Storm 96 wishes you a gentle drive home, wherever home's turned out to be tonight."] },
 gumbo: ["Gumbo never paid a fare. She did leave plenty on the upholstery.", "That dog had better instincts about people than I did, and she still licked every one of them.", "Gumbo considered every red light a personal insult. She told them so.", "She fought the windshield wipers for a block and a half. The wipers won.", "I bought her a red collar. She was so proud she walked into a door.", "Gumbo made one exception, for the Professor. The Professor had sandwiches. Then he didn't. Oops.", "She slept through gunfire but woke up for a potato chip.", "The only partner I ever had who didn't ask for a percentage.", "Gumbo tried to jump in the back seat and landed in the front. She acted like that was the plan.", "Malinois are supposed to be police dogs. Gumbo would have confessed for a biscuit.", "She chased her tail at every stop sign. Caught it once. Didn't know what to do next.", "Gumbo knocked over a sno-ball stand saying hello. If a dog could say oops, that was it.", "Whatever kind of man I became, that dog came running so hard she fell down."]
 };
+// Dialogue uses the speaker ID and verbatim line as its voice key. Date
+// only the visible names. machine() increments stl before the intro plays.
+const in93 = () => G.era93 && G.era93();
+function caption(key, label) {
+  const speaker = G.CAST && G.CAST[key];
+  if (!speaker) return;
+  const original = speaker.name;
+  Object.defineProperty(speaker, 'name', { enumerable: true, configurable: true,
+    get() { return (in93() && label()) || original; } });
+}
+function tapeYear() {
+  if ((G.M && G.M.cur) || !G.S.flags.stl) return '';
+  return G.S.flags.stl <= 2 ? '1984' : '1985';
+}
+caption('VO', () => { const year = tapeYear(); return year && 'Dalton \u00b7 Flashback ' + year; });
+caption('STL', () => { const year = tapeYear(); return year && 'St. Louis \u00b7 Tape ' + year; });
+caption('REMY', () => {
+  const job = G.M && G.M.cur && G.M.cur.def;
+  return job && job.side === 'job' && job.flashbackYear && 'Dalton \u00b7 ' + job.flashbackYear;
+});
+// tickVoices supplies fixed prefixes. Keep the normal toast queue, duration
+// and driving controls. Only the original prefixes trigger voice.js, so play
+// the existing Dalton clip by its exact key and leave new bulletins unvoiced.
+G.X2.silentNews = new Set();
+const toast = G.toast;
+if (toast) G.toast = function (text, seconds) {
+  if (typeof text === 'string') {
+    if (text.startsWith('RADIO NEWS: ') && G.X2.silentNews.has(text.slice(12))) {
+      return toast.call(this, 'RADIO NEWS \u00b7 ' + text.slice(12), seconds);
+    }
+    if (text.startsWith('DALTON: ') && in93()) {
+      const line = text.slice(8);
+      if (window.VoiceSys && VoiceSys.has('VO', line)) VoiceSys.say('VO', line, { prio: 2 });
+      return toast.call(this, 'FLASHBACK \u00b7 1984\u201385 \u00b7 ' + text, seconds);
+    }
+  }
+  return toast.apply(this, arguments);
+};
 if (window.FLAVOR && window.FLAVOR.radio) { for (var k in G.X2.dj) window.FLAVOR.radio[k] = G.X2.dj[k]; }
 })();

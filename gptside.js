@@ -802,6 +802,23 @@ say(
 ]
 }
 ];
+// These are Dalton's jobs. The catalog persists across saves and era
+// changes, so resolve the offer and opening poster when the player sees them.
+jobs.forEach(function (job) {
+  const original = job.blurb;
+  const year = job.start === 'fair' ? '1984' : '1984\u201385';
+  const label = 'DALTON FLASHBACK \u00b7 ' + year;
+  job.flashbackYear = year;
+  job.chapter = { over: label, title: 'New Crescent' };
+  Object.defineProperties(job, {
+    blurb: { enumerable: true, configurable: true, get() {
+      return G.era93 && G.era93() ? label + ' \u2014 ' + original : original;
+    } },
+    poster: { enumerable: true, configurable: true, get() {
+      return G.era93 && G.era93() ? (job.start === 'fair' ? 'fair' : 'quarter') : undefined;
+    } }
+  });
+});
 var collectibles = {
   id: 'side_last_band',
   title: 'Walking Daddy Home',
