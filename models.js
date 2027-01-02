@@ -7934,7 +7934,7 @@ function posePed(g, s) {
     var o = { skin: L.skin, hair: L.hair, top: L.jacket || L.shirt, bottom: L.pants, shoes: L.shoes }, h = 0, i, s = '' + L.shirt + L.pants + L.hair + L.skin;
     for (i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     o.outfit = L.jacket ? 'jacket' : 'shirt'; o.build = [.92, 1, 1.08, 1.2][h % 4];
-    if (L.shirt === '#3a5fa8' && L.hat === '#1f2f5a') { o.outfit = 'police'; o.hat = 'cap'; o.hatColor = L.hat; return o; }
+    if (L.kind === 'cop' || L.castKey === 'COP' || (L.shirt === '#3a5fa8' && L.hat === '#1f2f5a')) { o.outfit = 'police'; o.hat = 'cap'; o.hatColor = L.hat; return o; }
     if (L.hat) { o.hat = lum(L.hat) > .4 ? 'straw' : (h >> 3) % 2 ? 'cap' : 'fedora'; o.hatColor = L.hat; }
     if (L.beads) { o.outfit = (h >> 2) % 3 ? 'shirt' : 'band'; return o; }
     if (!L.jacket && L.pants !== '#2b2b33' && L.pants !== '#2a1a0e') {                    // street crowd only: the cast keeps its own clothes
@@ -9089,7 +9089,11 @@ window.GPTFAR={car,ped};
     const short=dress||outfit==='shirt'||cop;
     const band=outfit==='band';
 
-    const h=hero?1.8:
+    // The authored dimensions are relative to the standard adult, including the
+    // player's already-broad shoulders. Apply them once, before constructing joints.
+    const cut=o.castCut;
+    const pal=cut && cut.palette;
+    const h=cut?cut.height:hero?1.8:
       Math.max(1.55,Math.min(1.95,o.height||1.76));
 
     const b=hero?1:
@@ -9110,17 +9114,17 @@ window.GPTFAR={car,ped};
     let skin = bodySkin;
     const hair=rgb(o.hair || (hero ? '362219' : '342521'));
 
-    const top=rgb(
-      cop?'203961':o.top||(hero?'3a2a22':'1f5a45')
-    );
+    const top=rgb(o.top||(cop?'203961':hero?'3a2a22':'1f5a45'));
+    const yoke=cop && o.shoulder ? rgb(o.shoulder) : null;
+    const badge=cop ? rgb('d3ac57') : gold;
 
-    const pants=suit||dress||(track&&!o.bottom)||
+    const pants=(suit&&!o.suitPants)||dress||(track&&!o.bottom)||
       outfit==='coverall'?top:
       rgb(o.bottom || (cop ? '16253e' : hero ? '303137' : '2f3a4f'));
 
     const shoe=rgb(o.shoes || (hero ? '2b201b' : '28232a'));
-    const dark=tint(top,.65);
-    const light=tint(top,1.19);
+    const dark=pal ? rgb(pal.jacketLo||pal.suitLo||pal.shirtLo) : tint(top,.65);
+    const light=pal ? rgb(pal.jacketHi||pal.suitHi||pal.shirtHi) : tint(top,1.19);
 
     let hash=0;
 
@@ -9155,10 +9159,10 @@ window.GPTFAR={car,ped};
     const N=low?4:hi?8:6;
     const M=low?4:6;
 
-    const W=(hero?207:female?164:184)*(1+.74*(b-1));
+    const W=cut?184*cut.shoulders:(hero?207:female?164:184)*(1+.74*(b-1));
     const H=(female?103:94)*(1+.59*(b-1));
 
-    const waist=(hero?148:female?135:150)*mass;
+    const waist=cut?150*cut.waist:(hero?148:female?135:150)*mass;
     const depth=(hero?117:115)*mass;
     const hipWidth=(female?198:183)*mass;
 
@@ -9171,7 +9175,7 @@ window.GPTFAR={car,ped};
     const bald=style==='bald';
     const fed=hat==='fedora'||hat==='straw';
 
-    const hatCol=cop?top:
+    const hatCol=cop?(o.hatColor?rgb(o.hatColor):top):
       rgb(o.hatColor||(hat==='straw'?'dfbd76':'433a37'));
 
     const bib=!!o.apron;
@@ -9248,6 +9252,7 @@ window.GPTFAR={car,ped};
       }
 
       const k=limbSize;
+      const arm=cut?1.22*cut.upperArms:k;
 
       const seat=shell(pelvis,pants,3,[
         [
@@ -9277,7 +9282,7 @@ window.GPTFAR={car,ped};
 
       if(bib||open||band||cop||track) {
         body.panel(
-          bib?white:band||cop?gold:cream,
+          bib?white:band||cop?badge:o.shirt?rgb(o.shirt):cream,
           D+belly*.5+6,-17,bib?115:open?39:18,
           D+belly*.13,199,bib?76:open?45:32
         );
@@ -9323,8 +9328,8 @@ window.GPTFAR={car,ped};
         const wrist=j['wrist'+t];
 
         shell(j['shoulder'+t],top,3,[
-          [-348,51*k,47*k],
-          [26,65*k,58*k]
+          [-348,51*arm,47*arm],
+          [26,65*arm,58*arm]
         ],2);
 
         shell(j['elbow'+t],short?skin:top,3,[
@@ -9398,7 +9403,7 @@ window.GPTFAR={car,ped};
         [-83,105*mass,hipWidth*.89,-14],
         [12,135*mass,hipWidth,-13],
         [78,depth+9,waist+8,belly*.27],
-        [108,depth+9,waist+8,belly*.30,track?dark:ink]
+        [108,depth+9,waist+8,belly*.30,track?dark:cop?rgb('232329'):ink]
       ];
 
       a.loft(pants,N,pantsRows,false,1);
@@ -9457,12 +9462,12 @@ window.GPTFAR={car,ped};
 
     // LOWER TORSO
 
-    const daltonShirt = hero && o.shirt ? rgb(o.shirt) : cream;
+    const daltonShirt = o.shirt ? rgb(o.shirt) : cream;
     a=batch(spine);
 
     if(hero) {
-      // Cream shirt below the knit waistband.
-      a.loft(daltonShirt,N,[
+      // Dalton wears an untucked shirt. Theo has a dark waistband.
+      a.loft(o.theo?dark:daltonShirt,N,[
         [-4,depth+19,waist+18],
         [31,depth+14,waist+15]
       ],false,0);
@@ -9495,7 +9500,7 @@ window.GPTFAR={car,ped};
       a.loft(top,N,r,false,suit?1:0);
 
       if((open&&!suit)||bib) {
-        const C=bib?white:cream;
+        const C=bib?white:daltonShirt;
         const w=bib?waist*.93:32;
 
         a.panel(C,
@@ -9525,7 +9530,7 @@ window.GPTFAR={car,ped};
     a.loft(top,N,[
       [-18,D,wx+(hero?21:11),belly*.58],
       [126,(D+16)*shoulderCut,U*shoulderCut,3,accentBand('shoulder-yoke',null)],
-      [211,D-10,U+2,-4,hero?light:top],
+      [211,D-10,U+2,-4,yoke||(hero?light:top)],
       [269,76*neckSize,84*neckSize,-5,accentBand('collar',hero?light:top)]
     ],false,2);
 
@@ -9550,7 +9555,7 @@ window.GPTFAR={car,ped};
       }
 
       if(suit) {
-        const tie=rgb('b5432e');
+        const tie=rgb(o.tie||'b5432e');
 
         a.panel(tie,B+14,24,10,D+25,126,14);
         a.panel(tie,D+25,126,14,D-7,217,9);
@@ -9621,7 +9626,7 @@ window.GPTFAR={car,ped};
       }
 
       if(cop) {
-        a.tri(gold,
+        a.tri(badge,
           [D+23,173,-78],
           [D+23,173,-34],
           [D+25,129,-56]
@@ -9629,6 +9634,19 @@ window.GPTFAR={car,ped};
       }
     } else if(track) {
       a.panel(cream,B+4,-18,6,D+23,126,6);
+    }
+
+    // Small, portrait-matched colour cues in the existing chest batch.
+    if (o.chain) {
+      const chain=rgb(o.chain);
+      for(const s of sides) {
+        a.quad(chain, [D+23,116,0], [D+23,128,0],
+          [D-5,230,s*54], [D-3,222,s*62]);
+      }
+    }
+    if (o.bowtie) {
+      const knot=rgb(o.bowtie);
+      for(const s of sides) a.tri(knot, [D+5,215,0], [D+1,196,s*44], [D+1,234,s*44]);
     }
 
     // White apron bib and neck straps.
@@ -9852,7 +9870,7 @@ window.GPTFAR={car,ped};
     // The rear contour expands at the occiput and then rounds
     // into the crown. Dalton gets a shallow forward lift.
 
-    if (hero) {
+    if (hero && !o.theo) {
       daltonHair(a, hair, hi);
     } else if(!bald) {
       // Tier 2: when a weighted hair profile (o.hairProfile) picked crown/side/rear
@@ -9901,8 +9919,10 @@ window.GPTFAR={car,ped};
 
     // BEARD AND MOUSTACHE
 
-    if (hero) {
+    if (hero && !o.theo) {
       daltonStubble(a);
+    } else if(o.moustache) {
+      a.panel(rgb(o.moustache),104,43,31,105,58,25);
     } else if(o.beard) {
       const beard=rgb(o.beard);
 
@@ -10050,11 +10070,11 @@ window.GPTFAR={car,ped};
           a.tri(col,r[0],r[i],r[i+1]);
         }
       } else {
-        a.panel(cop?ink:col,82,183,84,179,166,63);
+        a.panel(cop?rgb('141e2d'):col,82,183,84,179,166,63);
       }
 
       if(cop) {
-        a.tri(gold,
+        a.tri(badge,
           [136,218,-17],
           [136,218,17],
           [129,240,0]
@@ -10139,7 +10159,13 @@ window.GPTFAR={car,ped};
         sleeve.splice(-1,0,[17,60,52]);
       }
 
-      limb(top, armProfile(sleeve, -150, 185, .14));
+      if(yoke) sleeve[sleeve.length-1][4]=yoke;
+      if(cut && !hero) {
+        // Scale the sleeve independently of the forearm, hand, and leg thickness.
+        const fit=1.22*cut.upperArms/limbSize;
+        for(const r of sleeve) { r[1]*=fit; r[2]*=fit; }
+      }
+      limb(top, armProfile(sleeve, -150, 185, cut?cut.upperArms-1:.14));
       a.finish();
 
       // FOREARM
@@ -11521,26 +11547,96 @@ window.GPTFAR={car,ped};
   'use strict';
   var T = window.THREE, M = window.G3M; if (!T || !M) return;
   var K = 26 / 1.8, OLD = { ped: M.ped, posePed: M.posePed, dog: M.dog, busker: M.busker }, inBusk = false;
-  function isTiboy(L) { return L.skin === '#d99a70' && L.hair === '#583721'; }      // CAST.TIBOY in ui.js
   function lin(o) { o.traverse(function (m) { var g = m.isMesh && m.geometry, c = g && g.attributes.color, a, i, v; if (!c || g.userData.lin) return; g.userData.lin = 1; a = c.array; for (i = 0; i < a.length; i++) { v = a[i]; a[i] = v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); } c.needsUpdate = true; }); return o; }   // Astra's colours are sRGB; the engine's vertex colours are linear
   var HAIRMAP = { pomp: 'short', slick: 'slick', sides: 'crop', shag: 'long', curls: 'curls', bald: 'bald', crop: 'crop', big: 'curls', wrap: 'curls', hat: 'short' }, FEM = { MAWMAW: 1, CLO: 1, ODESSA: 1, CELESTE: 1, JOLENE: 1 };
-  function castOf(L) { var C = window.G && window.G.CAST, k, c; if (!C) return null; for (k in C) { c = C[k]; if (k !== 'REMY' && k !== 'VO' && k !== 'GUMBO' && k !== 'STL' && c.skin === L.skin && c.hair === L.hair) { c.key = k; return c; } } return null; }   // story cast by their ui.js colours (TIBOY is skin #d99a70, hair #583721)
+  // Authored supporting cast. Values are height in metres and the existing build parameter.
+  const castSizes = {
+    SIL:[1.75,1.14], DEACON:[1.84,.87], BOUCH:[1.78,1.28], PROF:[1.73,.94],
+    CLO:[1.63,1.03], MAWMAW:[1.58,1.05], ODESSA:[1.64,1.01], CELESTE:[1.69,.93],
+    TOOKIE:[1.72,1.02], JOLENE:[1.66,.95], EARL:[1.79,1.09], ROYCE:[1.81,1.09],
+    VACHON:[1.76,1.13], PICOU:[1.79,1.10], LANDRY:[1.84,1.04], REYES:[1.82,1.16],
+    YVETTE:[1.67,.97], AUCOIN:[1.77,1.02], SUGGS:[1.75,1.01], DOUCETTE:[1.86,1.06], MAUREPAS:[1.78,1.12]
+  };
+  const patrolSizes = { Rookie:[1.75,.97], Standard:[1.79,1.05], Veteran:[1.77,1.14], Broad:[1.84,1.23] };
+  function styleHero(o, look, G) {
+    // S.mi can advance during the last dialogue of m28. Keep Dalton through the final card.
+    const cur = G.M && G.M.cur;
+    o.theo = !!(G.era93 && G.era93() && !(cur && cur.def && cur.def.id === 'm28'));
+    o.castCut = G.NAMED_CAST_ART && G.NAMED_CAST_ART[o.theo ? 'THEO' : 'DALTON'];
+    if (!o.castCut) return;
+    const pal = o.castCut.palette, base = G.OUTFIT_PRESETS && G.OUTFIT_PRESETS[0];
+    if (o.theo) {
+      // The narrator portrait is authoritative for Theo's face and cropped dark hair.
+      const face = G.CAST && G.CAST.VO93;
+      o.skin = face && face.skin || '#8a5a3a';
+      o.hair = face && face.hair || '#1a1410';
+      o.hairStyle = 'crop';
+      o.glasses = look.glasses || 'none';
+      o.top = pal.jacket;
+    }
+    // A purchased outfit stays visible in either era.
+    if (base && look.shirt === base.shirt && look.pants === base.pants && look.shoes === base.shoes) {
+      o.shirt = pal.shirt; o.bottom = pal.pants; o.shoes = pal.shoes;
+    }
+  }
+  function styleCast(o, look, G, key) {
+    const c = G.CAST[key], size = castSizes[key];
+    const cut = o.castCut = G.NAMED_CAST_ART && G.NAMED_CAST_ART[look.artKey];
+    const pal = cut && cut.palette;
+    o.beard = c.beard;
+    o.glasses = c.glasses || 'none';
+    o.apron = !!c.apron;
+    o.hairStyle = HAIRMAP[c.style] || o.hairStyle;
+    o.female = !!FEM[key] || key === 'YVETTE';
+    o.outfit = FEM[key] ? 'dress' : c.tie ? 'suit' : c.collar || look.jacket ? 'jacket' : 'shirt';
+    o.top = look.jacket || look.shirt || c.top;
+    o.shirt = look.jacket ? look.shirt : c.collar;
+    o.bottom = o.outfit === 'dress' ? c.top : look.pants;
+    o.chain = c.chain && pal && pal.chain;
+    o.bowtie = c.bowtie;
+    o.suitPants = !!(pal && pal.pants);
+    o.tie = pal && pal.tie || c.tie;
+    o.moustache = pal && pal.moustache || c.stache;
+    if (c.shoes) o.shoes = c.shoes;
+    if (c.style === 'hat') { o.hat = 'fedora'; o.hatColor = c.hatC; } else o.hat = 'none';
+    o.build = size ? size[1] : key === 'TIBOY' ? 1.30 : key === 'DIZZY' ? .96 : 1.04;
+    o.height = size ? size[0] : 1.77;
+  }
   function hashOf(L) { var s = '' + L.shirt + L.pants + L.hair + L.skin + (L.hat || ''), h = 7, i; for (i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return h; }
   M.ped = function (look, q) {
     var GP = window.GPTPEOPLE; look = look || {};
     if (!GP || inBusk || !M._outfitOf) return OLD.ped(look, q);
+    const G = window.G || {};
+    // Two standoffs spawn a plain goon. Match only that actor's exact look object
+    // during mesh construction, leaving the mission and other goons untouched.
+    const m = G.M && G.M.cur;
+    if (q !== 2 && !look.castKey && m && m.def && m.p) {
+      const key = m.def.id === 'm41' && m.p.landry2 && m.p.landry2.look === look ? 'LANDRY' :
+        m.def.id === 'm42' && m.p.picou5 && m.p.picou5.look === look ? 'PICOU' : null;
+      const c = key && G.CAST && G.CAST[key];
+      if (c) look = { castKey: key, skin: c.skin, hair: c.hair, shirt: c.top, pants: '#2b2b33' };
+    }
     var o = M._outfitOf(look), h = hashOf(look), hero = q === 2, g = new T.Group(), body;
     o.hero = hero; if (hero) { o.shirt = look.shirt; o.glasses = look.glasses || 'clear'; if (look.hat) { o.hat = look.hat; o.hatColor = look.hatColor; } if (look.outfit) o.outfit = look.outfit; if (look.hairStyle) o.hairStyle = look.hairStyle; } o.lod = q === 0 ? 1 : q === 3 ? 2 : 0; o.female = o.outfit === 'dress' || (!hero && !look.hat && !look.jacket && (h >>> 9) % 5 === 0 && o.outfit === 'shirt');   // COOLER-DALTON: pass sunglasses (direction A) / hat (direction B) through to the hero look
     o.height = hero ? 1.8 : o.female ? 1.57 + ((h >>> 4) % 17) / 100 : 1.68 + ((h >>> 4) % 23) / 100;
-    // Archetype build tables: cop/goon read slightly broader/stockier than the average
-    // civilian (~5-14% up), giving each kind a distinct silhouette; a look with no
-    // (or unrecognized) kind falls back to the original civilian table unchanged.
-    var BUILD_TABLE = { cop: [.95, 1.05, 1.1, 1.18, 1.26], goon: [1.0, 1.08, 1.14, 1.2, 1.3] };
-    var buildTable = (!hero && look.kind && BUILD_TABLE[look.kind]) || [.9, 1, 1, 1.08, 1.2];
+    // Keep the existing goon and generic civilian build distributions.
+    var buildTable = look.kind === 'goon' ? [1.0, 1.08, 1.14, 1.2, 1.3] : [.9, 1, 1, 1.08, 1.2];
     o.build = hero ? 1 : buildTable[(h >>> 13) % 5];
     if (look.pomp || hero) o.hairStyle = 'short';
-    var c = hero ? null : castOf(look);
-    if (!hero && !c) {   // Tier 2: generic-civilian-only hair/facial-hair/accessory data, never applied to cast/police
+    if (hero) styleHero(o, look, G);
+    else if (o.outfit === 'police') {
+      const size = patrolSizes[look.copProfile] || patrolSizes.Standard;
+      o.height = size[0] + (((h >>> 4) % 7) - 3) * .01;
+      o.build = size[1];
+      o.female = false;
+      o.hairStyle = 'crop';
+      o.shoulder = look.shoulder;
+      o.shoes = look.shoes || '#1C2027';
+      o.glasses = look.glasses;
+      if (look.moustache) o.moustache = look.hair;
+    } else if (look.castKey && G.CAST && G.CAST[look.castKey]) {
+      styleCast(o, look, G, look.castKey);
+    } else {
       if (look.female != null) o.female = !!look.female;
       if (look.beard) o.beard = look.beard;
       if (look.glasses) o.glasses = look.glasses;
@@ -11549,9 +11645,6 @@ window.GPTFAR={car,ped};
       if (look.shirtCut) o.shirtCut = look.shirtCut;
       if (look.trouserCut) o.trouserCut = look.trouserCut;
     }
-    if (c) { o.beard = c.beard || null; o.glasses = c.glasses || 'none'; o.apron = !!c.apron; o.hairStyle = HAIRMAP[c.style] || o.hairStyle; o.female = !!FEM[c.key]; o.outfit = o.female ? 'dress' : c.collar ? (c.tie || c.bowtie ? 'suit' : 'jacket') : 'shirt'; o.top = c.top; if (c.shoes) o.shoes = c.shoes; if (o.outfit !== 'shirt') o.bottom = o.female ? c.top : '#2b2b33';
-      if (c.style === 'hat') { o.hat = 'fedora'; o.hatColor = c.hatC; } else o.hat = 'none';
-      o.build = c.key === 'TIBOY' ? 1.38 : c.key === 'BOUCH' ? 1.28 : c.thin ? .87 : c.key === 'SIL' ? 1.14 : o.female ? .95 : 1.04; o.height = c.key === 'TIBOY' ? 1.93 : o.female ? 1.62 : c.thin ? 1.84 : 1.77; if (c.key === 'TIBOY') o.bottom = '#385a7b'; }
     body = lin(GP.person(o)); body.scale.setScalar(K); g.add(body); g.userData.gp = body; g.userData.hero = hero;
     return g;
   };

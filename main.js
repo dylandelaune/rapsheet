@@ -56,8 +56,11 @@ function api(m) {
     P(name, kind, at, o) { o = o || {}; const p = freeSpot(pos(at, m)); const e = G.makePed(kind, p.x, p.y, Object.assign({ mission: true, name }, o)); if (o.invuln) e.invuln = true; e.keep = true; m.p[name] = e; return e; },
     look(key) {
       const d = G.CAST[key]; const base = { skin: d.skin, shirt: d.top, hair: d.hair, hat: d.style === 'hat' ? d.hatC : (d.style === 'wrap' ? d.hair : null), pants: '#2b2b33', pomp: d.style === 'pomp' };
+      // Preserve the speaker ID. Palette overrides can change both skin and hair.
+      base.castKey = key;
       const art = G.NAMED_CAST_ART && G.NAMED_CAST_ART[CAST_NAMED_ART[key]];
       if (!art) return base;
+      base.artKey = CAST_NAMED_ART[key];
       const pal = art.palette;
       if (pal.skin) base.skin = pal.skin;
       if (pal.hair) base.hair = pal.hair;
@@ -243,6 +246,8 @@ function pass() {
   S.flags.daltonCash = S.money;
   S.money = THEO_CASH;
   }
+  // Refresh once after Dalton's final card. Loading a save already rebuilds through enterPlay().
+  if (def.id === 'm28' && G.rebuildPlayerMesh) G.rebuildPlayerMesh();
   if (def.id !== 'm43') UI.banner('JOB DONE', def.title + (def.reward ? '  \u00b7  +$' + def.reward.toLocaleString('en-US') : ''), false, 3600); try { AudioSys.sting('pass'); } catch (e) {}
   const mn = +def.id.slice(1), X = G.X2 || {}; if (window.AudioSys?.getStation() >= 0 && X.radio_news && X.radio_news[mn]) { const n = X.radio_news[mn]; M.news = typeof n === 'function' ? n() : n; } { const ch = { 3: 1, 6: 2, 9: 3, 11: 4, 13: 5, 18: 6, 23: 7, 26: 8 }[mn]; if (ch && X.reflections) M.reflect = X.reflections[ch]; }
   const H = G.HEADLINES && G.HEADLINES[def.id.slice(1)]; if (H) setTimeout(() => { if (G.state === 'play') { G.toast('THE CRESCENT COURIER: ' + H[0], 8); if (H[1]) G.toast('ALSO TODAY: ' + H[1], 8); } }, 4200);
