@@ -117,6 +117,15 @@ UI.portrait = portrait;
 
 /* ---------- dialogue ---------- */
 let dlg = null;
+UI.abortDialogue = function () {
+  dlg = null;
+  show('dialog', false);
+  $('dialog').classList.remove('drv');
+  show('bars', false);
+  clearTimeout(cardT);
+  cardCb = null;
+  if (G.state === 'card') { show('card', false); UI.dropPoster($('card')); }
+};
 UI.dialog = function (lines, cb) {
   if (!lines || !lines.length) { cb && cb(); return; }
   // Driving dialogue (e.g. a handler calling in) must never take over the drive screen:
@@ -162,7 +171,7 @@ $('dialog').addEventListener('pointerdown', e => { if (e.target.id === 'dskip') 
 // Skip Scene must clear the whole scripted scene, not just this dialog box: the mission
 // runner's next() chains several say/sayf/card steps into one cutscene, so flag the chain
 // to fast-forward and let it run until a step that needs player input turns the flag back off.
-$('dskip').addEventListener('click', e => { e.stopPropagation(); if (dlg) { G.skipScene = true; endDialog(); } });
+$('dskip').addEventListener('click', e => { e.stopPropagation(); if (dlg && G.state !== 'pause') { G.skipScene = true; endDialog(); } });
 UI.playChrome = function (on) { show('touch', on); show('bPause', on); show('keys', on && !G.keysSeen); if (on) { const a = document.activeElement; if (a && a.tagName === 'BUTTON') a.blur(); } /* A11Y: no focus left on a closed menu's button */ };
 
 /* ---------- cards, banners, fades ---------- */
@@ -1149,14 +1158,14 @@ active = instance;
 instance.reset();
 };
 })();
-UI.pause = function () { if (G.state !== 'play') return; G.state = 'pause'; G.pauseStarted = performance.now(); UI.playChrome(false); show('pause', true); UI.bigMap($('mapcv')); try { AudioSys.duck(.8); AudioSys.engine(false); AudioSys.siren(false, 0); } catch (e) {}
+UI.pause = function () { if (G.state !== 'play') return; G.state = 'pause'; G.pauseStarted = performance.now(); window.VoiceSys?.pause(true); UI.playChrome(false); show('pause', true); UI.bigMap($('mapcv')); try { AudioSys.duck(.8); AudioSys.engine(false); AudioSys.siren(false, 0); } catch (e) {}
   const st = $('pStory'); st.innerHTML = ''; const M = G.MISSIONS || []; const h = document.createElement('h3'); h.textContent = 'Jobs done: ' + Math.min(S.mi, M.length) + ' of ' + M.length + ' \u00b7 Doubloons: ' + S.dbl.length + ' of ' + (G.DBL ? G.DBL.length : 30);
   // Overall = items done / items total across story jobs, doubloons and the four side counts (G.SIDE.progress), floored; left off until the side data exists.
   try { const sp = G.SIDE && G.SIDE.progress; if (sp && G.DBL) { let d = Math.max(0, Math.min(S.mi | 0, M.length)) + G.DBL.filter(x => S.dbl.includes(x.id)).length, t = M.length + G.DBL.length; for (const k in sp) { d += Math.max(0, Math.min(sp[k][0], sp[k][1])); t += sp[k][1]; } if (t > 0 && d >= 0) h.textContent += ' \u00b7 Overall:\u00a0' + Math.max(0, Math.min(100, Math.floor(100 * d / t))) + '%'; } } catch (e) { }
   st.appendChild(h);
   M.forEach((m, i) => { if (m.id === 'm1' || m.id === 'm15' || m.id === 'm29') { const a = document.createElement('p'); a.textContent = m.id === 'm1' ? 'ACT ONE \u00b7 1984\u201385' : m.id === 'm15' ? 'ACT TWO \u00b7 HURRICANE SEASON \u00b7 1985' : 'STAGE TWO \u00b7 THIN BLUE LINE \u00b7 1993'; a.style.cssText = 'color:#ffd95a;letter-spacing:.08em;margin-top:10px;opacity:.85'; st.appendChild(a); } const p = document.createElement('p'); p.textContent = (i < S.mi ? '\u2713 ' : i === S.mi ? '\u25b8 ' : '\u00b7 ') + (i <= S.mi ? m.title + ' \u2014 ' + m.blurb : '???'); p.style.color = i < S.mi ? '#b8f0a8' : i === S.mi ? '#ffd95a' : '#777'; st.appendChild(p); });
   const gl = $('pGloss'); if (!gl.firstChild && window.FLAVOR) { const dl = document.createElement('dl'); FLAVOR.glossary.forEach(g => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = g.term; dd.textContent = g.meaning; dl.appendChild(dt); dl.appendChild(dd); }); gl.appendChild(dl); const h3 = document.createElement('h3'); h3.textContent = 'The Crescent Courier'; gl.appendChild(h3); FLAVOR.news.forEach(n => { const p = document.createElement('p'); p.textContent = n; gl.appendChild(p); }); } };
-UI.resume = function () { if (G.state !== 'pause') return; stopKeyListen(); show('pause', false); G.state = 'play'; G.pauseAccumMs = (G.pauseAccumMs || 0) + (performance.now() - G.pauseStarted); UI.playChrome(true); try { AudioSys.duck(0); } catch (e) {} };
+UI.resume = function () { if (G.state !== 'pause') return; stopKeyListen(); show('pause', false); G.state = 'play'; G.pauseAccumMs = (G.pauseAccumMs || 0) + (performance.now() - G.pauseStarted); UI.playChrome(true); try { AudioSys.duck(dlg ? .6 : 0); } catch (e) {} window.VoiceSys?.pause(false); };
 const case84 = $('case84');
 
 function open84() {
@@ -1627,12 +1636,13 @@ const syncTouchArt = (() => {
 UI.labels = function () { const car = !!G.player.car; const isCop = car && (G.player.car.type === 'cop' || G.player.car.type === 'fed'); $('bAct').textContent = car ? 'EXIT' : (G.actLabel || 'ENTER'); $('bFire').textContent = car ? (S.cur === 'fist' ? 'HORN' : 'FIRE') : (S.cur === 'fist' ? 'PUNCH' : S.cur === 'sicem' ? 'SIC' : 'FIRE'); $('bAlt').textContent = car ? 'BRAKE' : 'SWAP'; $('bGas').textContent = 'GAS'; $('bRadio').style.display = car ? 'flex' : 'none'; $('bLights').style.display = isCop ? 'flex' : 'none'; $('bLights').classList.toggle('dn', !!(isCop && G.player.car.siren)); syncTouchArt(); };
 
 /* TOUCH: steering zone, left 40% of the lower screen, car only. Floating anchor where the thumb lands; dead zone 8% of the radius; soft near centre, full at edge. */
-G.DRIVE = Object.assign({ steer: 'medium', slide: 'on', cam: 'far', uiScale: '1', cb: 'off', music: 'medium', sfx: 'high', shake: 'on', subs: 'on', sound: 'on' }, (() => { try { const v = JSON.parse(localStorage.getItem('lagniappe84.drive')); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; } })());
+G.DRIVE = Object.assign({ steer: 'medium', slide: 'on', cam: 'far', uiScale: '1', cb: 'off', music: 'medium', chapter: 'high', sfx: 'high', shake: 'on', subs: 'on', sound: 'on' }, (() => { try { const v = JSON.parse(localStorage.getItem('lagniappe84.drive')); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; } })());
 function applyUiScale() { try { const s = Number(G.DRIVE.uiScale) || 1; document.documentElement.style.setProperty('--uis', s); document.documentElement.classList.toggle('uisBig', s > 1); } catch (e) {} }
 applyUiScale();
 /* music / effects volume steps; 'medium' music (.5) and 'high' effects (.8) are audio.js's own defaults, and an unknown stored value falls back to them */
 const MUSIC_V = { off: 0, low: .25, medium: .5, high: .75, full: 1 }, SFX_V = { off: 0, low: .3, medium: .55, high: .8, full: 1 };
 function applyVolumes() { try { AudioSys.setMusicVolume(Object.prototype.hasOwnProperty.call(MUSIC_V, G.DRIVE.music) ? MUSIC_V[G.DRIVE.music] : .5); AudioSys.setSfxVolume(Object.prototype.hasOwnProperty.call(SFX_V, G.DRIVE.sfx) ? SFX_V[G.DRIVE.sfx] : .8);
+  AudioSys.setChapterVolume(SFX_V[G.DRIVE.chapter] ?? .8);
   // Master Sound Off used to live only as in-memory state toggled by the pSound button, so it
   // never survived a reload (including loading a named save). Persisted here alongside the
   // other volume prefs in 'lagniappe84.drive' and restored before AudioSys.init() runs its
@@ -1690,7 +1700,7 @@ const STEER_R = { low: 92, medium: 64, high: 44 };
 
 /* TOUCH: driving assist settings on the pause screen, saved in localStorage 'lagniappe84.drive' */
 function paintDrive() { document.querySelectorAll('.setrow').forEach(row => { const k = row.dataset.set; row.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === String(G.DRIVE[k]))); }); }
-document.querySelectorAll('.setrow button').forEach(b => b.addEventListener('click', () => { const k = b.parentNode.dataset.set; G.DRIVE[k] = b.dataset.v; try { localStorage.setItem('lagniappe84.drive', JSON.stringify(G.DRIVE)); } catch (e) {} paintDrive(); if (k === 'uiScale') applyUiScale(); if (k === 'music' || k === 'sfx') applyVolumes(); if (UI.steerRefresh) UI.steerRefresh(); }));
+document.querySelectorAll('.setrow button').forEach(b => b.addEventListener('click', () => { const k = b.parentNode.dataset.set; G.DRIVE[k] = b.dataset.v; try { localStorage.setItem('lagniappe84.drive', JSON.stringify(G.DRIVE)); } catch (e) {} paintDrive(); if (k === 'uiScale') applyUiScale(); if (k === 'music' || k === 'sfx' || k === 'chapter') applyVolumes(); if (UI.steerRefresh) UI.steerRefresh(); }));
 paintDrive();
 
 /* TOUCH: keybind remapping, saved by core.js in localStorage 'lagniappe84.keymap' */
@@ -2427,6 +2437,13 @@ if(toast.left<=0) toast=null;
 
 if(!toast && notes.length) toast=notes.shift();
 }
+
+UI.clearRadio = function () {
+  if (title?.kind === 'radio') title = null;
+  if (toast?.text.startsWith('RADIO NEWS: ')) toast = null;
+  for (let i=notes.length-1;i>=0;i--)
+    if (notes[i].text.startsWith('RADIO NEWS: ')) notes.splice(i,1);
+};
 
 UI.hudLayout84 = function(w,h) {
 const touch=document.body.classList.contains("touch");

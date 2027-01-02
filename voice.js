@@ -215,9 +215,30 @@
     return g && (g.state === 'pause' || g.state === 'title');
   }
 
+  let quietUntil = 0;
+  const quiet = () => w.G?.downing || w.G?.player?.dead || now() < quietUntil;
+  const dialogue = () => d.getElementById('dialog')?.classList?.contains('on');
+  function tuned() {
+    const a = w.AudioSys, g = w.G;
+    return g?.player?.car && a?.radioActive() && a.stations[a.getStation()]?.id;
+  }
+  function cancelRadio() {
+    clearTimeout(djTimer);
+    programStation = null;
+    if (current?.station) finish(current, true);
+    const g = w.G;
+    if (!g) return;
+    g.radioFx = null;
+    const q = g.toasts || [];
+    for (let i = q.length - 1; i >= 0; i--)
+      if (q[i].text.startsWith('RADIO NEWS: ')) q.splice(i, 1);
+    g.UI?.clearRadio?.();
+  }
+
   // Object identity is the token for every asynchronous continuation.
   function valid(r) {
-    return current === r && on && tapped && !muted() &&
+    return current === r && on && tapped && !muted() && !r._frozen &&
+      (!r.station || (tuned() === r.station && !dialogue() && w.G.state === 'play')) &&
       (r.dialog || (!blocked() && (r.started || now() < r.deadline)));
   }
 
@@ -234,7 +255,7 @@
       // screen isn't back to 'play' yet, remember to flush the duck later (tick())
       // once it is, so a bark/radio line that outlasts its overlay doesn't leave the
       // duck stuck forever.
-      else if (!w.G || w.G.state === 'play') duck(0);
+      else if (!w.G || w.G.state === 'play') duck(dialogue() ? .6 : 0);
       else duckPending = true;
     }
 
@@ -250,6 +271,30 @@
     if (current === r) {
       stats.errors++;
       finish(r, false);
+    }
+  }
+
+  function pause(onPause) {
+    const r = current;
+    if (!r) return;
+    if (onPause) {
+      if (!r.dialog) return finish(r, false);
+      if (r._frozen) return;
+      if (!r.started) {
+        // Retire the token before the pending decoder or media promise returns.
+        finish(r, false);
+        const { dialog, clip, next, prio, vol, pan, duck } = r;
+        current = { dialog, clip, next, prio, vol, pan, duck, _frozen: true };
+      } else {
+        r._frozen = true;
+        r.pauseFn();
+      }
+    } else if (r._frozen) {
+      if (!on || muted()) return finish(r, false);
+      r._frozen = false;
+      if (!r.started) return begin(r);
+      r.resumeFn();
+      if (current === r) duck(r.duck);
     }
   }
 
@@ -349,14 +394,14 @@
       if (!r.started || r._pausing) return;
       r._pausing = true;
       try {
-        r._offset += ac.currentTime - r._segStart;
+        r._offset += (ac.currentTime - r._segStart) * take.rate;
         source.onended = null;
         source.stop();
       } catch (_) {}
       nodes.forEach(node => { try { node.disconnect(); } catch (_) {} });
     };
     r.resumeFn = () => {
-      if (current !== r) return;
+      if (current !== r || r._frozen) return;
       r._pausing = false;
       if (r._offset >= buffer.duration - 0.01) return finish(r, false);
       playBuffer(r, buffer, r._offset);
@@ -530,6 +575,12 @@
     // Pending requests also hold their priority.
     if (current && (current.prio > prio || !prio)) return false;
 
+    const broadcast = speaker === 'NEWS' || speaker.startsWith('DJ_');
+    const station = broadcast && tuned();
+    if (broadcast && (!station || w.G.state !== 'play' || dialogue() ||
+        (speaker !== 'NEWS' && speaker !== 'DJ_' + station))) return false;
+    if (quiet() || (dialogue() && !broadcast)) return false;
+
     const clip = lookup(speaker, text);
     if (!clip) return false;
 
@@ -538,7 +589,7 @@
     const r = current = {
       clip,
       prio,
-      deadline: now() + 2500,
+      station, deadline: now() + 2500,
       vol: Number.isFinite(opts.vol) ? clamp(opts.vol, 0, 1) : 1,
       pan: Number.isFinite(opts.pan) ? clamp(opts.pan, -1, 1) : 0,
       duck: !prio ? 0 : Number.isFinite(opts.duck) ? clamp(opts.duck, 0, 1) : 0.6
@@ -619,13 +670,12 @@
     programStation = stId;
   }
   function autoProgram(g) {
-    const st = g.S && window.AudioSys && AudioSys.getStation ? AudioSys.getStation() : -1;
+    const st = tuned() ? AudioSys.getStation() : -1;
     const stId = st >= 0 && AudioSys.stations && AudioSys.stations[st] && AudioSys.stations[st].id;
     if (!stId || g.state !== 'play') { programStation = null; return; }
     if (stId !== programStation) { scheduleProgram(stId); return; }
-    if (now() < programDue) return;
-    scheduleProgram(stId);   // always re-arm first, even if nothing plays this round
-    if (current) return;     // don't preempt an active line for an ambient programming beat
+    if (now() < programDue || current || (!g.M?.cur && g.M?.news)) return;
+    scheduleProgram(stId);
     const pool = w.FLAVOR && w.FLAVOR.radio && w.FLAVOR.radio[stId];
     const line = pool && pickLine(stId, w.FLAVOR.pick93 ? w.FLAVOR.pick93('radio', stId, pool) : pool);
     if (line) say('DJ_' + stId, line, { prio: 1, duck: 0.5 });
@@ -648,7 +698,8 @@
     // exact instant we try, which a same-priority request can't preempt.
     let tries = 0;
     const attempt = () => {
-      if (d.hidden || w.G !== g || g.radioFx !== fx || !fx.line) return;
+      if (d.hidden || w.G !== g || g.radioFx !== fx || !fx.line ||
+          tuned() !== fx.st.id || dialogue() || quiet()) return;
       if (!say('DJ_' + fx.st.id, fx.line, {prio: 2, duck: 0.7}) && ++tries < 10) {
         djTimer = setTimeout(safe(attempt), 350);
       }
@@ -775,31 +826,28 @@
 
     if (blocked()) {
       clearTimeout(djTimer);
-      if (current && !current.dialog) finish(current, true);
-      // A dialogue line (current.dialog) must not finish, advance, or keep audibly playing
-      // while the game is paused: freeze it in place via pauseFn, and leave it frozen for as
-      // long as blocked() stays true (title screen included, harmlessly).
-      else if (current && current.dialog && current.started && !current._frozen) {
-        current._frozen = true;
-        if (current.pauseFn) current.pauseFn();
-      }
+      pause(true);
       return;
     }
 
     // Coming back from pause/title: pick a frozen dialogue line back up from where it left off.
-    if (current && current._frozen) {
-      current._frozen = false;
-      if (current.resumeFn) current.resumeFn();
-    }
+    pause(false);
 
     // Flush a duck that got stuck because its owning clip finished underneath an
     // overlay (see finish()). Only once the screen is truly 'play' again, and only
     // once nothing is current, so an active request's own duck level - or another
     // overlay's - is never stomped.
-    if (duckPending && !current && g.state === 'play') {
+    if (duckPending && !current && !dialogue() && g.state === 'play') {
       duckPending = false;
       duck(0);
     }
+
+    if (quiet()) {
+      clearTimeout(djTimer);
+      if (current) finish(current, true);
+      return;
+    }
+    if (dialogue()) return;
 
     const time = now();
     toasts(g, time);
@@ -876,8 +924,16 @@
     /* true if this exact line has a recorded clip, so callers can prefer voiced lines (radio DJ picks) */
     has: (speaker, text) => { try { return !!lookup(speaker, text); } catch (_) { return false; } },
     enabled: () => on,
+    pause: safe(pause),
+    cancelRadio: safe(cancelRadio),
+    busy: () => !!current || dialogue() || quiet(),
+    reset: safe(seconds => {
+      quietUntil = now() + (seconds || 0) * 1000;
+      clearTimeout(djTimer);
+      if (current) finish(current, true);
+    }),
     /* true only while a dialogue line's clip is audibly playing (subtitles-off setting in ui.js) */
-    speaking: () => !!(current && current.dialog && current.clip && current.started && on && !muted()),
+    speaking: () => !!(current && current.dialog && current.clip && current.started && !current._frozen && on && !muted()),
     setEnabled: safe(setEnabled),
     stats
   };

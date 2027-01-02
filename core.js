@@ -15,6 +15,12 @@ function sfxAt(n, x, y, vol) { const p = G.player, d = Math.hypot(x - p.x, y - p
 // "stopped in traffic" horn can sound at a time city-wide, instead of every blocked car within
 // earshot honking independently over the top of DJ/mission dialogue.
 let lastTrafficHonk = -1e9;
+function trafficHorn(v) {
+  const t = performance.now(), talking = window.AudioSys?.speechActive();
+  if (G.downing || t-lastTrafficHonk < (talking ? 6000 : 3000)) return;
+  lastTrafficHonk = t;
+  sfxAt('horn',v.x,v.y,talking ? .15 : .5);
+}
 // Stings (fail/unlock/pass/etc.) live in AudioSys's STING table, a separate playback path from SFX —
 // sfx('fail')/sfx('unlock') silently no-op since those names aren't in the SFX table. Callers that want
 // a sting (the UI "insufficient funds" buzz, the body-shop/payphone "unlock" chime) use this instead.
@@ -676,15 +682,8 @@ function trafficAI(v,dt) {
       // bleed the last of the speed off instead of coasting into the car ahead
       if (normal && thr===0) wlStop=true;
       if (ob===2 && (v.honk-=dt)<=0 && sp<10) {
-        v.honk=rand(5,9);   // longer per-vehicle cooldown (was 2.5-5s) — fewer honks overall from any one blocked car
-        const now=performance.now();
-        const speaking=!!(window.VoiceSys && VoiceSys.speaking && VoiceSys.speaking());
-        // Global concurrent-horn limit: only one ambient traffic horn at a time city-wide, and
-        // a wider gap while DJ/mission dialogue is actually speaking (vs. just ducking music).
-        if (now-lastTrafficHonk > (speaking?2600:900)) {
-          lastTrafficHonk=now;
-          sfxAt('horn',v.x,v.y, speaking?.15:.5);   // ~-10dB under dialogue, matching music's duck
-        }
+        v.honk = window.AudioSys?.speechActive() ? rand(9,14) : rand(5,9);
+        trafficHorn(v);
       }
       v.blockT=(v.blockT||0)+dt;
       // worldlife: queued behind a car that is itself waiting? wait too,
@@ -1165,10 +1164,9 @@ function hurtPlayer(d, src) {
     if (absorbed > 0) {
       S.flags.armorLeft84 = left - absorbed;
       d -= absorbed;
-      sfxAt('armorHit', P.x, P.y, .45);
     }
+    sfxAt(absorbed > 0 ? 'armorHit' : 'playerHurt', P.x, P.y, .45);
   }
-  if (src === 'gun' && d > 0) sfxAt('playerHurt', P.x, P.y, .45);
   P.hp -= d; P.flash = .15; G.cam.shake = Math.max(G.cam.shake, 4); if (P.hp <= 0) { P.hp = 0; P.dead = true; if (P.car) { P.car.driver = false; P.car = null; } G.onWasted && G.onWasted(src); } }
 G.hurtPlayer = hurtPlayer;
 function civAI(p,dt) {
@@ -1567,7 +1565,7 @@ function fire(sh, ang, wpn, byPlayer) {
     const h = r.hit; if (!h) { spark(r.x, r.y, 3); if (r.d < w.range - .5 && G.wallBulletHit84) { const bn = wallNormalAt(r.x, r.y, -Math.cos(a), -Math.sin(a)); G.wallBulletHit84(r.x, r.y, bn[0], bn[1]); sfxAt('hitMetal', r.x, r.y, .3); } continue; }
     if (h === P) hurtPlayer((wpn === 'shotgun' ? 6 : wpn === 'smg' ? 5 : 9) * (1 + (S.mi || 0) / 150), 'gun');
     else if (h.spec) { damageVehicle(h, w.dmg * (byPlayer ? .28 : .16), byPlayer); spark(r.x, r.y, 3); sfxAt('hitMetal', r.x, r.y, .35); if (G.carBulletHit84) G.carBulletHit84(h, r.x, r.y); if (h === P.car && !byPlayer && Math.random() < .18) hurtPlayer(3, 'gun'); if (byPlayer && (h.type === 'cop' || h.type === 'fed')) addHeat(.3, 'Firing on police'); if (byPlayer && h.driver && h.ai === 'traffic') { h.panic = 5; h.fright = true; } }
-    else { const wasHostile = h.kind === 'cop' || h.kind === 'goon' || h.hostile; hurtPed(h, w.dmg, byPlayer, sh.x, sh.y); if (h.onGunHit && !h.invuln) h.onGunHit(); puff(r.x, r.y, '#b44', 4); if (h.st === 'dead' && wasHostile) sfxAt('enemyDown', r.x, r.y, .4); else sfxAt('hitFlesh', r.x, r.y, .35); } }
+    else { const hp = h.hp, wasHostile = h.kind === 'cop' || h.kind === 'goon' || h.hostile; hurtPed(h, w.dmg, byPlayer, sh.x, sh.y); if (h.onGunHit && !h.invuln) h.onGunHit(); if (h.hp >= hp) continue; puff(r.x, r.y, '#b44', 4); if (h.st === 'dead' && wasHostile) sfxAt('enemyDown', r.x, r.y, .4); else sfxAt('hitFlesh', r.x, r.y, .35); } }
   scare(sh.x, sh.y, 330);
   if (byPlayer) { cityGunfire(sh.x, sh.y); reportGunfire(sh.x, sh.y); }
 }
@@ -2134,7 +2132,7 @@ function addHeat(x, why) {
   if (l > b) { G.heatUpT = 9; sfx('star'); if (why) G.toast(why, 2); }
 }
 function standDown(v) { stopRam(v); v.ai = 'traffic'; v.siren = false; v.lastX = -1; v.laneC = null; v._eyes = false; v._scan = 0; v.tell = 0; v._chasing = 0; const dd = W.laneDir(Math.floor(v.x / T), Math.floor(v.y / T)); if (dd.length) v.dir = dd[0]; }
-function stepHeat(dt) {
+function stepHeat(dt, finalStep) {
   streetDt = dt; fightTime += dt; if (P.dead && !combatDead) G.resetPursuitCombat(); combatDead = !!P.dead;
   // officers do not walk into a live fight to cuff you: no arrests while a gang is on you
   underFire = false; if (!P.car) for (const p of G.peds) if ((p.kind === 'goon' || p.hostile) && p.kind !== 'cop' && p.st !== 'dead' && p.see && Math.abs(p.x - P.x) < 260 && Math.abs(p.y - P.y) < 260 && (!p.guard || p.alert)) { underFire = true; break; }
@@ -2172,7 +2170,7 @@ function stepHeat(dt) {
   // (dist01 1, i.e. as loud as pursuit siren gets at zero range) since it's right under the
   // player, not out at some distance to compute near/900 against.
   const ownSiren = !!(P.car && P.car.driver && P.car.siren);
-  try { if (window.AudioSys && !G.downing) window.AudioSys.siren(ownSiren || (l > 0 && near < 900), ownSiren ? 1 : clamp(1 - near / 900, 0, 1)); } catch (e) {}
+  try { if (finalStep !== false && window.AudioSys && !G.downing) AudioSys.siren(l > 0 && near < 900, clamp(1 - near / 900, 0, 1), false, ownSiren); } catch (e) {}
   if (!l) { if (S.heat > 0) { S.heat = Math.max(0, S.heat - dt * .04); if (!S.heat) { S.heatT = 0; if (G.onHeatLost) G.onHeatLost(); } } return; }
   if (seen) { reportAt(q.x, q.y); seenT = 0; S.heatT = Math.min(evadeSecs[l], S.heatT + dt * (l === 1 ? .20 : l === 2 ? .36 : l === 3 ? .90 : l === 4 ? .92 : 1.38)); } // a glimpse restores time gradually
   else { seenT += dt; S.heatT = Math.min(evadeSecs[l], S.heatT) - dt;
@@ -3381,7 +3379,7 @@ function cityGunfire(x,y) {
     const d=ambD(x,y,v.x,v.y);
     if (d<122500 && !(v.wlRush>ambTime)) {
       v.wlRush=ambTime+rand(3,5);
-      if (d<40000 && Math.random()<.3) sfxAt('horn',v.x,v.y,.45);
+      if (d<40000 && Math.random()<.3) trafficHorn(v);
     }
   }
   for (let i=0;i<G.peds.length;i++) {
@@ -4473,7 +4471,7 @@ if (G.streetcarRide84) return;
     // A DJ line already queued/retrying for a station change made a moment before exiting
     // (voice.js radio()'s djTimer fires up to ~4s after the keypress) must not start once
     // the player is standing outside the car.
-    try { AudioSys.engine(false); AudioSys.radio(false); AudioSys.siren(false, 0); if (window.VoiceSys) VoiceSys.stop(); } catch (e) {}
+    try { AudioSys.engine(false); AudioSys.radio(false); AudioSys.siren(false, 0); } catch (e) {}
     for (const p of G.peds) if (p.inCar) { p.inCar = false; p.x = v.x + s * (v.spec.Wd / 2 + 10); p.y = v.y - c * (v.spec.Wd / 2 + 10); pushOut(p, 6); }
     if (G.onExitCar) G.onExitCar(v); return; }
   const v = nearestVehicle(P.x, P.y, 46 * T / 32); if (!v) return; if (v.locked) { G.toast(v.locked); return; }
@@ -4635,11 +4633,6 @@ function stepPlayer(dt) {
   if (G.streetcarRide84) { rideInput84(dt); return; }
   if (I.swap) { I.swap = false; swapWeapon(); }
   if (I.radio) { I.radio = false; if (P.car && window.AudioSys) {
-    // Any DJ line from the previous station (playing or merely queued/retrying — see
-    // voice.js radio()'s djTimer) must not survive a station change, and especially
-    // must not survive tuning to Off: nothing is left to "catch up" to once the
-    // station itself is gone, so stop it outright rather than letting it run out.
-    try { if (window.VoiceSys) VoiceSys.stop(); } catch (e) {}
     let st = AudioSys.nextStation(); if (st && st.id === 'neon' && G.era93 && G.era93()) st = Object.assign({}, st, { name: 'N-97 "Neon Nights" (Now 24hr Hits)', dj: 'Roxy Lamarque (syndicated)', genre: '1993 dance-pop' }); let lotLine = st && st.id === 'lot' && window.FLAVOR && FLAVOR.lotOutcomeLine && FLAVOR.lotOutcomeLine(); let djLine = st ? (lotLine || (window.FLAVOR && FLAVOR.radio[st.id] ? (function (a) { return window.VoiceSys && VoiceSys.pickLine ? VoiceSys.pickLine(st.id, a) : (function () { var v = window.VoiceSys && VoiceSys.has ? a.filter(function (t) { return VoiceSys.has('DJ_' + st.id, t); }) : []; return pick(v.length ? v : a); })(); })(FLAVOR.pick93('radio', st.id, FLAVOR.radio[st.id])) : '')) : '';
     // The caption used to show for a flat 5s regardless of the line's length, clipping
     // anything longer than that short; now sized (with a floor of 5s so short lines are
@@ -4731,7 +4724,7 @@ function stepFerry(dt) {
 }
 
 /* ---------------- world step ---------------- */
-function step(dt) {
+function step(dt, finalStep) {
   S.time = S.timeLock != null ? S.timeLock : (S.time + dt / 42) % 24;
   if (G.ferry) { clearStreetcar84(); stepFerry(dt); stepParts(dt); stepRiverCraft(dt); return; }
   stepPlayer(dt);
@@ -4743,7 +4736,7 @@ function step(dt) {
   collideVehicles(act);
   syncStreetcar84();
   for (const v of act) vehicleVsPeds(v);
-  stepPeds(dt); stepHeat(dt); stepPickups(dt); stepParts(dt); if (!G.streetcarRide84) stepFerry(dt); populate(dt); stepRiverCraft(dt);
+  stepPeds(dt); stepHeat(dt, finalStep); stepPickups(dt); stepParts(dt); if (!G.streetcarRide84) stepFerry(dt); populate(dt); stepRiverCraft(dt);
   const rideUI84 = G.streetcarRide84;
   streetLabel84(rideUI84 ? (streetStopped84(rideUI84.v) ? 'EXIT' : rideUI84.exitRequested ? 'CANCEL' : 'STOP')
     : canBoardStreetcar84() ? 'RIDE' : '');

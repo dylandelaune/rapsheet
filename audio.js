@@ -12,6 +12,7 @@
   var mSend, tSend, themeVol, distCurve = null;
   var noiseBuf = null, waves = {};
   var OUT = null;                       // current destination for instrument helpers
+  var chapterVol = .8, chapterLevel, s1, s2, scene = 0, card = 0;
   var muted = false, musicVol = 0.5, sfxVol = 0.8, duckAmt = 0, hidden = false;
   var voices = 0, MAX_VOICES = 28, LOOK = 0.15, LEAD = 1.5, timer = null, lastResume = 0, visGen = 0;
   var station = 0, radioOn = false, stBus = null;
@@ -1359,7 +1360,7 @@ var recordings84 = (function () {
       if (n > pcmLimit) return false;
       while (pcmBytes + n > pcmLimit) {
         victim = null;
-        for (k in pcm) if (!pcm[k].refs && (!victim || pcm[k].used < pcm[victim].used)) victim = k;
+        for (k in pcm) if (!/^(shot|shotgun|smg|punch|hit)$/.test(k) && !pcm[k].refs && (!victim || pcm[k].used < pcm[victim].used)) victim = k;
         if (!victim) return false;
         pcmBytes -= pcm[victim].bytes;
         delete pcm[victim];
@@ -1895,7 +1896,7 @@ var recordings84 = (function () {
     } else {
       if (pick < 0.4) SFX.trafficpass(t, rnd(0.9, 1.15), false);
       else if (pick < 0.65) SFX.murmur(t, rnd(0.9, 1.1), false);
-      else if (pick < 0.85) SFX.carhonk(t, rnd(0.92, 1.08));
+      else if (pick < 0.85) { if (duckAmt < .5) SFX.carhonk(t, rnd(0.92, 1.08)); }
       else SFX.dogbark(t, rnd(0.9, 1.1), false);
       streetNext = t + rnd(6, 13);
     }
@@ -1915,6 +1916,9 @@ var recordings84 = (function () {
     mSend.gain.setTargetAtTime(radioOn ? mv * dk : 0, now, 0.12);   // music reverb send follows the radio faders
     themeVol.gain.setTargetAtTime(mv, now, 0.05);
     tSend.gain.setTargetAtTime(mv, now, 0.05);
+    s1.gain.setTargetAtTime(.3*sfxVol, now, .05);
+    s2.gain.setTargetAtTime(.5*sfxVol*ambDk, now, .05);
+    chapterLevel.gain.setTargetAtTime(chapterVol*(duckAmt >= .5 ? .25 : 1), now, .035);
   }
   function wake() {
     if (!ctx) return false;
@@ -1974,13 +1978,13 @@ var recordings84 = (function () {
     // The chapter sting (piano + brass swell, ~4s long) gets its own sub-bus so a mission
     // card's dismissal and the dialogue that follows it can fade/duck it independently of
     // every other one-shot sting — see sting()/duckChapterSting()/fadeChapterSting() below.
-    chapterBus = ctx.createGain(); chapterBus.gain.value = 1; chapterBus.connect(stingBus);
+    chapterLevel = ctx.createGain(); chapterLevel.gain.value = chapterVol; chapterLevel.connect(stingBus);
 
     makeReverb(master);
     mSend = ctx.createGain(); mSend.gain.value = 0; mSend.connect(revSend);
     tSend = ctx.createGain(); tSend.connect(revSend);
-    var s1 = ctx.createGain(); s1.gain.value = 0.3; stingBus.connect(s1); s1.connect(revSend);
-    var s2 = ctx.createGain(); s2.gain.value = 0.5; farG.connect(s2); s2.connect(revSend);
+    s1 = ctx.createGain(); s1.gain.value = .3*sfxVol; stingBus.connect(s1); s1.connect(revSend);
+    s2 = ctx.createGain(); s2.gain.value = .5*sfxVol; farG.connect(s2); s2.connect(revSend);
   }
   function onVisibility() {
     if (!ctx) return;
@@ -2036,12 +2040,20 @@ var recordings84 = (function () {
     context: function () { return ctx; }, /* VOICE */
     setMusicVolume: function (v) { musicVol = clamp01(v); try { applyLevels(); } catch (e) {} },
     setSfxVolume: function (v) { sfxVol = clamp01(v); try { applyLevels(); } catch (e) {} },
+    setChapterVolume: function (v) { chapterVol = clamp01(v); applyLevels(); },
+    speechActive: function () { return duckAmt >= .5; },
+    radioActive: function () {
+      return radioOn && !themeOn && !muted && station >= 0 && !recordings84.onTapes();
+    },
 
     setStation: function (index) {
       index = Math.round(+index);
       if (index !== index || index < -1 || index >= stations.length || index === station) return;
+      if (index === -1 && window.G?.M) G.M.news = null;
       station = index;
       try { if (wake()) retune(); } catch (e) {}
+      window.VoiceSys?.cancelRadio();
+      live = null;
     },
     getStation: function () { return station; },
     nextStation: function () {
@@ -2056,6 +2068,7 @@ var recordings84 = (function () {
         radioOn = on;
         applyLevels();
         if (on) retune(); else recordings84.sync(false);   // fresh fade-in with a tuning crackle; off just fades radioG
+        if (!on) { window.VoiceSys?.cancelRadio(); live = null; }
       } catch (e) {}
     },
 
@@ -2093,8 +2106,8 @@ var recordings84 = (function () {
         // sfx call on a cold context (e.g. the title screen's first click) would otherwise be
         // dropped silently here before the context ever reaches 'running'. Retry once it does.
         if (ctx.state !== 'running') {
-          var self = this, p = ctx.resume();
-          if (p && p.then) p.then(function () { if (!muted) self.sfx(name, opts); }, function () {});
+          var self = this, p = ctx.resume(), gen = scene, token = card;
+          if (p && p.then) p.then(function () { if (!muted && gen === scene) self.sfx(name, opts); }, function () {});
           return;
         }
         var now = ctx.currentTime, gap = SFX_GAP[name] || 0.03;
@@ -2134,10 +2147,11 @@ var recordings84 = (function () {
       } catch (e) {}
     },
 
-    siren: function (on, dist01, hardStop) {
+    siren: function (on, dist01, hardStop, manual) {
       try {
         if (!ctx) return;
         var now = ctx.currentTime;
+        if (manual) { on = true; dist01 = 1; }
         recordings84.signal(on, dist01, hardStop);
         if (!on) {
           if (sir && !sirOff) {
@@ -2180,15 +2194,14 @@ var recordings84 = (function () {
       try {
         if (!STING.hasOwnProperty(name) || !wake() || muted) return;
         if (ctx.state !== 'running') {
-          var self = this, p = ctx.resume();
-          if (p && p.then) p.then(function () { if (!muted) self.sting(name); }, function () {});
+          var self = this, p = ctx.resume(), gen = scene, token = card;
+          if (p && p.then) p.then(function () { if (!muted && gen === scene && (name !== 'chapter' || token === card)) self.sting(name); }, function () {});
           return;
         }
-        if (name === 'chapter' && chapterBus) {
-          // Reset the chapter sting's own bus to full before each new card, in case a
-          // previous one left it faded/ducked down (see fadeChapterSting/duckChapterSting).
-          chapterBus.gain.cancelScheduledValues(ctx.currentTime);
-          chapterBus.gain.setValueAtTime(1, ctx.currentTime);
+        if (name === 'chapter') {
+          this.fadeChapterSting(40);
+          chapterBus = ctx.createGain();
+          chapterBus.connect(chapterLevel);
         }
         if (recordings84.shot('sting_' + name, ctx.currentTime + 0.02, 1, 1, name === 'chapter' && chapterBus ? chapterBus : stingBus)) return;
         OUT = name === 'chapter' && chapterBus ? chapterBus : stingBus;
@@ -2205,22 +2218,19 @@ var recordings84 = (function () {
      * scene instead of cutting off with the card. */
     fadeChapterSting: function (ms) {
       try {
-        if (!chapterBus) return;
-        var now = ctx.currentTime, s = (ms || 250) / 1000;
-        chapterBus.gain.cancelScheduledValues(now);
-        chapterBus.gain.setValueAtTime(chapterBus.gain.value, now);
-        chapterBus.gain.linearRampToValueAtTime(0, now + s);
+        card++;
+        var tail = chapterBus;
+        chapterBus = null;
+        if (!tail) return;
+        var t = ctx.currentTime;
+        tail.gain.setValueAtTime(tail.gain.value, t);
+        tail.gain.linearRampToValueAtTime(0, t + (ms || 250) / 1000);
+        setTimeout(function () { tail.disconnect(); }, (ms || 250) + 60);
       } catch (e) {}
     },
-    /* Ducks (on=true, ~12dB/0.25x) or restores (on=false) the chapter sting's own bus —
-     * used once dialogue actually begins, so a still-ringing swell sits well under the first
-     * spoken line instead of competing with it. */
     duckChapterSting: function (on) {
       try {
-        if (!chapterBus) return;
-        var now = ctx.currentTime;
-        chapterBus.gain.cancelScheduledValues(now);
-        chapterBus.gain.setTargetAtTime(on ? 0.25 : 1, now, 0.1);
+        if (chapterLevel) chapterLevel.gain.setTargetAtTime(chapterVol * (on ? .25 : 1), ctx.currentTime, .035);
       } catch (e) {}
     },
 
@@ -2228,7 +2238,7 @@ var recordings84 = (function () {
      * on respawn, so the normal siren(false) "grace period" logic (which re-arms ~4s of chase
      * music if the player had already been pursued a while) can't restart the chase track
      * underneath the sting or carry it into the respawn location. */
-    stopChase: function () { try { recordings84.signal(false, 0, true); } catch (e) {} },
+    stopChase: function () { this.siren(false, 0, true); recordings84.sync(false); },
 
     /* Single entry point for "start completely fresh" (new game / Act Three dev-skip): stops
      * every standing audio/voice system so nothing from the previous save — a car radio
@@ -2241,6 +2251,10 @@ var recordings84 = (function () {
       try { this.theme(false); } catch (e) {}
       try { this.duck(0); } catch (e) {}
       try { if (window.VoiceSys && VoiceSys.stop) VoiceSys.stop(); } catch (e) {}
+      scene++;
+      this.fadeChapterSting(40);
+      this.ambient('none');
+      lastSfx = {};
     }
   };
 
