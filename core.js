@@ -767,11 +767,19 @@ function routeAI(v, dt) {
   let steer = clamp(df * 2.8, -1, 1), thr = spd < (R.speed || 150) * (Math.abs(df) > .7 ? .55 : 1) ? 1 : 0;
   if (R.polite) { const ob = obstacleAhead(v, 28 + spd * .4); if (ob) { if (ob === 2) v._rpT = 0; v.politeT = ob === 2 ? 0 : (v.politeT || 0) + dt; if (v.politeT < 3.5) thr = spd > 6 ? -1 : 0; else if (v.politeT > 6) v.politeT = 0; } else v.politeT = 0; }   // a polite driver waits 3.5 s, then noses round whatever is parked in his lane (a tail job used to sit behind a parked car for ever)
   if (spd < 8 && thr > 0) { v.stuckT += dt; if (v.stuckT > 1.4) { v.rev = .8; v.stuckT = 0; } } else if (spd > 25) v.stuckT = 0;
-  if (v.rev > 0) { v.rev -= dt; thr = -1; steer = -steer; }
+  const backing = v.rev > 0;
+  if (backing) { v.rev -= dt; thr = -1; steer = -steer; }
   /* a scripted driver wedged in ambient traffic (play-test harness, job 24's linen truck at a corner) used to sit there for ever and take the tail job with it:
      7 s without covering 30 units clears the ambient cars touching him and backs him off once */
   if (!v._rpA || Math.hypot(v.x - v._rpA.x, v.y - v._rpA.y) > 30) { v._rpA = { x: v.x, y: v.y }; v._rpT = 0; }
   else if ((v._rpT = (v._rpT || 0) + dt) > 7) { v._rpT = 0; v.rev = .6; for (let i = G.vehicles.length - 1; i >= 0; i--) { const o = G.vehicles[i]; if (o !== v && o !== P.car && o.ai === 'traffic' && !o.mission && Math.hypot(o.x - v.x, o.y - v.y) < 110) G.vehicles.splice(i, 1); } }
+  // M24: negative throttle engages reverse at low speed. Brake in traffic,
+  // and only allow a deliberate unstick maneuver with room behind the truck.
+  const m = G.M && G.M.cur;
+  if (thr < 0 && m && m.def.id === 'm24' && m.v.linen === v && m.step && m.step.t === 'tail') {
+    const gap = Math.hypot(P.x - v.x, P.y - v.y);
+    if (!backing || gap < m.step.near + 40) return stepVehicle(v, dt, 0, 0, true);
+  }
   stepVehicle(v, dt, thr, steer, false);
 }
 /* route from grid intersections [[i,j],...] -> lane-correct waypoints */
@@ -1559,7 +1567,7 @@ function fire(sh, ang, wpn, byPlayer) {
     const h = r.hit; if (!h) { spark(r.x, r.y, 3); if (r.d < w.range - .5 && G.wallBulletHit84) { const bn = wallNormalAt(r.x, r.y, -Math.cos(a), -Math.sin(a)); G.wallBulletHit84(r.x, r.y, bn[0], bn[1]); sfxAt('hitMetal', r.x, r.y, .3); } continue; }
     if (h === P) hurtPlayer((wpn === 'shotgun' ? 6 : wpn === 'smg' ? 5 : 9) * (1 + (S.mi || 0) / 150), 'gun');
     else if (h.spec) { damageVehicle(h, w.dmg * (byPlayer ? .28 : .16), byPlayer); spark(r.x, r.y, 3); sfxAt('hitMetal', r.x, r.y, .35); if (G.carBulletHit84) G.carBulletHit84(h, r.x, r.y); if (h === P.car && !byPlayer && Math.random() < .18) hurtPlayer(3, 'gun'); if (byPlayer && (h.type === 'cop' || h.type === 'fed')) addHeat(.3, 'Firing on police'); if (byPlayer && h.driver && h.ai === 'traffic') { h.panic = 5; h.fright = true; } }
-    else { const wasHostile = h.kind === 'cop' || h.kind === 'goon' || h.hostile; hurtPed(h, w.dmg, byPlayer, sh.x, sh.y); puff(r.x, r.y, '#b44', 4); if (h.st === 'dead' && wasHostile) sfxAt('enemyDown', r.x, r.y, .4); else sfxAt('hitFlesh', r.x, r.y, .35); } }
+    else { const wasHostile = h.kind === 'cop' || h.kind === 'goon' || h.hostile; hurtPed(h, w.dmg, byPlayer, sh.x, sh.y); if (h.onGunHit && !h.invuln) h.onGunHit(); puff(r.x, r.y, '#b44', 4); if (h.st === 'dead' && wasHostile) sfxAt('enemyDown', r.x, r.y, .4); else sfxAt('hitFlesh', r.x, r.y, .35); } }
   scare(sh.x, sh.y, 330);
   if (byPlayer) { cityGunfire(sh.x, sh.y); reportGunfire(sh.x, sh.y); }
 }

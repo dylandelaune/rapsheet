@@ -139,7 +139,8 @@ say(['DIZZY', "Clerk's got a delivery slip made out to a car wash. Hundred dolla
 ['REMY', "Car wash sells cigarettes?"],
 ['DIZZY', "Starting today."]),
 { t: 'collect', txt: 'Walk to the wharf office and collect the signed delivery slip.',
-items: [{ at: 'wharf', label: 'DELIVERY SLIP' }] },
+// Keep the slip on the open dock one tile inland from the parked truck.
+items: [{ at: () => ({ x: W.LOC.wharf.x, y: W.LOC.wharf.y - T }), label: 'DELIVERY SLIP' }] },
 { t: 'lose', txt: 'Make sure the police are off your back before starting the delivery.' },
 { t: 'enter', v: 'truck', txt: 'Take the cigarette truck. The watchmen have your paperwork.' },
 { t: 'go', at: 'carwash@', veh: 'truck', keep: ['truck'], clean: true, time: Math.round(120 * K), r: 75,

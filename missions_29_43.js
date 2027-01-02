@@ -45,7 +45,8 @@ const HQ = () => A2.sign('N.C.P.D.');
    separate, satellite precinct from the real 'police' landmark/HQ), so it is anchored in the Treme district,
    near Lock Street (NAMES.basin), rather than reusing the HQ building. */
 const TCH = () => A2.zone(DZ.treme, 'tch', ctr);
-const GARDENS = (k) => A2.zone(DZ.gentilly, k || 'a', ctr);
+const GARDENS = k => A2.zone(DZ.gentilly, k || 'a', (x, y, cx, cy) =>
+  ctr(x, y, cx + (k === 'm32' ? 12 : k === 'm39' ? -17 : 0), cy + (k === 'm31' ? 5 : 0)));
 const DINER = () => A2.cross('Crown Street', 'Packet Street');   // Crown St. (NAMES.canal, a V street) genuinely crosses Packet St. (NAMES.decatur, H)
 /* Chandler St./Front Levee St./Seawall Blvd. are all H-axis streets in world.js and never cross each other on
    this grid (A2.cross is for a V/H pair only) \u2014 these waypoints use real districts instead: the industrial
@@ -65,7 +66,6 @@ const free = p => { if (!W.solidPx(p.x, p.y)) return p; for (let r = 1; r < 7; r
 const off = (f, dx, dy) => () => { const p = typeof f === 'function' ? f() : f; return { x: p.x + dx, y: p.y + dy }; };
 const alive = g => G.peds.filter(p => p.mission && p.group === g && p.st !== 'dead');
 const kerb = f => () => { const p = typeof f === 'function' ? f() : f; return { x: p.cx != null ? p.cx : p.x, y: p.cy != null ? p.cy : p.y }; };
-const ammo = () => (S.wpn.pistol | 0) + (S.wpn.shotgun | 0) + (S.wpn.smg | 0);   // same gunfire test as jobs 20 and 26: a falling total means a round was spent
 
 /* ================= m42: Picou's run and the levee standoff =================
    The sedan is a driven 'route' car that flees ahead of the player (a 'chase' car hunts the player, and a car
@@ -89,21 +89,26 @@ function picouRoute(startPx) {   // begins a block or so from the cruiser so the
   return R;
 }
 const PICOU_HP = 130, PICOU_RES = 5000;   // the reserve keeps the engine from killing him outright, so the standoff step can see how he was finished
-/* Picou leaves the sedan where it has stopped; if it never got near the levee and is out of sight, it is waiting there. */
-function picouOut(m, atLevee) {
-  if (m.p.picou5) return; const v = m.v.picouCar, L = LEVEE(); let at = L;
-  if (v) { v.ai = 'parked'; v.driver = false; v.vx *= .3; v.vy *= .3;
-    if (atLevee && !v.dead && Math.hypot(v.x - L.x, v.y - L.y) > 420 && !G.onScreen(v.x, v.y, 80)) { const R = v.route, e = R && R.pts[R.pts.length - 1]; if (e) { v.x = e.x; v.y = e.y; v.vx = v.vy = 0; } }
-    if (!atLevee || Math.hypot(v.x - L.x, v.y - L.y) <= 420) at = { x: v.x - Math.sin(v.a) * 40, y: v.y + Math.cos(v.a) * 40 }; }
-  const q = free(at), p = G.makePed('goon', q.x, q.y, { mission: true, name: 'picou5', wpn: 'pistol', label: 'SGT. PICOU', group: 'picouFinal', hostile: true, hp: PICOU_HP + PICOU_RES, boss: true });
-  p.keep = true; m.p.picou5 = p; m.standAt = { x: p.x, y: p.y };
-}
-/* ticked from the two drive steps' `at` callbacks: the sedan eases off when it is far ahead and runs when the
-   cruiser is on its bumper, and the run ends early wherever the sedan is wrecked or reaches the end of its route. */
-function picouRun(m) {
-  const v = m.v.picouCar; if (!v || m.p.picou5) return; const d = Math.hypot(v.x - P.x, v.y - P.y);
-  if (v.route) v.route.speed = d > 700 ? 40 : d > 420 ? 120 : d > 220 ? 180 : 210;
-  if (v.dead || v.fireT > 0 || v.routeDone || !v.route) picouOut(m, false);
+/* Replaces the old picouOut/picouRun pair: the chase now requires the player to actually stay on the
+   sedan (an 8s "lost him" window) and to be on foot within 100 units of the stopped car before Picou
+   steps out \u2014 the previous version spawned him off an `at`-callback position regardless of pursuit. */
+function picouRun(m, dt) {
+  const v = m.v.picouCar, d = Math.hypot(v.x - P.x, v.y - P.y);
+  const stopped = v.dead || v.fireT > 0 || v.routeDone;
+  if (stopped) { v.ai = 'parked'; v.driver = false; }
+  else v.route.speed = d > 700 ? 40 : d > 420 ? 120 : d > 220 ? 180 : 210;
+  m.st.lost = d > 800 ? (m.st.lost || 0) + dt : 0;
+  if (m.st.lost >= 8) { blow('You lost Picou.'); return false; }
+  if (m.st.lost) G.R.objective = 'Losing Picou! Close the gap. ' + Math.ceil(8 - m.st.lost) + 's';
+  else if (P.car !== m.v.cruiser) G.R.objective = 'Get back in the patrol cruiser.';
+  else if (stopped) G.R.objective = 'Pull up to the stopped sedan.';
+  else if (v.ri > v.route.pts.indexOf(v.route.via)) G.R.objective = 'Run him down to the levee. He runs out of road at the wharf.';
+  if (!stopped || d > 150 || P.car !== m.v.cruiser) return false;
+  const q = free({ x: v.x - Math.sin(v.a) * 40, y: v.y + Math.cos(v.a) * 40 });
+  const p = G.makePed('goon', q.x, q.y, { mission: true, name: 'picou5', wpn: 'pistol', label: 'SGT. PICOU', group: 'picouFinal', hostile: true, hp: PICOU_HP + PICOU_RES, boss: true });
+  p.onGunHit = () => { if (p.hp <= PICOU_RES) p.shotDown = true; };
+  p.keep = true; m.p.picou5 = p;
+  return true;
 }
 
 const HEAD = {
@@ -383,30 +388,41 @@ const STAGE2 = [
   steps: [
     { t: 'do', f: (m, A) => { S.flags.picouFate = null; A.V('cruiser', 'cop', 'police@', { tag: 'PATROL CRUISER' });
         const c = m.v.cruiser, R = picouRoute({ x: c.x, y: c.y });
-        if (R) { const a = R.pts[0], b = R.pts[1]; const v = A.V('picouCar', 'sedan', a, { tag: "PICOU'S SEDAN", color: '#2a2a2a', ai: 'route', route: R, a: Math.atan2(b.y - a.y, b.x - a.x) }); v.driver = true; v.hp = 300; }   // sturdy enough that a traffic scrape at speed does not end the run for him
-        else A.V('picouCar', 'sedan', kerb(LEVEE), { tag: "PICOU'S SEDAN", color: '#2a2a2a' }); } },
+        if (!R) return blow("Picou's route is blocked.");
+        const a = R.pts[0], b = R.pts[1];
+        const v = A.V('picouCar', 'sedan', a, { tag: "PICOU'S SEDAN", color: '#2a2a2a', route: R, a: Math.atan2(b.y - a.y, b.x - a.x) });
+        v.locked = "That's Picou's sedan."; v.hp = 300; } },   // sturdy enough that a traffic scrape at speed does not end the run for him
     say(['PICOU', "This was never about her."]),
-    { t: 'go', at: m => { picouRun(m); const R = m.v.picouCar && m.v.picouCar.route; return m.standAt || (R && R.via) || CORRIDOR(); }, r: 150, veh: 'cruiser', keep: ['cruiser'], txt: "Stay on Picou's sedan. He is running for Seawall Boulevard and Shoreline Drive." },
-    { t: 'go', at: m => { picouRun(m); const R = m.v.picouCar && m.v.picouCar.route; return m.standAt || (R && R.end) || kerb(LEVEE)(); }, r: 120, veh: 'cruiser', keep: ['cruiser'], txt: 'Run him down to the levee. He runs out of road at the wharf.' },
-    { t: 'do', f: m => picouOut(m, true) },
-    { t: 'until', at: m => m.standAt, txt: 'Get out of the cruiser. Picou is not going any farther.', f: () => !P.car && !G.ferry },
-    { t: 'do', f: () => { const g = G.gumbo; if (g && !g.gone) { g.x = P.x + 24; g.y = P.y + 16; g.inCar = false; g.st = 'follow'; } } },
+    { t: 'enter', v: 'cruiser', txt: 'Get in the patrol cruiser.' },
+    { t: 'do', f: m => { const v = m.v.picouCar; v.ai = 'route'; v.driver = true; } },
+    { t: 'until', keep: ['cruiser'], at: m => P.car === m.v.cruiser ? m.v.picouCar : m.v.cruiser,
+      txt: "Stay on Picou's sedan. He is running for Seawall Boulevard and Shoreline Drive.", f: picouRun },
     /* Either ending completes the step, and the finishing blow picks it. Sic 'Em and fists spend no ammunition, so
        a man who goes down with no round fired in the last moment is taken alive ('captured'); a man finished with
        a gun is 'killed', and the task force pays for it (-25, past the -20 of the shooting in job 39). */
     { t: 'until', at: m => m.p.picou5, txt: "Take Picou alive: swap weapons to Sic 'Em and let Gumbo put him down, or use your fists. A bullet ends it the other way, and Doucette answers for it.", f: m => {
-        const p = m.p.picou5, st = m.st, MM = G.M; if (!p) return true;
+        const p = m.p.picou5, st = m.st, MM = G.M;
         if (MM) { MM.stepMarkers.length = 0; MM.stepBlips.push({ x: p.x, y: p.y, col: '#ff5a4a', shape: 'sm' }); }
-        const a = ammo(); if (st.ammo != null && a < st.ammo) st.shotT = st.t; st.ammo = a;
-        if (st.t > 1.5) p.alert = true;
-        if (p.st !== 'dead' && p.hp > PICOU_RES) return false;
-        const g = G.gumbo, dog = !!(g && g.sicTarget === p), shot = p.st === 'dead' || (st.shotT != null && st.t - st.shotT < .3);
+        const g = G.gumbo, shot = p.st === 'dead' || p.shotDown;
+        if (!shot) {
+          if (P.car || G.ferry || Math.hypot(P.x - p.x, P.y - p.y) > 100) {
+            G.R.objective = P.car || G.ferry ? 'Get out and approach Picou on foot.' : 'Get closer to Picou.'; return false;
+          }
+          if (!st.ready) {
+            st.ready = st.t;
+            if (g && !g.gone) { g.x = P.x + 24; g.y = P.y + 16; g.inCar = false; g.st = 'follow'; }
+          }
+          if (st.t - st.ready > 1.5) p.alert = true;
+          if (p.hp > PICOU_RES) return false;
+        }
+        const dog = !!(g && g.sicTarget === p);
         if (G.cancelGumboSic) G.cancelGumboSic();
-        if (shot) { S.flags.picouFate = 'killed'; if (p.st !== 'dead') { p.hp = 1; G.hurtPed(p, 1e6, false, P.x, P.y); } meterDelta(0, -25); G.toast('Picou is dead by the levee. Doucette will be explaining that round all winter.', 5); }
+        if (shot) { S.flags.picouFate = 'killed'; if (p.st !== 'dead') { p.hp = 1; G.hurtPed(p, 1e6, false, P.x, P.y); } G.toast('Picou is dead by the levee. Doucette will be explaining that round all winter.', 5); }
         else { S.flags.picouFate = 'captured'; p.hp = 1; p.prev = 'idle'; p.st = 'down'; p.t = 600; p.vx = p.vy = 0; p.hostile = false; p.alert = false; p.wpn = null; p.invuln = true;
           G.toast(dog ? 'Gumbo has him by the gun arm, face down on the pavement. Picou is yours.' : 'Picou is face down on the pavement with your knee in his back. He is yours.', 5); }
         return true; } },
     { t: 'wait', s: 3.5, txt: '' },
+    { t: 'do', f: () => { if (S.flags.picouFate === 'killed') meterDelta(0, -25); } },
     { t: 'do', f: () => { if (!S.flags.picouFate) S.flags.picouFate = S.flags.lethalM39 ? 'killed' : (S.flags.a3burn === 'hold' ? 'captured' : 'escaped');
         if (G.HEADLINES) G.HEADLINES[42] = S.flags.picouFate === 'captured'
           ? ['Sgt. Picou Taken Into Custody', '9th District Inquiry Continues']

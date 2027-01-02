@@ -84,7 +84,7 @@ function clearStepUI() { R.objective = ''; R.target = null; R.timer = null; R.me
 // outcome is already decided, so we commit success right away instead of leaving the reward (and
 // the player) hostage to a stray arrest or death during the goodbye dialogue.
 function isClosingFrom(m, idx) {
-  for (let k = idx; k < m.steps.length; k++) { const t = m.steps[k].t; if (t !== 'say' && t !== 'sayf' && t !== 'card' && t !== 'do') return false; }
+  for (let k = idx; k < m.steps.length; k++) { const t = m.steps[k].t; if (m.steps[k].canFail || (t !== 'say' && t !== 'sayf' && t !== 'card' && t !== 'do')) return false; }
   return true;
 }
 function sealMission(m) {
@@ -219,6 +219,7 @@ function cleanupMission(passed) {
   for (let i = G.peds.length - 1; i >= 0; i--) { const p = G.peds[i]; if (!p.mission) continue; if (p.st === 'dead') { p.mission = false; p.keep = false; continue; } G.peds.splice(i, 1); }
   for (let i = G.pickups.length - 1; i >= 0; i--) if (G.pickups[i].k === 'item') G.pickups.splice(i, 1);
   S.timeLock = null; S.parade = false; S.noFerry = false; S.noHeat = false; S.maxCops = null; M.armed = false;
+  M.handoff = passed && !m.silent && !m.def.side ? { x: P.x, y: P.y } : null;
 }
 function pass() {
   const m = M.cur, def = m.def, silent = m.silent, alreadySealed = m.sealed; cleanupMission(true); if (def.side) return G.SIDE.pass(def); // SIDE
@@ -302,6 +303,13 @@ function tickStart() {
   if (!R.objective) { R.target = d > 200 ? L : null; }
   if (d > 70) M.armed = true; const spd = P.car ? Math.hypot(P.car.vx, P.car.vy) : 0;
   const ring = 28 + (P.car ? KERB_REACH : 0);   // a car at the kerb still reaches the door ring
+  if (M.handoff) {
+    if (d < ring && Math.hypot(P.x - M.handoff.x, P.y - M.handoff.y) < 6) {
+      if (!M.handoff.hint) { G.toast('Move in the gold ring to start the next job.'); M.handoff.hint = true; }
+      return;
+    }
+    M.handoff = null; M.armed = true;
+  }
   if (M.armed && d < ring && spd < 60 && G.heatLevel() < 2) { M.armed = false; if (P.car) G.enterExit(); startMission(def); }
   else if (M.armed && d < ring && G.heatLevel() >= 2) G.toast('Nobody will talk business while you are this hot.');
 }

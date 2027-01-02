@@ -282,7 +282,7 @@ UI.shop = function () { const L = $('shopL'); L.innerHTML = ''; G.state = 'menu'
       { k: 'tfConfidence', n: 'Pay an Informant for Doucette', d: "Buys confidence in what you're feeding the task force." }
     ];
     defs.forEach(def => {
-      const cur = S.flags[def.k] | 0, buyable = cur < 40;
+      const cur = S.flags[def.k] ?? 50, buyable = cur < 40;
       const row = document.createElement('div');
       row.className = 'item';
       row.innerHTML = '<b></b><span></span>';
