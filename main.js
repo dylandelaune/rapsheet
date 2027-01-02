@@ -99,6 +99,11 @@ function next() {
   if (m.i >= m.steps.length) { G.skipScene = false; return pass(); }
   if (!m.sealed && !m.def.side && !m.silent && isClosingFrom(m, m.i)) sealMission(m);
   const s = m.step = m.steps[m.i]; m.st = { t: 0 };
+  // Both truck routes have paid out, including the optional bonus, by the first closing line.
+  if (m.sealed && m.def.id === 'm2' && s.t === 'say' && !m.deliverySaved) {
+  m.deliverySaved = G.save();
+  if (!m.deliverySaved) G.toast('Delivery complete. Autosave failed.', 4);
+  }
   // "Skip Scene" only fast-forwards through the non-interactive say/sayf/card chain that
   // makes up a cutscene; the first step needing player input clears the flag and shows normally.
   if (G.skipScene && s.t !== 'say' && s.t !== 'sayf' && s.t !== 'card') G.skipScene = false;
@@ -234,6 +239,10 @@ function pass() {
   const m = M.cur, def = m.def, silent = m.silent, alreadySealed = m.sealed; cleanupMission(true); if (def.side) return G.SIDE.pass(def); // SIDE
   if (silent) { M.armed = true; return; }
   if (!alreadySealed) { S.mi++; if (def.reward) G.giveMoney(def.reward); } P.hp = Math.min(100, P.hp + 40);
+  if (def.id === 'm28') {
+  S.flags.daltonCash = S.money;
+  S.money = THEO_CASH;
+  }
   if (def.id !== 'm43') UI.banner('JOB DONE', def.title + (def.reward ? '  \u00b7  +$' + def.reward.toLocaleString('en-US') : ''), false, 3600); try { AudioSys.sting('pass'); } catch (e) {}
   const mn = +def.id.slice(1), X = G.X2 || {}; if (window.AudioSys?.getStation() >= 0 && X.radio_news && X.radio_news[mn]) { const n = X.radio_news[mn]; M.news = typeof n === 'function' ? n() : n; } { const ch = { 3: 1, 6: 2, 9: 3, 11: 4, 13: 5, 18: 6, 23: 7, 26: 8 }[mn]; if (ch && X.reflections) M.reflect = X.reflections[ch]; }
   const H = G.HEADLINES && G.HEADLINES[def.id.slice(1)]; if (H) setTimeout(() => { if (G.state === 'play') { G.toast('THE CRESCENT COURIER: ' + H[0], 8); if (H[1]) G.toast('ALSO TODAY: ' + H[1], 8); } }, 4200);
@@ -531,9 +540,12 @@ function titlePoster() { titleSz = window.innerWidth + 'x' + window.innerHeight;
 const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function tickTitle(ts) { if (!titleCv || calm && titleSz === window.innerWidth + 'x' + window.innerHeight) return; if (titleSz !== window.innerWidth + 'x' + window.innerHeight) return titlePoster(); if (ts - titleT < 48) return; titleT = ts; try { GPTART.poster(titleCv, 'title', { title: 'Rap Sheet', subtitle: 'Neutral Ground \u2022 1984', seed: 1984, time: (ts / 14000) % 1 }); } catch (e) { UI.dropPoster($('title')); titleCv = null; } }
 function enterPlay() { $('title').classList.remove('on'); UI.dropPoster($('title')); titleCv = null; G.refreshStreet84 = () => UI.labels(); G.hidePlayer = !!G.streetcarRide84; G.camOverride = null; G.cam3.init = false; G.state = 'play'; UI.playChrome(true); UI.labels(); G.syncOutfit(); }
+const THEO_CASH = 400;
 let run = 0;
 function resetRun() {
   run++;
+  G.setHeat(0);
+  P.inv = P.missionProtect = 0;
   G.downing = G.skipScene = false;
   M.retry = M.news = M.reflect = G.carFx = null;
   G.toasts.length = 0;
@@ -567,7 +579,7 @@ G.newGameStage2 = function () {
   if (M.cur) cleanupMission(false); S.mi = 0; S.money = 40; S.dbl = []; S.wpn = { fist: 1, pistol: 0, shotgun: 0, smg: 0 }; S.cur = 'fist'; S.flags = {}; S.stats.hurt = 0; S.stats.fares = 0; S.stats.cars = 0; S.stats.dist = 0; S.heatT = 0; S.heat = 0; S.timeLock = null; S.time = 9; S.parade = false;
   populateStatic();
   if (!G.jumpStage2) { G.toast('Stage Two content not loaded.', 4); placePlayer('cab'); enterPlay(); G.save(); return; }
-  placePlayer('police'); G.jumpStage2(); enterPlay(); G.save();
+  placePlayer('police'); G.jumpStage2(); S.money = THEO_CASH; enterPlay(); G.save();
   G.toast('DEV SKIP: Act Three \u2014 "Rookie Blue". Walk into the gold ring to take the job.', 6);
 };
 G.continueGame = function (chosen) {

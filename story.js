@@ -153,6 +153,25 @@ say(['DIZZY', "According to the paperwork, that truck's still getting washed."],
 ['REMY', "Big truck."])
 ],
 no: [
+{ t: 'until', at: m => m.v.truck, keep: ['truck'], txt: 'Take the truck. The watchmen can knock you off the door.',
+deferEntry(m, v) {
+const st = m.st;
+if (v !== m.v.truck || st.open) return false;
+if (![m.p.w1, m.p.w2].some(p => p.st !== 'dead' && p.st !== 'down' && Math.hypot(p.x-P.x, p.y-P.y) < 110)) return false;
+if (!st.end) { st.end = st.t + 1; st.hp = P.hp; G.toast('Opening the truck...', 1); }
+return true;
+},
+f(m) {
+const st = m.st, v = m.v.truck;
+if (P.car === v) return true;
+if (!st.end) return false;
+if (P.hp < st.hp) { st.open = true; st.end = 0; G.toast('Knocked off the door. Try again!', 2); return false; }
+if (P.car || G.nearestVehicle(P.x, P.y, 46*K) !== v) { st.end = 0; return false; }
+if (st.t + 1e-8 < st.end) return false;
+st.open = true; st.end = 0; G.enterExit();
+return P.car === v;
+}
+},
 { t: 'go', at: 'wharf@', veh: 'truck', keep: ['truck'], r: 70,
 txt: 'Take the cigarette truck from the Lafourche Street wharf. The watchmen only have their fists.' },
 { t: 'do', f: () => { G.setHeat(2.2); S.maxCops = 2; G.toast('The watchman called it in.'); } },
@@ -269,9 +288,14 @@ say(['DIZZY', "You know what bothers me? I bought those bullets."],
 no: [
 { t: 'do', f: (m, A) => {
 const p = W.LOC.pool;
-[[-40, 4, 'fist'], [-14, -6, 'pistol'], [22, 2, 'fist'], [50, -4, 'fist']].forEach((o, i) =>
+[[-40, 4, 'fist'], [-75, 0, 'pistol'], [22, 2, 'fist']].forEach((o, i) =>
 A.P('l' + i, 'goon', { x: p.x + o[0], y: p.y + o[1] }, { wpn: o[2], guard: 150, label: "LESTER'S FRIEND", group: 'lester' }));
+m.p.l1._noticed = true; // Keep first sight from cutting the opening cooldown to .045.
+m.p.l1.cd = 1;
 } },
+{ t: 'wait', s: 2, txt: "Deal with Lester's friends." },
+{ t: 'do', f: (m, A) => A.P('l3', 'goon', { x: W.LOC.pool.x + 50, y: W.LOC.pool.y - 4 },
+{ wpn: 'fist', guard: 150, label: "LESTER'S FRIEND", group: 'lester' }) },
 { t: 'kill', g: 'lester', txt: "Deal with Lester's friends." },
 { t: 'collect', txt: "Walk up to the pool hall door and pick up Lester's envelope.",
 items: [{ at: 'pool', label: 'THE ENVELOPE' }] },
@@ -404,7 +428,7 @@ say(['DIZZY', 'Dalton! Tell me you left it running. It was just sitting there in
 { t: 'branch', f: () => S.flags.m5escape === 'ferry',
 yes: [
 { t: 'go', at: 'ferryE', r: 85, veh: 'ride', withP: 'dizzy', keep: ['ride'], stop: true, time: Math.round(75 * K),
-txt: 'Get Dizzy to the Crown Street ferry. Stop at the landing before the whistle.' },
+decoyLanding: true, txt: 'Get Dizzy to the Crown Street ferry. Stop at the landing before the whistle.' },
 say(['DIZZY', "Dalton. That fella getting on the ferry's got my coat."],
 ['REMY', "Wave."],
 ['DIZZY', "That's a good coat!"]),

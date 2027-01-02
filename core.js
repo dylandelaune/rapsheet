@@ -1546,7 +1546,7 @@ function wlSeparate() {
 function raycast(x, y, a, range, ignore, vsPlayer) {
   const c = Math.cos(a), s = Math.sin(a); let best = range, hit = null;
   for (let d = 6; d < range; d += 6) { if (W.solidPx(x + c * d, y + s * d)) { best = d; break; } }
-  const test = (o, rad, ref) => { const dx = o.x - x, dy = o.y - y, f = dx * c + dy * s; if (f < 0 || f > best + rad) return; const l = Math.abs(-dx * s + dy * c); if (l < rad) { const dd = f - Math.sqrt(rad * rad - l * l); if (dd < best && dd > 0) { best = dd; hit = ref; } } };
+  const test = (o, rad, ref) => { const dx = o.x - x, dy = o.y - y, f = dx * c + dy * s; if (f < 0 || f > best + rad) return; const l = Math.abs(-dx * s + dy * c); if (l < rad) { const dd = Math.max(0, f - Math.sqrt(rad * rad - l * l)); if (dd < best) { best = dd; hit = ref; } } };
   for (const p of G.peds) { if (p === ignore || p.st === 'dead' || p.inCar) continue; if (Math.abs(p.x - x) > range || Math.abs(p.y - y) > range) continue; test(p, 9, p); }
   for (const v of G.vehicles) { if (v === ignore || Math.abs(v.x - x) > range + 40 || Math.abs(v.y - y) > range + 40) continue; const cc = vehCircles(v), r = cc[cc.length - 1]; for (let k = 0; k < cc.length - 1; k++) test({ x: cc[k][0], y: cc[k][1] }, r, v); }
   if (vsPlayer && !P.dead) { if (P.car) { /* car already tested */ } else test(P, 9, P); }
@@ -1572,17 +1572,24 @@ function fire(sh, ang, wpn, byPlayer) {
 // An officer has to actually see the shot for it to raise heat on the spot — a cop on the far
 // side of a wall at 460 units no longer reacts to gunfire he never witnessed. Failing that, a
 // burst of shots near bystanders gets reported by them, with a realistic delay for the radio call.
-let gunfireShotT = [];
+let gunBurst = [], gunCall = null;
+function clearGunfire() { gunBurst.length = 0; gunCall = null; }
 function reportGunfire(x, y) {
-  let seen = false;
-  for (const p of G.peds) { if (p.kind !== 'cop' || p.st === 'dead') continue; if (Math.hypot(p.x - x, p.y - y) < 460 && los(x, y, p.x, p.y)) { seen = true; break; } }
-  if (!seen) for (const v of G.vehicles) { if (v === P.car || (v.type !== 'cop' && v.type !== 'fed') || !v.driver) continue; if (Math.hypot(v.x - x, v.y - y) < 460 && los(x, y, v.x, v.y)) { seen = true; break; } }
-  if (seen) { addHeat(.5, 'Discharging a firearm'); gunfireShotT.length = 0; return; }
-  let witnessed = false;
-  for (const p of G.peds) { if (p.kind !== 'civ' || p.st === 'dead' || p.st === 'down') continue; if (Math.hypot(p.x - x, p.y - y) < 260 && los(x, y, p.x, p.y)) { witnessed = true; break; } }
-  if (!witnessed) return;
-  const now = fightTime; gunfireShotT.push(now); while (gunfireShotT.length && now - gunfireShotT[0] > 6) gunfireShotT.shift();
-  if (gunfireShotT.length >= 5) { gunfireShotT.length = 0; const rx = x, ry = y; setTimeout(() => { if (G.state === 'play') { G.toast('Someone phoned in shots fired.'); addHeat(.5, 'Reported gunfire'); } }, 4000); }
+  if (S.noHeat || P.dead || G.downing) return;
+  const sees = (o, r) => !o.gone && Math.hypot(o.x - x, o.y - y) < r && los(x, y, o.x, o.y);
+  const awake = p => !p.inCar && p.st !== 'dead' && p.st !== 'down';
+  if (G.peds.some(p => p.kind === 'cop' && awake(p) && sees(p, 460)) ||
+  G.vehicles.some(v => v !== P.car && isUnit(v) && v.driver && !v.dead && sees(v, 460))) {
+  gunBurst.length = 0; addHeat(.5, 'Discharging a firearm'); return;
+  }
+  if (gunCall || heatLevel()) return;
+  // A witness can flee before the fifth shot. Count shots in the same area only.
+  gunBurst = gunBurst.filter(s => fightTime - s.t <= 6 + 1e-7 && Math.hypot(s.x - x, s.y - y) < 260);
+  const seen = G.peds.some(p => ambCiv(p) && !p.hostile && awake(p) && sees(p, 260));
+  gunBurst.push({ t: fightTime, x, y, seen });
+  if (gunBurst.length > 5) gunBurst.shift();
+  const sight = gunBurst.length === 5 && gunBurst.find(s => s.seen);
+  if (sight) { gunCall = { x: sight.x, y: sight.y, at: fightTime + 4 }; gunBurst.length = 0; }
 }
 G.fire = fire;
 function autoAim(range) { let best = null, bd = range * range; const fa = P.a;
@@ -1604,7 +1611,7 @@ function swapWeapon() {
 /* ---------------- the heat ---------------- */
 function heatLevel() { return Math.min(5, Math.floor(S.heat)); }
 G.heatLevel = heatLevel;
-G.addHeat = addHeat; G.setHeat = n => { S.heat = n; S.heatT = n ? 9 + n * 4 : 0; };
+G.addHeat = addHeat; G.setHeat = n => { clearGunfire(); if (n < 1) badge = 0; S.heat = n; S.heatT = n ? 9 + n * 4 : 0; };
 function copNear(x, y, rad) { for (const p of G.peds) if (p.kind === 'cop' && p.st !== 'dead' && Math.hypot(p.x - x, p.y - y) < rad) return true; for (const v of G.vehicles) if (v !== P.car && (v.type === 'cop' || v.type === 'fed') && v.driver && Math.hypot(v.x - x, v.y - y) < rad) return true; return false; }
 G.copNear = copNear;
 function randomRoadNear(minT, maxT, needHidden, good) {
@@ -1626,6 +1633,7 @@ const attackers = [null, null];
 let radioX = -100000, radioY = -100000, reportX = 0, reportY = 0, badge = 0;
 let rammer = null, ramWait = 0, shotWait = 0, fightTime = 0, nextSwing = 0, streetDt = 1 / 60, officerStrike = false, pursuitAge = 0, combatDead = false, underFire = false;
 G.resetPursuitCombat = function () { // nothing from a lost fight or chase leaks into the next try
+  clearGunfire();
   if (rammer) stopRam(rammer); rammer = null; ramWait = shotWait = nextSwing = 0;
   for (let i = 0; i < 2; i++) { const p = attackers[i]; if (p) { p.tell = 0; p._shots = 0; } attackers[i] = null; }
   for (const p of G.peds) { p.tell = p._shots = p._end = p._stun = p._stunEnd = p._openUntil = p._kick = p._yieldEnd = p._acquire = p._scan = p.bustT = p.punchT = 0; p._noticed = p._gunTell = p._visual = false; p._yieldCar = null; p._yieldTick = p._eyeTick = -1; if (p.kind === 'cop' || p.hostile || p.guard) p.cd = 0; }
@@ -2134,6 +2142,12 @@ function addHeat(x, why) {
 function standDown(v) { stopRam(v); v.ai = 'traffic'; v.siren = false; v.lastX = -1; v.laneC = null; v._eyes = false; v._scan = 0; v.tell = 0; v._chasing = 0; const dd = W.laneDir(Math.floor(v.x / T), Math.floor(v.y / T)); if (dd.length) v.dir = dd[0]; }
 function stepHeat(dt, finalStep) {
   streetDt = dt; fightTime += dt; if (P.dead && !combatDead) G.resetPursuitCombat(); combatDead = !!P.dead;
+  if (S.noHeat || P.dead || G.downing || heatLevel()) clearGunfire();
+  else if (gunCall && fightTime + 1e-7 >= gunCall.at) {
+  addHeat(1 - S.heat, 'Someone phoned in shots fired.');
+  reportAt(gunCall.x, gunCall.y);
+  clearGunfire();
+  }
   // officers do not walk into a live fight to cuff you: no arrests while a gang is on you
   underFire = false; if (!P.car) for (const p of G.peds) if ((p.kind === 'goon' || p.hostile) && p.kind !== 'cop' && p.st !== 'dead' && p.see && Math.abs(p.x - P.x) < 260 && Math.abs(p.y - P.y) < 260 && (!p.guard || p.alert)) { underFire = true; break; }
   for (let i = 0; i < 2; i++) { const o = attackers[i]; if (o && (o.st === 'dead' || o.st === 'down' || o.gone || o.inCar || !o.tell || o._end < fightTime - .10 || G.peds.indexOf(o) < 0)) cancelTell(o); }
@@ -2233,8 +2247,19 @@ function enemyAI(p, dt) {
   // Nightsticks Out (heat level 3): nobody gets cuffed from behind the wheel, but sitting
   // still with officers crowding the car isn't safe either — they drag the driver out and
   // go to fists, same as anyone caught on foot.
-  const pull3 = cop && l === 3 && !p.hostile && P.car;
-  if (pull3) { const slow = Math.hypot(q.vx, q.vy) < 28; if (d < 22 && slow && !underFire && !(P.missionProtect > 0)) { p.bustT = (p.bustT || 0) + dt; if (p.bustT >= 2 && !P.dead) { p.bustT = 0; pullDriverOut(); } } else p.bustT = decay(p.bustT, .65 * dt); }
+  if (cop && l === 3 && !p.hostile && P.car && d < 22 &&
+  Math.hypot(q.vx, q.vy) < 28 && !underFire && !(P.missionProtect > 0)) {
+  // stepHeat advances fightTime by dt after each pedestrian step. A skipped step breaks contact.
+  if (p._pullNext !== fightTime || p._pullId !== q.id) p._pullT = 0;
+  p._pullId = q.id;
+  p._pullNext = fightTime + dt;
+  p._pullT += dt;
+  if (p._pullT >= 2 - 1e-8) {
+  enterExit();
+  G.toast('Pulled out of the car!');
+  return;
+  }
+  }
   const close = bust || melee, want = close ? 16 : Math.min(w.range * .54, 146);
   const can = !bust && !P.dead && !p.cd && (melee ? !P.car && d < 22 : d < w.range * .92 && (!cop || !l || (l >= 4 && !shotWait)));
   if (can && fightTime >= nextSwing && claimTurn(p, melee ? rand(.38, .45) : cop ? rand(.51, .66) : p.wpn === 'shotgun' ? rand(.65, .8) : rand(.31, .39), !melee)) { p._aim = p.a = a; p.vx = p.vy = p.anim = 0; return; }
@@ -4448,17 +4473,6 @@ function populate(dt) {
   }
 }
 
-function pullDriverOut() {
-  const v = P.car; if (!v) return; const c = Math.cos(v.a), s = Math.sin(v.a), o = v.spec.Wd / 2 + 11;
-  const A = [v.x + s * o, v.y - c * o], B = [v.x - s * o, v.y + c * o];
-  const best = W.solidPx(A[0], A[1]) ? B : A; let ex = best[0], ey = best[1];
-  if (W.solidPx(ex, ey)) { ex = v.x; ey = v.y; }
-  P.x = ex; P.y = ey; P.car = null; v.driver = false; v.ai = 'parked'; v.used = true; v.siren = false; G.lastCar = v;
-  sfx('door'); try { AudioSys.engine(false); AudioSys.radio(false); AudioSys.siren(false, 0); } catch (e) {}
-  G.toast('Pulled out of the car!');
-  if (G.onExitCar) G.onExitCar(v);
-}
-
 /* ---------------- player ---------------- */
 let radioPreloaded = false;
 function enterExit() {
@@ -4473,8 +4487,10 @@ if (G.streetcarRide84) return;
     // the player is standing outside the car.
     try { AudioSys.engine(false); AudioSys.radio(false); AudioSys.siren(false, 0); } catch (e) {}
     for (const p of G.peds) if (p.inCar) { p.inCar = false; p.x = v.x + s * (v.spec.Wd / 2 + 10); p.y = v.y - c * (v.spec.Wd / 2 + 10); pushOut(p, 6); }
+    for (const p of G.peds) if (p.kind === 'cop') p._pullT = 0;
     if (G.onExitCar) G.onExitCar(v); return; }
   const v = nearestVehicle(P.x, P.y, 46 * T / 32); if (!v) return; if (v.locked) { G.toast(v.locked); return; }
+  if (G.M?.cur?.step?.deferEntry?.(G.M.cur, v)) return;
   if (v.driver) { const c = Math.cos(v.a), s = Math.sin(v.a); if (v.type === 'cop' || v.type === 'fed') { if (v.ai === 'cop') { G.toast('Not that one.'); return; } addHeat(2, 'Stealing a police unit'); }
     const d = makePed(v.type === 'cop' ? 'cop' : 'civ', v.x - s * 20, v.y + c * 20); d.prev = 'flee'; d.st = 'down'; d.t = .4; d.vx = -s * 70; d.vy = c * 70; bark(d, 'scared', true); if (v.type !== 'cop' && copNear(v.x, v.y, 330)) addHeat(1, 'Grand theft auto'); scare(v.x, v.y, 160); S.stats.cars++; }
   { const sa = Math.sin(v.a), ca = Math.cos(v.a); v.doorAnimStart = performance.now(); v.doorSide = (-(P.x - v.x) * sa + (P.y - v.y) * ca) >= 0 ? 1 : -1; }
@@ -4720,6 +4736,7 @@ function stepFerry(dt) {
   let near = Infinity, r = 0, to = 'W';
   for (let k = 0; k < FERRY_ROUTES.length; k++) { const LE = L[FERRY_ROUTES[k][0]], LW = L[FERRY_ROUTES[k][1]]; if (!LE || !LW) continue; const dE = Math.hypot(P.x - LE.x, P.y - LE.y), dW = Math.hypot(P.x - LW.x, P.y - LW.y), d = Math.min(dE, dW); if (d < near) { near = d; r = k; to = dE < dW ? 'W' : 'E'; } }
   if (near > 80 * T / 32) ferryArmed = true;
+  else if (r === 0 && to === 'W' && G.M?.cur?.step?.decoyLanding) ferryArmed = false;
   if (ferryArmed && near < 34 && !S.noFerry) { if (heatLevel() >= 3) { G.toast('The ferry won\'t board anybody this hot.'); return; } const spd = P.car ? Math.hypot(P.car.vx, P.car.vy) : 0; if (spd > 160) return; G.ferry = { t: 0, to, r }; sfx('shiphorn'); }
 }
 

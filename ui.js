@@ -295,6 +295,7 @@ UI.shop = function () { const L = $('shopL'); L.innerHTML = ''; G.state = 'menu'
     ];
     defs.forEach(def => {
       const cur = S.flags[def.k] ?? 50, buyable = cur < 40;
+      const pts = Math.min(5, Math.max(0, 40 - cur)), price = pts * 40;
       const row = document.createElement('div');
       row.className = 'item';
       row.innerHTML = '<b></b><span></span>';
@@ -302,15 +303,15 @@ UI.shop = function () { const L = $('shopL'); L.innerHTML = ''; G.state = 'menu'
       row.children[1].textContent = def.d + ' (' + cur + '/100)' + (buyable ? '' : ' \u2014 past 40, only mission choices move this.');
       const b = document.createElement('button');
       b.className = 'btn alt';
-      b.textContent = buyable ? 'Buy 5' : (cur >= 100 ? 'Full' : 'Locked');
+      b.textContent = buyable ? 'Buy ' + pts : (cur >= 100 ? 'Full' : 'Locked');
       b.disabled = !buyable;
       b.addEventListener('click', () => {
-        if (b.disabled) return;
-        const pts = Math.min(5, 40 - (S.flags[def.k] | 0)), price = pts * 40;
+        if (b.disabled || !buyable || G.state !== 'menu' || !L.contains(b) || !G.era93()) return;
+        if (S.flags[def.k] !== cur) return drawSnitch();
         if (S.money < price) { b.textContent = 'Short'; U.sting('fail'); return; }
         S.money -= price;
         refreshMoney();
-        S.flags[def.k] = Math.min(100, (S.flags[def.k] | 0) + pts);
+        S.flags[def.k] = cur + pts;
         U.sfx('cash');
         drawSnitch();
       });
