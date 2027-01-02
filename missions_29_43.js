@@ -321,7 +321,7 @@ const STAGE2 = [
     { t: 'until', txt: "Up the stairs to Yvette's door. It is over, one way or the other, in the next few seconds.", f: m => { m.st.q = (m.st.q || 0) + .1;
         // Retryable rescue deadline: the countdown only runs once Theo is actually out of
         // the cruiser and on foot near her door, so he can't wait this out from the driver's seat.
-        if (m.p.car) return false;
+        if (P.car) return false;
         if (m.st.t > 14) { const drive = S.flags.hitRace || 10, swing = Math.max(-1, Math.min(1, (drive - 10) / 10)) * .05;
           const lethal = S.flags.a3hit === 'fight' && Math.random() < (.15 + swing);
           S.flags.yvetteAlive = !lethal;
