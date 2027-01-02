@@ -186,8 +186,9 @@ const STAGE2 = [
     { t: 'choice', key: 'a3env', title: 'Taking the envelope', text: 'Picou slides it across. Refusing outright burns you before you have any cover built. How do you log it for Doucette after?', opts: [
         { k: 'disclose', label: 'Full disclosure to Doucette', sub: "He'll trust the report. The house won't trust you." },
         { k: 'partial', label: 'Partial \u2014 a lie of omission', sub: "The house breathes easier. Doucette files it, and keeps the receipt." }] },
-    { t: 'do', f: m => { if (S.flags.a3env === 'disclose') meterDelta(-10, 15); else { meterDelta(10, -5); S.flags.a2envelope = 'partial'; } } },
-    say(['VO93', "Two hundred dollars, folded in a bar napkin. I logged it the way I logged everything that month \u2014 carefully, and not quite completely."])
+    { t: 'do', f: m => { if (S.flags.a3env === 'disclose') { delete S.flags.a2envelope; meterDelta(-10, 15); } else { meterDelta(10, -5); S.flags.a2envelope = 'partial'; } } },
+    { t: 'sayf', f: () => S.flags.a3env === 'partial' ?
+      [['VO93', "Two hundred dollars, folded in a bar napkin. I logged it the way I logged everything that month \u2014 carefully, and not quite completely."]] : [] }
   ] },
 /* ---- m31 Quiet Word ---- */
 { id: 'm31', poster: 'quarter', title: 'Quiet Word', blurb: "A witness who needs convincing not to see what she saw.", start: 'police', glyph: 'T', reward: 350, time: 21.5,
@@ -453,7 +454,7 @@ const STAGE2 = [
     { t: 'sayf', f: () => [['DOUCETTE', (S.flags.locker || []).includes('suggs-link')
         ? "Suggs is a name in an indictment now, not a rumor on a bar napkin. Whatever's left of him, it's public."
         : "Suggs is still a ghost on paper. Somebody in that house made sure of it."]] },
-    { t: 'sayf', f: () => [['VO93', S.flags.a2envelope === 'partial'
+    { t: 'sayf', f: () => [['VO93', (S.flags.a3env ?? S.flags.a2envelope) === 'partial'
         ? "Two hundred dollars in a bar napkin, my first month. I never did tell Doucette the whole truth on that one, not even now."
         : "I told Doucette the truth about that envelope my first month. It didn't make the job easier. It made it mine."]] },
     { t: 'sayf', f: () => [['REYES', S.flags.suppressedComplaint
@@ -461,7 +462,7 @@ const STAGE2 = [
         : "Yvette's complaint is the first page of the file that buried this house. She filed it so somebody would have to look."]] },
     { t: 'sayf', f: () => { const took = S.flags.a3maurepas === 'take', full = S.flags.raidOutcome === 'full';
         if (took && full) return [['DOUCETTE', "Maurepas went down with the rest of them. First time in this city a syndicate boss and the badges protecting him got read the same charges off the same sheet."],
-            ['VO93', "Dudley burned a boat to bury one man's sins. We did it with paper, and it held. That's the part nobody back home is going to believe."]];
+            ['VO93', "We did it with paper, and it held. That's the part nobody back home is going to believe.", 'caption']];
         if (took) return [['DOUCETTE', "We went after Maurepas anyway. The locker wasn't thick enough to make it stick \u2014 his lawyers had him out before the ink on the warrant dried."],
             ['VO93', "I wanted it to mean something, reaching for him. Mostly it just told him exactly how little we actually had."]];
         return [['REYES', "Maurepas walked, in exchange for everything he had on the house. The cops fall. He'll be running a different name out of a different block inside a year."],

@@ -51,6 +51,10 @@ function deadline(from, to, grace) {
 var k = W.T / 32; // the fixed allowances scale with the map, like the driving time does
 return Math.max(Math.round(25*k), secondsBetween(from,to,7)+Math.round((grace+15)*k));
 }
+function vincePays() {
+  const f = G.S.flags;
+  return f.side_four_ten_alibi === 'correct' && f.side_four_ten_testimony === 'alibi';
+}
 function race(id, title, blurb, start, car, reward, route) {
 var previous = start;
 var par = 0;
@@ -709,6 +713,8 @@ say(
 },
 {
 id: 'side_everybody_down',title: 'Everybody Down',giver: 'LEON',start: 'bar',reward: 150,
+rewardLabel:'Up to $150',
+payout:()=>G.S.flags.side_everybody_down_handoff === 'talk' ? 150 : 0,
 blurb: 'A terrified kid comes out of a neighborhood grocery with a pistol and a handful of cash. An off-duty cop draws down. Dalton is standing directly between them.',
 steps: [
 say(
@@ -740,6 +746,7 @@ choice(
 ['clear', 'Clear the line and let Landry take it from here.']
 ]
 ),
+{t:'branch',f:()=>G.S.flags.side_everybody_down_handoff === 'talk',yes:[
 say(
 ['REMY', 'Give it to me.'],
 ['LEON', 'He\'s gonna shoot me when I move.'],
@@ -751,10 +758,16 @@ say(
 ['REMY', 'You just told me there was twenty-eight in the register.'],
 ['BEA', 'I told you what he got out of it.']
 )
+],no:[
+  {t:'card',over:'WLOT',title:'Everybody Down',ms:8500,
+    get under() { return window.FLAVOR?.LOT_OUTCOMES?.find(o=>o.mark==='leon' && o.val==='clear')?.line; }}
+]}
 ]
 },
 {
 id: 'side_four_ten',title: 'The Four-Ten',giver: 'VINCE',start: 'cab',reward: 200,
+rewardLabel:'Up to $200',
+payout:()=>vincePays() ? 200 : 0,
 blurb: 'A well-dressed stranger on the streetcar offers two hundred dollars to say they\'ve been riding together for twenty minutes. He has rehearsed everything except the one detail Dalton heard while boarding.',
 steps: [
 say(
@@ -790,15 +803,21 @@ choice(
 ['bribe', 'He offered me two hundred dollars.']
 ]
 ),
-say(
-['KEENE', 'You know a fellow named Louis D\'Amico? Somebody walked in and broke every finger on his right hand. Then they did the left.'],
-['KEENE', 'You still comfortable with what you told me?']
-),
-say(
-['VINCE', 'Pleasure doing business with you.'],
-['REMY', 'D\'Amico. You break his hands?'],
-['VINCE', 'Three months ago, my sister had to learn how to eat with her left hand. She didn\'t care for it.']
-)
+{t:'sayf',f:()=>{
+  const t = G.S.flags.side_four_ten_testimony;
+  const pressure = [
+    ['KEENE', "You know a fellow named Louis D'Amico? Somebody walked in and broke every finger on his right hand. Then they did the left."],
+    ['KEENE', 'You still comfortable with what you told me?']
+  ];
+  const family = [
+    ['REMY', "D'Amico. You break his hands?"],
+    ['VINCE', "Three months ago, my sister had to learn how to eat with her left hand. She didn't care for it."]
+  ];
+  if (vincePays()) return [...pressure,['VINCE','Pleasure doing business with you.'],...family];
+  if (t === 'alibi') return pressure;
+  if (t === 'truth') return [pressure[0],...family];
+  return [...pressure,...family];
+}}
 ]
 }
 ];

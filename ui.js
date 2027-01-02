@@ -127,7 +127,10 @@ UI.dialog = function (lines, cb) {
   else { G.state = 'dialog'; show('dialog', true); show('bars', true); show('touch', false); show('bPause', false); show('keys', false); }
   try { AudioSys.duck(.6); AudioSys.duckChapterSting(true); } catch (e) {} if (window.VoiceSys) VoiceSys.scene(lines); /* VOICE */ setLine();
 };
-function setLine() { const L = dlg.lines[dlg.i], key = L[0], d = CAST[key] || { name: key }; dlg.n = 0; dlg.text = L[1]; dlg.wait = 0; $('dwho').textContent = d.name; $('dtxt').textContent = ''; $('dbox').classList.toggle('vo', !!d.vo); portrait($('dport'), key); if (window.VoiceSys) VoiceSys.line(key, L[1], dlg.lines[dlg.i + 1]); /* VOICE */ }
+function setLine() { const L = dlg.lines[dlg.i], key = L[0], d = CAST[key] || { name: key }; dlg.n = 0; dlg.text = L[1]; dlg.wait = 0; $('dwho').textContent = d.name; $('dtxt').textContent = ''; $('dbox').classList.toggle('vo', !!d.vo); portrait($('dport'), key); if (window.VoiceSys) {
+  if (L[2] === 'caption') VoiceSys.stop();
+  else VoiceSys.line(key, L[1], dlg.lines[dlg.i + 1]);
+} /* VOICE */ }
 function advance() { if (!dlg || dlg.driving) return; if (dlg.n < dlg.text.length) { dlg.n = dlg.text.length; $('dtxt').textContent = dlg.text; return; } U.sfx('blip'); dlg.i++; if (dlg.i >= dlg.lines.length) endDialog(); else setLine(); }
 function endDialog() { if (window.VoiceSys) VoiceSys.stop(); /* VOICE */ const cb = dlg && dlg.cb; const wasDriving = dlg && dlg.driving; dlg = null; show('dialog', false); $('dialog').classList.remove('drv'); if (!wasDriving) { show('bars', false); G.state = 'play'; UI.playChrome(true); } try { AudioSys.duck(0); AudioSys.duckChapterSting(false); } catch (e) {} cb && cb(); }
 UI.tick = function (dt) {

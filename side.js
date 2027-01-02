@@ -187,7 +187,7 @@ function prompt(d){
  let race=d.side==='race',b=best(d.id);
  let text=d.blurb+'\n'+(race?
  `Gold ${d.gold}s   Silver ${d.silver}s   Bronze ${d.bronze}s\nBest: ${b.m?med[b.m]+' '+b.t.toFixed(2)+'s':'—'}   Purse $${d.reward}`:
- `${(G.CAST[d.giver]||{name:d.giver}).name}  •  $${d.reward}`);
+ `${(G.CAST[d.giver]||{name:d.giver}).name}  •  ${d.rewardLabel || '$'+d.reward}`);
  locks.add(d);asking=true;
  UI.choice(d.title,text,[{k:'yes',label:race?'Race':'Take the job'},{k:'no',label:'Not now'}],k=>{
  asking=false;UI.resume();
@@ -1246,7 +1246,7 @@ function pass(d){
  if(d.side==='job'){
   if(!f.jobs.includes(d.id)){
    f.jobs.push(d.id);
-   cash=d.reward;
+   cash=d.payout ? d.payout() : d.reward;
   }
  }else{
   let t=d.lap,b=best(d.id);
