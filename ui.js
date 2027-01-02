@@ -1767,7 +1767,7 @@ UI.boxing = function (o, cb) {
 function ringKey(code, down) { if (!ring) return; if (code === 'KeyA' || code === 'ArrowLeft') ring.block = down; if (down && (code === 'KeyS' || code === 'KeyJ' || code === 'ArrowUp')) ring.q = 'jab'; if (down && (code === 'KeyD' || code === 'KeyK' || code === 'ArrowRight')) ring.q = 'hook'; }
 hold('xBlock', () => { if (ring) ring.block = true; }, () => { if (ring) ring.block = false; });
 hold('xJab', () => { if (ring) ring.q = 'jab'; }); hold('xHook', () => { if (ring) ring.q = 'hook'; });
-function ringEnd(win) { const r = ring; ring = null; show('box', false); G.state = 'play'; UI.playChrome(true); try { AudioSys.duck(0); } catch (e) {} r.cb({ win, threw: r.threw }); }
+function ringEnd(win) { const r = ring; ring = null; show('box', false); G.state = 'play'; UI.playChrome(true); try { AudioSys.duck(0); } catch (e) {} r.cb({ win, threw: r.threw, decision: r.decision }); }
 function stepRing(dt) {
   const r = ring, o = r.o; r.t += dt; if (r.msgT > 0) r.msgT -= dt; if (r.shake > 0) r.shake -= dt * 30; if (r.hitFx > 0) r.hitFx -= dt; if (r.ohitFx > 0) r.ohitFx -= dt; if (r.crowd > 0) r.crowd -= dt;
   if (r.done) { r.done -= dt; if (r.done <= 0) { ringEnd(r.win); return; } drawRing(); return; }
@@ -1782,14 +1782,18 @@ function stepRing(dt) {
   if (r.ot <= 0) {
     if (r.os === 'guard') { r.os = 'wind'; r.ot = (o.wind || .5) * U.rand(.85, 1.15); r.heavy = Math.random() < (o.heavyP || .25); if (r.heavy) r.ot *= 1.35; }
     else if (r.os === 'wind') { r.os = 'strike'; r.ot = .18; const dmg = (o.dmg || 12) * (r.heavy ? 1.7 : 1);
-      if (r.block && r.p !== 'hookw') { U.sfx('hit', { vol: .7 }); r.php -= dmg * .08; r.sta = Math.max(0, r.sta - 6); r.os = 'stagger'; r.ot = r.heavy ? 1.25 : .8; r.msg = 'BLOCKED \u2014 HIT HIM'; r.msgT = .7; }
+      if (r.block && r.p !== 'hookw') { U.sfx('hit', { vol: .7 }); const chip = dmg * .08; r.php -= chip; r.taken += chip; r.sta = Math.max(0, r.sta - 6); r.os = 'stagger'; r.ot = r.heavy ? 1.25 : .8; r.msg = 'BLOCKED \u2014 HIT HIM'; r.msgT = .7; }
       else { U.sfx('punch'); r.php -= dmg; r.taken += dmg; r.hitFx = .25; r.shake = 8; if (r.p === 'hookw') { r.p = 'rec'; r.pt = .3; } } }
     else { r.os = 'guard'; r.ot = U.rand(.55, 1.5) / (o.aggr || 1); }
   }
   if (r.ohp <= 0) { r.ohp = 0; fin(true, 'KNOCKOUT'); }
   else if (r.php <= 0) { r.php = 0; fin(false, 'DOWN YOU GO'); }
   else if (r.time <= 0) {
-    if (r.round >= r.last) fin(r.dealt >= r.taken * .9, r.dealt >= r.taken * .9 ? 'THE CROWD CALLS IT FOR YOU' : 'THE CROWD CALLS IT FOR HIM');
+    if (r.round >= r.last) {
+      r.decision = true;
+      const win = r.dealt > 0 && r.dealt >= r.taken * .9;
+      fin(win, win ? 'THE CROWD CALLS IT FOR YOU' : 'THE CROWD CALLS IT FOR HIM');
+    }
     else { r.round++; r.time = 32; r.pause = 1.6; r.msg = 'ROUND ' + r.round; r.msgT = 1.6; r.php = Math.min(100, r.php + 18); r.ohp = Math.min(r.omax, r.ohp + r.omax * .1); r.sta = 100; r.os = 'guard'; r.ot = 1.2; U.sfx('bell');
       if (o.askRound === r.round && !r.asked) { r.asked = true; G.state = 'menu'; UI.choice(o.askTitle, o.askText, o.askOpts, k => { G.state = 'box'; UI.playChrome(false); if (k === 'dive') { r.threw = true; fin(false, 'HE SAT DOWN'); } }); } }
   }

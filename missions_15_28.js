@@ -381,7 +381,7 @@ const ACT2 = [
         ['CLO', "And don't you count money on my counter. It's sticky. The counter, I mean. The money I can't speak for."]),
     { t: 'do', f: (m, A) => { A.V('caddy', 'caddy', 'clotilde@', { tag: 'THE NEW BROUGHAM', color: '#e9e4d6' }); } },
     { t: 'enter', v: 'caddy', txt: "Take the Professor's new Brougham." },
-    timed({ t: 'collect', keep: ['caddy'], clean: true, failTime: 'The count closed without you.', txt: 'Collect the night\u2019s cash boxes from the three rooms on shore, in any order. Park and walk up to each door. No police heat.', items: [
+    timed({ t: 'collect', foot: true, keep: ['caddy'], clean: true, failTime: 'The count closed without you.', txt: 'Collect the night\u2019s cash boxes from the three rooms on shore, in any order. Park and walk up to each door. No police heat.', items: [
         { at: 'pool', label: 'CUE & BREW', line: 'Lester: "Every month it\'s somebody new. At least you can read."' },
         { at: 'icehouse', label: 'LOCK ST. ICEHOUSE', line: 'Icehouse man: "It\'s all there. Tell Jamey to quit borrowing from it."' },
         { at: 'bar', label: 'HALF SHELL BAR', line: 'Bartender: "Fair\'s gone and they\'re still all by the river. Now it\'s your boat."' }] }, .50, 30, ['clotilde', 'pool'], ['pool', 'icehouse'], ['icehouse', 'bar']),
@@ -436,6 +436,11 @@ const ACT2 = [
         ['VO', "A legal fight, on a boat owner's money, promoted by Jamey. I counted three things wrong with that and I was still short."])
   ] },
 { id: 'm18', poster: 'smoker', title: 'Plaster', blurb: 'A clean fight at the Dome, if you can keep it.', start: 'gym', glyph: 'D', reward: 4000, time: 19.3,
+  payout(m) {
+    if (m.pick !== 'quiet' || !m.res?.win) return this.reward;
+    G.toast('Clean card: the commission paid the promoter a bonus  +$500', 4);
+    return this.reward + 500;
+  },
   steps: [
     say(['DIZZY', "Thursday Night Fights at the Pelican Dome! Six thousand seats, and I sold almost some of them. Ti-Boy's fourth on the card, against Kid Calliope out of Port Vela."],
         ['DIZZY', 'I drove him over at noon. Eleven miles an hour, windows down, and he still made me stop twice.'],
@@ -459,8 +464,7 @@ const ACT2 = [
             ['VO', 'He finished the sandwich first. Then he put on a blazer with the state seal on the pocket, and the two cornermen found somewhere else to be.']),
         { t: 'do', f: m => { gone(m, 'c0'); gone(m, 'c1'); } },
         footTimed({ t: 'collect', failTime: 'The bell rang before the inspector got there.', txt: 'Walk the inspector back round the Dome to the loading door before the bell. Run.', items: [{ at: () => A2.dome('w'), label: 'LOADING DOOR' }] }, () => A2.dome('e'), () => A2.dome('w'), 1.7, 14),
-        say(['VO', 'He lifted one glove with two fingers, weighed it in his hand, and wrote for a very long time. Both corners got fresh gloves out of the trunk of a state car.']),
-        { t: 'do', f: () => { G.giveMoney(500); G.toast('Clean card: the commission paid the promoter a bonus  +$500', 4); } }
+        say(['VO', 'He lifted one glove with two fingers, weighed it in his hand, and wrote for a very long time. Both corners got fresh gloves out of the trunk of a state car.'])
       ],
       no: [
         { t: 'kill', g: 'corner', txt: 'Put both cornermen on the pavement and take the glove bag.' },
@@ -579,7 +583,7 @@ const ACT2 = [
         A.P('jolene', 'civ', off('pool', -22, 6), { look: A.look('JOLENE'), st: 'follow', invuln: true, label: 'JOLENE' }); } },
     { t: 'go', at: () => A2.fair('road'), r: 80, veh: 'mama', keep: ['mama'], withP: 'dizzy', stop: true, txt: "Drive the crew to the World's Fair grounds. Stop on the street by the Ferris wheel, outside the auction tent." },
     { t: 'do', f: m => { const t = A2.fair('tent'); drop(m.p.dizzy, off(t, 0, 0)); drop(m.p.tookie, off(t, 24, 10)); drop(m.p.jolene, off(t, -24, 10)); } },
-    { t: 'wait', s: 11, keep: ['mama'], txt: 'Stay in the car. All you have to do is sit in it.', f: m => { const t = m.st.t;
+    { t: 'wait', s: 11, park: () => A2.fair('road'), r: 80, veh: 'mama', keep: ['mama'], txt: 'Stay in the car. All you have to do is sit in it.', f: m => { const t = m.st.t;
         if (!m.w1 && t > 3) { m.w1 = true; G.toast('Through a bullhorn that used to belong to the Fair: "NOBODY MOVE. This is a... Jolene?"', 4); }
         if (!m.w2 && t > 7.5) { m.w2 = true; G.util.sfx('bell'); G.util.sfx('glass'); G.toast('The alarm.'); } } },
     say(['DIZZY', "It's the wrong tent! They moved the cashier! Tookie did the whole speech to a man selling paddle boats!"],
@@ -634,6 +638,11 @@ const ACT2 = [
         ['VO', 'Jamey paid me a thousand dollars out of his own pocket that night. It had never happened before, and he made sure I knew it.'])
   ] },
 { id: 'm23', poster: 'dawn', title: "Seven O'Clock Mass", blurb: 'Put it back like it never left.', start: 'wbdock', glyph: 'B', reward: 1500, time: 4.8,
+  payout(m) {
+    const v = m.v.mama, pay = Math.floor(this.reward * v.hp / v.spec.hp);
+    if (pay < this.reward) G.toast('New dents -$' + (this.reward - pay), 4);
+    return pay;
+  },
   steps: [
     say(['DEACON', 'I am going to say each thing one time, because it is ten to five, and Miss Verlie leaves for seven o\'clock Mass at twenty till.'],
         ['DEACON', 'Her car has a hole in the trunk lid, a police description, and a pistol under the seat that Jamey says he never fired. It goes back in her driveway looking like it spent the night there.'],
@@ -643,7 +652,7 @@ const ACT2 = [
     { t: 'do', f: (m, A) => { const v = A.V('mama', 'compact', 'wbdock@', { tag: "MISS VERLIE'S CAR", color: '#c9b48a' }); v.hp = Math.round(v.spec.hp * .62); A.P('deacon', 'civ', 'wbdock', { look: A.look('DEACON'), st: 'follow', invuln: true, label: 'DEACON' }); } },
     { t: 'enter', v: 'mama', txt: "Get in Miss Verlie's car. Deacon rides with you." },
     { t: 'go', at: () => A2.bridge(), r: 80, veh: 'mama', keep: ['mama'], withP: 'deacon', stop: true, clean: true, txt: 'ONE. Drive onto the Harbor Gate Bridge and stop at the middle of the span.' },
-    { t: 'wait', s: 4, keep: ['mama'], txt: 'Hold still.', f: m => { if (!m.w1 && m.st.t > .6) { m.w1 = true; G.util.sfx('pickup'); G.toast('A pistol, a bullhorn, and a cash box that never had cash in it. The river took all three without comment.', 4); } } },
+    { t: 'wait', s: 4, park: () => A2.bridge(), r: 80, keep: ['mama'], txt: 'Hold still.', f: m => { if (!m.w1 && m.st.t > .6) { m.w1 = true; G.util.sfx('pickup'); G.toast('A pistol, a bullhorn, and a cash box that never had cash in it. The river took all three without comment.', 4); } } },
     { t: 'do', f: (m, A) => { const s = G.randomRoadNear(8, 12, false) || { x: P.x, y: P.y + 500, dir: 0 }; const v = A.V('vice', 'sedan', { x: s.x, y: s.y }, { color: '#2f4a3a', tag: 'THE GREEN SEDAN', ai: 'chase', a: s.dir * Math.PI / 2 }); v.driver = true; G.toast('Headlights at the foot of the bridge. The green sedan.', 4); } },
     { t: 'shake', v: 'vice', dist: 600, hold: 3.5, keep: ['mama'], clean: true, txt: 'The green sedan was waiting at the foot of the bridge. Shake it before you lead it to Earl, and do it without one fleur of police heat.' },
     say(['DEACON', "That's twice that car has found you. Somebody is telling it where to look."]),
@@ -655,9 +664,9 @@ const ACT2 = [
         ['DEACON', 'Same color, Earl. Exactly the same.'],
         ['EARL', "That ain't beige. That's Desert Fawn, eighty-two. I got eleven beiges and that ain't one of them. I'll mix it."],
         ['EARL', 'Twenty years, and nobody ever paid me to make a car look like nothing happened to it.']),
-    { t: 'wait', s: 6, keep: ['mama'], txt: 'Earl is mixing Desert Fawn.', f: m => { if (!m.w2 && m.st.t > 4.5) { m.w2 = true; const v = m.v.mama; v.hp = v.spec.hp; v.color = '#c9b48a'; G.util.sting('unlock'); G.toast('Earl: "There. That\'s a car nothing ever happened to."', 3.5); } } },
+    { t: 'wait', s: 6, park: 'paint2@', r: 60, keep: ['mama'], txt: 'Earl is mixing Desert Fawn.', f: m => { if (!m.w2 && m.st.t > 4.5) { m.w2 = true; const v = m.v.mama; v.hp = v.spec.hp; v.color = '#c9b48a'; G.util.sting('unlock'); G.toast('Earl: "There. That\'s a car nothing ever happened to."', 3.5); } } },
     timed({ t: 'go', at: 'apts@', r: 60, veh: 'mama', keep: ['mama'], withP: 'deacon', stop: true, clean: true, failTime: 'Miss Verlie came out for Mass and her driveway was empty.', txt: "Put the car back in Miss Verlie's driveway behind the Rosier Arms before she leaves for seven o'clock Mass. No police heat. No new dents." }, .44, 18, ['paint2', 'apts']),
-    afoot(null, 'Leave the keys under the mat and step away from the car.'),
+    { ...afoot(null, 'Leave the keys under the mat and step away from the car.'), keep: ['mama'] },
     say(['VO', 'Miss Verlie came out at twenty till seven with her hat on. She looked at the car for a long time. Then she said it had never been that clean, and asked me what I wanted.'],
         ['DEACON', "One more thing, and this one I'll say twice. Mr. Royce sent word he ain't angry about the auction. He laughed."],
         ['DEACON', "A man that rich who ain't angry has already decided something."])
@@ -677,9 +686,9 @@ const ACT2 = [
     { t: 'do', f: (m, A) => { A.V('ride', 'sedan', 'clotilde@', { tag: 'YOUR RIDE', color: '#565b66' });
         const R = A2.route([/* starts at Garrison, not St. Odile: from St. Odile the truck drove straight past the kerb at Clotilde's and the tail was blown in its first two seconds (play-test) */ ['Garrison Street', 'Packet Street'], ['Garrison Street', 'Vespers Street'], ['Sidemen Street', 'Vespers Street'], ['Sidemen Street', 'Regent Street'], ['Marigold Street', 'Regent Street'], ['Marigold Street', 'Packet Street'], ['Mandolin Street', 'Packet Street'], ['Mandolin Street', 'Front Levee Street'], ['Gin Street', 'Front Levee Street']], { speed: 108, polite: true });
         m.linenAt = R.pts[0]; A.V('linen', 'truck', R.pts[0], { tag: 'LINEN TRUCK', color: '#e9e4d6', route: R, a: 0 }); } },
-    { t: 'go', at: m => m.linenAt, r: 230, txt: 'Take the car outside and drive east on Packet Street. The linen truck is loading at the corner of Garrison Street, downriver past the Queen. Stop short of it, then hang back.' },
+    { t: 'go', at: m => m.linenAt, r: 230, keep: ['linen'], txt: 'Take the car outside and drive east on Packet Street. The linen truck is loading at the corner of Garrison Street, downriver past the Queen. Stop short of it, then hang back.' },
     { t: 'do', f: m => { m.v.linen.ai = 'route'; m.v.linen.driver = true; } },
-    { t: 'tail', v: 'linen', near: 92, far: 470, txt: 'Follow the linen truck. Not too close, not too far.' },
+    { t: 'tail', v: 'linen', keep: ['linen'], near: 92, far: 470, txt: 'Follow the linen truck. Not too close, not too far.' },
     say(['VO', "It didn't stop at a laundry. It stopped at Dufrene Sausage Company, where nobody had made a sausage since Ash Wednesday. Two men came out for the envelope like it was payday. It was."],
         ['VO', "Royce wasn't only paying a captain. He was renting what was left of Boucherie's forty men by the week. And the last Saturday of the month was a week away."]),
     { t: 'do', f: (m, A) => { const p = W.LOC.boucherie; [[-34, 12, 'fist'], [36, 10, 'pistol']].forEach((o, i) => A.P('s' + i, 'goon', { x: p.x + o[0], y: p.y + o[1] }, { wpn: o[2], guard: 85, label: "DUFRENE'S MAN", group: 'saus', hp: 70 })); } },
@@ -719,7 +728,7 @@ const ACT2 = [
     { t: 'enter', v: 'get', txt: 'Get in the white getaway car.' },
     { t: 'go', at: kerb(() => A2.queen(0)), r: 90, veh: 'get', keep: ['get'], withP: 'cole', stop: true, txt: 'Drive the crew to the Evangeline Queen. Stop on Packet Street by the levee and leave the engine running.' },
     { t: 'do', f: m => { const q = A2.queen(0); drop(m.p.cole, off(q, 0, 0)); drop(m.p.deacon, off(q, 22, 8)); drop(m.p.dizzy, off(q, -22, 8)); } },
-    { t: 'wait', s: 4, keep: ['get'], txt: 'Stay in the car.' },
+    { t: 'wait', s: 4, park: kerb(() => A2.queen(0)), r: 90, veh: 'get', keep: ['get'], txt: 'Stay in the car.' },
     card('9:41 P.M.', 'Ninety Seconds', 'I sat in the car. Ask anybody.', 'heat'),
     { t: 'do', f: m => { for (const n of ['cole', 'deacon', 'dizzy']) { const p = m.p[n]; p.x = P.x + 30; p.y = P.y + 20; p.st = 'follow'; } G.util.sfx('bell'); } },
     say(['VO', 'Ninety seconds. I counted them. Then the gangway lights came on and three men walked out carrying four bags, not hurrying, the way Steve had taught them in one afternoon.'],
@@ -810,7 +819,8 @@ const ACT2 = [
         ['CELESTE', 'Last year I told you not to go in. This time, go in.']),
     { t: 'do', f: (m, A) => { A.V('pal', 'pony', 'hospital@', { tag: "JAMEY'S NEW PALOMINO", color: '#f2efe6' }); A.P('dizzy', 'civ', 'hospital', { look: A.look('DIZZY'), st: 'follow', invuln: true, label: 'DIZZY' }); } },
     timed({ t: 'go', at: kerb(() => A2.queen(0)), r: 110, veh: 'pal', keep: ['pal'], failTime: 'The Queen went up with the Professor still in the count room.', txt: "Take Jamey's new Palomino and race to the Evangeline Queen before Royce's men light her." }, .42, 12, ['hospital', () => A2.queen(0)]),
-    { t: 'do', f: (m, A) => { S.noHeat = true; S.wpn.shotgun += 8; S.wpn.pistol = Math.max(S.wpn.pistol, 30); S.cur = 'shotgun'; P.hp = Math.max(P.hp, 105); const q = A2.queen(0);
+    { t: 'do', f: (m, A) => { S.noHeat = true; S.wpn.shotgun = S.flags.m27Ammo ? Math.max(S.wpn.shotgun, 8) : S.wpn.shotgun + 8;
+        S.flags.m27Ammo = true; S.wpn.pistol = Math.max(S.wpn.pistol, 30); S.cur = 'shotgun'; P.hp = Math.max(P.hp, 105); const q = A2.queen(0);
         [[-60, -20, 'pistol'], [-10, -46, 'shotgun'], [50, -24, 'pistol'], [110, 0, 'smg'], [160, -30, 'pistol']].forEach((o, i) => { const s = free({ x: q.x + o[0], y: q.y + o[1] }); A.P('k' + i, 'goon', s, { wpn: o[2], label: "DUFRENE'S MAN", group: 'burn', hostile: true, hp: 70 }); });
         const t = A2.queen(-3); A.V('kero', 'van', { x: t.x, y: t.y }, { tag: 'KEROSENE TRUCK', color: '#7a2f2f' }); m.v.kero.locked = 'It is full of kerosene. Leave it.'; G.toast('Jamey: "Take the shotgun. It came with the car. I asked for floor mats."', 4); } },
     { t: 'kill', g: 'burn', txt: 'Five of the sausage men are on the levee with kerosene cans. Clear them off before they light the boat.' },

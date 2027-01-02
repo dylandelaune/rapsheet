@@ -526,7 +526,10 @@ function explode(v) {
   v.fireT = 0; v.dead = true; v.ai = 'parked'; v.driver = false; v.siren = false; v.vx = v.vy = 0;
   sfxAt('explode', v.x, v.y, 1); G.cam.shake = 14; for (let i = 0; i < 26; i++) part(v.x + rand(-14, 14), v.y + rand(-14, 14), i % 3 ? 'fire' : 'smoke', rand(-80, 80), rand(-80, 80));
   if (P.car === v) { P.car = null; try { AudioSys.engine(false); AudioSys.radio(false); AudioSys.siren(false, 0); } catch (e) {} hurtPlayer(200, 'fire'); }
-  else if (!P.car && Math.hypot(P.x - v.x, P.y - v.y) < 85) hurtPlayer(70, 'fire');
+  else if (Math.hypot(P.x - v.x, P.y - v.y) < 85) {
+    if (v.mission && v.mustEscape) v.blastHit = true;
+    if (!P.car || v.blastHit) hurtPlayer(70, 'fire');
+  }
   for (const p of G.peds) if (p.st !== 'dead' && Math.hypot(p.x - v.x, p.y - v.y) < 85) hurtPed(p, 200, v._byPlayer, v.x, v.y);
   for (const o of G.vehicles) if (o !== v && !o.dead && Math.hypot(o.x - v.x, o.y - v.y) < 95) { damageVehicle(o, 60); const d = Math.hypot(o.x - v.x, o.y - v.y) || 1; o.vx += (o.x - v.x) / d * 120; o.vy += (o.y - v.y) / d * 120; }
   if (G.onVehicleDead) G.onVehicleDead(v);
@@ -2400,7 +2403,7 @@ G.toast = function (text, t) { for (const x of G.toasts) if (x.text === text) { 
 G.giveMoney = function (n) { S.money += n; if (n > 0) sfx('cash'); G.moneyFx = { n, t: 2 }; };
 function stepPickups(dt) {
   for (let i = G.pickups.length - 1; i >= 0; i--) { const k = G.pickups[i]; k.t += dt; if (k.k === 'cash' && k.t > 40) { G.pickups.splice(i, 1); continue; }
-    if (G.streetcarRide84) continue;
+    if (G.streetcarRide84 || (k.car === false && (P.car || G.ferry || P.dead))) continue;
     const d = Math.hypot(k.x - P.x, k.y - P.y); if (d > (P.car ? 30 + (T - 32) / 2 : 18)) continue;   // from a car: the kerb is half a sidewalk tile from the door, and that grew with T if (P.car && !k.car && k.k !== 'dbl') continue;
     if (k.k === 'health' && P.hp >= 100) continue;
     G.pickups.splice(i, 1);
@@ -4765,7 +4768,7 @@ function step(dt, finalStep) {
   stepPlayer(dt);
   fieldT -= dt; if (fieldT <= 0) { fieldT = .45; computeField(); }
   const act = []; const R = Math.max(G.cam.vw, G.cam.vh) / 2 + 520;
-  for (const v of G.vehicles) { v.sleep = Math.abs(v.x - P.x) > R || Math.abs(v.y - P.y) > R; if (v.sleep && v.ai !== 'route' && v.ai !== 'rail' && !v.mission) continue; if (v.sleep && v.ai === 'parked') continue; act.push(v);
+  for (const v of G.vehicles) { v.sleep = Math.abs(v.x - P.x) > R || Math.abs(v.y - P.y) > R; if (v.sleep && v.ai !== 'route' && v.ai !== 'rail' && !v.mission) continue; if (v.sleep && v.ai === 'parked' && !v.mustEscape) continue; act.push(v);
     if (v === P.car) continue;
     if (v.ai === 'traffic' && v.driver) trafficTick(v, dt); else if (v.ai === 'cop' && v.driver) copCarAI(v, dt); else if (v.ai === 'route' && v.driver) routeAI(v, dt); else if (v.ai === 'chase' && v.driver) chaseAI(v, dt, P.car || P, true); else if (v.ai === 'rail') railAI(v, dt); else { if (Math.abs(v.vx) + Math.abs(v.vy) > .5 || v.fireT || v.hp < v.spec.hp * .38) stepVehicle(v, dt, 0, 0, true); } }
   collideVehicles(act);

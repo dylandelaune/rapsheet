@@ -65,6 +65,11 @@ G.MISSIONS = [
         ['VO', 'Sixty dollars for forty minutes. My daddy made that in two days. At that rate I could own cab number nine by Christmas. That was the whole plan. It was a good plan.'])
   ] },
 { id: 'm2', poster: 'fair', title: 'Fell Off a Truck', blurb: 'Cigarettes meant for the Fair.', start: 'cab', glyph: 'D', reward: 250, time: 14,
+payout(m) {
+  const v = m.v.truck, pay = Math.floor(this.reward * (m.cargoHP ?? v.hp) / v.spec.hp);
+  if (pay < this.reward) G.toast('Busted cartons -$' + (this.reward - pay), 4);
+  return pay + (m.pick === 'quiet' ? 100 : 0);
+},
 steps: [
 say(['DIZZY', "You're the new kid. I'm Dizzy. Everybody says I got a temper. I say everybody's sensitive."],
 ['DIZZY', "There's a truck on the Lafourche Street wharf full of cigarettes meant for the Fair. The Fair ain't paying its bills. So the way I see it, those smokes are orphans."],
@@ -148,7 +153,7 @@ txt: 'Drive past the car wash to establish the cover story. Keep your heat at ze
 { t: 'do', f: () => { G.toast('Delivery logged. Take the load to Press End.', 3); } },
 { t: 'go', at: 'fence@', veh: 'truck', keep: ['truck'], clean: true, time: Math.round(120 * K), stop: true, r: 46,
 txt: 'Reach Press End Cold Storage before the clerk changes shifts. No police heat.' },
-{ t: 'do', f: () => { G.giveMoney(100); G.toast('Clean delivery  +$100', 4); } },
+{ t: 'do', f: () => G.toast('No police heat  +$100', 4) },
 say(['DIZZY', "According to the paperwork, that truck's still getting washed."],
 ['REMY', "Big truck."])
 ],
@@ -188,9 +193,12 @@ say(['SIL', "There's a pool hall off Cypress Avenue. The owner, Lester, had a ba
 ['SIL', "It's almost June, Dalton. I'm all out of understanding. Take Dizzy and bring back what's owed. Use your mouth first."],
 ['DIZZY', "He means it. Mouth first. I brought you something in case Lester's hard of hearing."]),
 { t: 'do', f: (m, A) => {
-S.wpn.pistol += 24;
+// Grant the full box once. Retries top up without piling on more free ammo.
+const rounds = S.flags.m3Ammo ? Math.max(0, 24 - S.wpn.pistol) : 24;
+S.flags.m3Ammo = true;
+S.wpn.pistol += rounds;
 S.cur = 'pistol';
-G.toast('.38 Special +24');
+if (rounds) G.toast('.38 Special +' + rounds);
 A.V('monte', 'coupe', 'social@', { tag: "DIZZY'S COUPE", color: '#7a2f2f' });
 A.P('dizzy', 'civ', 'social', { look: A.look('DIZZY'), st: 'follow', invuln: true, label: 'DIZZY' });
 } },
@@ -457,10 +465,18 @@ River84.mission(G, say),
         ['CELESTE', "I told him in June the arithmetic would come for him. When this is over I'm taking him to Biloxi, whether he likes the Gulf or not. Take my car. Go."],
         ['VO', 'It was eleven minutes to sunup.']),
     { t: 'do', f: (m, A) => { A.V('cel', 'coupe', 'pelican@', { tag: "CELESTE'S COUPE", color: '#a84a3a' }); A.V('bomb', 'caddy', 'prof@', { tag: '', color: '#e9e4d6' }); m.v.bomb.locked = "Don't."; A.P('prof', 'civ', 'prof', { look: A.look('PROF'), st: 'idle', invuln: true, label: 'THE PROFESSOR' }); } },
-    { t: 'go', at: 'prof', r: 70, veh: 'cel', keep: ['cel'], time: Math.round(80 * K), txt: "Race Celeste's coupe to the Professor's house on the lakefront. Beat the clock." },
+    { t: 'go', at: 'prof', r: 70, veh: 'cel', keep: ['cel', 'bomb'], time: Math.round(80 * K), txt: "Race Celeste's coupe to the Professor's house on the lakefront. Beat the clock." },
     say(['PROF', "Dalton? It is six in the morning. I was only going for the paper."], ['REMY', 'Walk away from the car, Professor. Right now. Slow.']),
-    { t: 'do', f: (m) => { const p = m.p.prof, v = m.v.bomb; p.x = G.player.x + 20; p.y = G.player.y + 10; G.pushOut(p, 6); if (Math.hypot(G.player.x - v.x, G.player.y - v.y) < 120) { G.player.inv = 5; } v.hp = 0; v.fireT = 1.6; } },
-    { t: 'wait', s: 3.6, txt: 'Back away from the Brougham. Now.' },
+    { t: 'do', f: m => {
+        const p = m.p.prof, v = m.v.bomb;
+        if (v.dead || v.fireT > 0) return G.failMission('The Brougham went up too soon.');
+        p.x = P.x + 20; p.y = P.y + 10; G.pushOut(p, 6);
+        v.mustEscape = true; v.hp = 0; v.fireT = 1.6;
+      } },
+    { t: 'until', txt: 'Back away from the Brougham. Now.', f: m => {
+        if (m.v.bomb.blastHit) { G.failMission('You were too close to the Brougham.'); return false; }
+        return m.v.bomb.dead && m.st.t >= 3.6;
+      } },
     say(['PROF', '... I had that car detailed on Friday.'],
         ['PROF', 'St. Louis. Of course. I taught them to count, and they counted me. You have just become very expensive to know, Dalton.'],
         ['VO', 'The Professor closed the Pelican Room that week and took Celeste to Biloxi. The suitcases stopped. And St. Louis started asking Mr. Sil who had tipped him.'])
@@ -763,10 +779,18 @@ say(['TIBOY', "That bridge, cher. Twenty years on a boat and never sick once. Pu
         ['ODESSA', "And you tell my driver the Fat Tuesday order's still on my counter, and so is his job."]),
     { t: 'do', f: (m, A) => { const R = G.gridRoute(W.ROUTES.bakery, { speed: 165 }); const v = A.V('van', 'van', R.pts[0], { tag: 'BAKERY VAN', color: '#e39ab0', ai: 'route', route: R, a: Math.PI }); v.driver = true; v.hp = 150; } },
     { t: 'ram', v: 'van', frac: .45, txt: "Ram the pink bakery van until it stops. Boucherie's men are after it too." },
-    { t: 'do', f: (m, A) => { const v = m.v.van; G.pickups.push({ x: v.x + 26, y: v.y + 26, k: 'item', t: 0, col: '#f2c230', on: () => { m.got = true; G.toast('Forty-one king cakes. Purple, green and gold.'); } }); m.itemAt = { x: v.x + 26, y: v.y + 26 };
+    { t: 'do', f: (m, A) => { const v = m.v.van;
+        // Drop the cakes at the crash, clear of walls and preferably clear of cars.
+        for (const [dx, dy] of [[26,26], [-26,26], [26,-26], [-26,-26], [46,0], [-46,0], [0,46], [0,-46]]) {
+          const x = v.x + dx, y = v.y + dy;
+          if (W.solidPx(x, y) || G.pushOut({ x, y }, P.r)) continue;
+          if (!G.nearestVehicle(x, y, 32)) { m.itemAt = { x, y }; break; }
+        }
+        if (!m.itemAt) m.itemAt = { x: v.x + 26, y: v.y + 26 };
         const s = G.randomRoadNear(7, 10, false) || { x: v.x + 200, y: v.y, dir: 0 }; [[0, 0, 'pistol'], [18, 12, 'pistol'], [-16, 14, 'pistol']].forEach((o, i) => A.P('g' + i, 'goon', { x: s.x + o[0], y: s.y + o[1] }, { wpn: o[2], label: "BOUCHERIE'S MAN", group: 'bou', hostile: true })); } },
     { t: 'kill', g: 'bou', txt: "Boucherie's men are here. Take them all out." },
-    { t: 'until', f: m => m.got, at: m => m.itemAt, txt: 'Walk to the marker by the van and grab the king cakes.' },
+    { t: 'collect', foot: true, txt: 'Walk to the marker by the van and grab the king cakes.', items: [
+        { at: m => m.itemAt, label: 'KING CAKES', line: 'Forty-one king cakes. Purple, green and gold.' }] },
     { t: 'go', at: 'social', txt: 'Take the cakes to Mr. Sil.' },
     say(['SIL', 'Forty-one cakes. Open them.'],
         ['VO', 'We found forty-one plastic babies. We did not find a diamond.'],
@@ -803,7 +827,7 @@ say(['TIBOY', "That bridge, cher. Twenty years on a boat and never sick once. Pu
     { t: 'do', f: (m, A) => { A.V('get', 'coupe', 'fair@', { tag: 'GETAWAY CAR', color: '#1f2a33' }); if (S.wpn.pistol < 24) S.wpn.pistol = 24; } },
     { t: 'enter', v: 'get', txt: 'Get in the getaway car.' },
     { t: 'go', at: 'bank@', veh: 'get', keep: ['get'], stop: true, r: 50, txt: 'Drive the crew to Castelar Savings. Park at the side door, off Crown Street.' },
-    { t: 'wait', s: 7, keep: ['get'], txt: 'Stay in the car and wait for the crew.', f: (m) => { if (!m.rang && m.st.t > 4) { m.rang = true; G.util.sfx('bell'); G.util.sfx('glass'); G.toast('The alarm.'); } } },
+    { t: 'wait', s: 7, park: 'bank@', r: 50, veh: 'get', keep: ['get'], txt: 'Stay in the car and wait for the crew.', f: (m) => { if (!m.rang && m.st.t > 4) { m.rang = true; G.util.sfx('bell'); G.util.sfx('glass'); G.toast('The alarm.'); } } },
     say(['COLE', 'Drive. Do not look at the bag. Do not look at me.']),
     { t: 'do', f: () => { G.setHeat(3.4); S.maxCops = 3; } },
     { t: 'go', at: 'wharf', veh: 'get', keep: ['get'], r: 80, txt: 'Drive the crew to the Lafourche Street wharf. Crown Street is closed for the parade. Take the back streets.' },
@@ -874,7 +898,8 @@ say(['TIBOY', "That bridge, cher. Twenty years on a boat and never sick once. Pu
         ['REMY', "Kid. You don't want this case. There's a line of men in this city who'd kill me for what I'm carrying, or what they think I'm carrying. The front of that line is parked outside."],
         ['TOOKIE', "...Is that Mr. Clement? Jolene, that's Mr. Clement. I owe him for a ham."], ['REMY', 'Look out the window.'],
         ['CLO', "Under the pie case, baby. My late husband's. Mind the glass, and mind my sugar jar."]),
-    { t: 'do', f: (m, A) => { S.wpn.shotgun += 12; S.wpn.pistol = Math.max(S.wpn.pistol, 30); S.cur = 'shotgun'; G.player.hp = 100; S.noHeat = true; const p = W.LOC.clotilde;
+    { t: 'do', f: (m, A) => { S.wpn.shotgun = S.flags.m14Ammo ? Math.max(S.wpn.shotgun, 12) : S.wpn.shotgun + 12;
+        S.flags.m14Ammo = true; S.wpn.pistol = Math.max(S.wpn.pistol, 30); S.cur = 'shotgun'; G.player.hp = 100; S.noHeat = true; const p = W.LOC.clotilde;
         [[-70, -70, 'pistol', "BOUCHERIE'S MAN"], [-96, -30, 'shotgun', "BOUCHERIE'S MAN"], [-84, 40, 'pistol', "BOUCHERIE'S MAN"], [-60, 96, 'pistol', 'ST. LOUIS'], [-110, 84, 'smg', 'ST. LOUIS'], [-130, -84, 'pistol', 'BOUCHERIE']].forEach((o, i) => { const e = A.P('e' + i, 'goon', { x: p.x + o[0], y: p.y + o[1] }, { wpn: o[2], label: o[3], group: 'final', hostile: true, hp: o[3] === 'BOUCHERIE' ? 160 : 70 }); if (o[3] === 'BOUCHERIE') e.look = A.look('BOUCH'); }); } },
     { t: 'kill', g: 'final', txt: "Use the shotgun. Clear all six men off the street outside Clotilde's." },
     { t: 'do', f: () => { S.noHeat = false; G.setHeat(0); } },

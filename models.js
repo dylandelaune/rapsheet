@@ -9499,7 +9499,7 @@ window.GPTFAR={car,ped};
       }
 
       // Keep the contrasting trousers inside the new suit hems as the hips turn.
-      if(suit && pal?.shoulder) r[0]=[-86,154*mass,hipWidth+22,-7];
+      if(suit && (pal?.shoulder || o.tailored)) r[0]=[-86,154*mass,hipWidth+22,-7];
       a.loft(top,N,r,false,suit?1:0);
 
       if((open&&!suit)||bib) {
@@ -9557,7 +9557,7 @@ window.GPTFAR={car,ped};
         );
       }
 
-      if(suit) {
+      if(suit && !o.bowtie) {
         const tie=rgb(o.tie||'b5432e');
 
         a.panel(tie,B+14,24,10,D+25,126,14);
@@ -9658,7 +9658,12 @@ window.GPTFAR={car,ped};
     }
     if (o.bowtie) {
       const knot=rgb(o.bowtie);
-      for(const s of sides) a.tri(knot, [D+5,215,0], [D+1,196,s*44], [D+1,234,s*44]);
+      for(const s of sides) a.tri(knot,[D+16,204,0],[D+14,204+s*23,s*57],[D+14,204-s*23,s*57]);
+      a.panel(tint(knot,1.24),D+19,191,12,D+19,216,12);
+      a.panel(tint(daltonShirt,.66),D+15,44,6,D+26,126,6);
+      a.panel(tint(daltonShirt,.66),D+26,126,6,D+3,192,6);
+    } else if (o.pocketSquare) {
+      a.tri(cream,[D+19,134,-125],[D+12,161,-99],[D+19,134,-77]);
     }
 
     // White apron bib and neck straps.
@@ -9884,6 +9889,12 @@ window.GPTFAR={car,ped};
 
     if (hero && !o.theo) {
       daltonHair(a, hair, hi);
+    } else if(o.sideTufts) {
+      for(const s of sides) {
+        a.quad(hair,[72,112,s*57],[62,164,s*60],[0,165,s*86],[0,97,s*84]);
+        a.quad(hair,[0,97,s*84],[0,165,s*86],[-108,162,s*35],[-99,84,s*31]);
+        a.tri(hair,[22,126,s*78],[28,151,s*80],[-35,168,s*95]);
+      }
     } else if(!bald) {
       // Tier 2: when a weighted hair profile (o.hairProfile) picked crown/side/rear
       // multipliers, they drive the same loft the old curl/crop/slick ternaries did,
@@ -10069,6 +10080,7 @@ window.GPTFAR={car,ped};
       ],true,2);
 
       if(fed) {
+        if(o.hatBand) a.loft(rgb(o.hatBand),M,[[179,116,99],[204,111,95]],true,0);
         const r=[
           [164,178,73],
           [0,178,147],
@@ -11610,6 +11622,11 @@ window.GPTFAR={car,ped};
     o.suitPants = !!(pal && pal.pants);
     o.tie = pal && pal.tie || c.tie;
     o.moustache = pal && pal.moustache || c.stache;
+    if (key === 'PROF' || key === 'DEACON') {
+      o.outfit = 'suit'; o.suitPants = o.tailored = true; o.shirt = '#f3e6c4';
+      if (key === 'PROF') { o.hairStyle = 'bald'; o.sideTufts = true; o.bowtie = '#643675'; }
+      else { o.top = '#582944'; o.tie = '#702748'; o.pocketSquare = true; o.hatBand = '#1d1727'; }
+    }
     o.shoes = pal?.shoes || c.shoes || o.shoes;
     if (c.style === 'hat') { o.hat = 'fedora'; o.hatColor = c.hatC; } else o.hat = 'none';
     o.build = size ? size[1] : key === 'TIBOY' ? 1.30 : key === 'DIZZY' ? .96 : 1.04;

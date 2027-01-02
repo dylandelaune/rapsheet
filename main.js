@@ -95,9 +95,14 @@ function isClosingFrom(m, idx) {
   for (let k = idx; k < m.steps.length; k++) { const t = m.steps[k].t; if (m.steps[k].canFail || (t !== 'say' && t !== 'sayf' && t !== 'card' && t !== 'do')) return false; }
   return true;
 }
+function payMission(m) {
+  S.mi++;
+  m.paid = m.def.payout ? m.def.payout(m) : m.def.reward;
+  if (m.paid) G.giveMoney(m.paid);
+}
 function sealMission(m) {
   if (m.sealed) return; m.sealed = true;
-  S.mi++; if (m.def.reward) G.giveMoney(m.def.reward);
+  payMission(m);
   G.setHeat(0); clearCops();
   P.inv = Math.max(P.inv || 0, 8); P.missionProtect = Math.max(P.missionProtect || 0, 8);
 }
@@ -121,9 +126,9 @@ function next() {
     case 'card': m.step = null; if (G.skipScene) { next(); break; } UI.card(s, () => { if (M.cur === m) next(); }); break;
     case 'do': try { s.f(m, api(m)); } catch (e) { console.error('mission do-step failed', e); return fail('Something glitched starting this job — try it again.'); } if (M.cur === m) next(); break;
     case 'branch': { let list; try { list = s.f(m) ? s.yes : s.no; } catch (e) { console.error('mission branch-step failed', e); return fail('Something glitched starting this job — try it again.'); } m.steps.splice(m.i + 1, 0, ...(list || [])); next(); break; }
-    case 'box': m.step = null; UI.boxing(s.o, res => { if (M.cur !== m) return; m.res = res; if (!res.win && !res.threw) fail(s.failTxt || 'You lost the fight.'); else next(); }); break;
+    case 'box': m.step = null; UI.boxing(s.o, res => { if (M.cur !== m) return; m.res = res; if (!res.win && !res.threw) fail(res.decision ? 'Ti-Boy lost on points.' : s.failTxt || 'You lost the fight.'); else next(); }); break;
     case 'choice': m.step = null; UI.choice(s.title, s.text, s.opts, k => { S.flags[s.key] = k; if (M.cur === m) next(); }); break;
-    case 'collect': { let items; try { items = s.items.map(it => { const p = freeSpot(pos(it.at, m)); const k = { x: p.x, y: p.y, k: 'item', car: true, t: 0, label: it.label, on: () => { m.st.left--; k.got = true; if (it.line) G.toast(it.line, 4); if (it.f) it.f(m); } }; G.pickups.push(k); return k; }); } catch (e) { console.error('mission collect-step failed', e); return fail('Something glitched starting this job — try it again.'); } m.st.left = s.items.length; m.st.items = items; break; }
+    case 'collect': { let items; try { items = s.items.map(it => { const p = freeSpot(pos(it.at, m)); const k = { x: p.x, y: p.y, k: 'item', car: !s.foot, t: 0, label: it.label, on: () => { m.st.left--; k.got = true; if (it.line) G.toast(it.line, 4); if (it.f) it.f(m); } }; G.pickups.push(k); return k; }); } catch (e) { console.error('mission collect-step failed', e); return fail('Something glitched starting this job — try it again.'); } m.st.left = s.items.length; m.st.items = items; break; }
     case 'kill': for (const p of G.peds) if (p.mission && p.group === s.g) { p.keep = false; } break;
   }
 }
@@ -136,6 +141,8 @@ function tickMission(dt) {
     return resume();
   }
   const m = M.cur; if (!m || m.pending) return; const s = m.step; if (!s) return; const st = m.st; st.t += dt;
+  // Body repairs can't replace busted cartons.
+  if (m.def.id === 'm2' && m.v.truck) m.cargoHP = Math.min(m.cargoHP ?? Infinity, m.v.truck.hp);
   if (s.keep) for (const n of s.keep) { const v = m.v[n]; if (v && (v.dead || v.fireT > 0)) return fail('The ' + (v.tag || 'car').toLowerCase().replace(/^the /, '') + ' is wrecked.'); }
   if (s.time != null) { st.clock = (st.clock == null ? s.time : st.clock) - dt; R.timer = st.clock; if (st.clock <= 0) return fail(s.failTime || 'Too slow.'); }
   if (s.clean && G.heatLevel() >= 1) return fail('A cop got a look at the back seat.');
@@ -225,11 +232,49 @@ function tickMission(dt) {
       if (v.dead || v.fireT > 0) return fail('The van went up in flames, cakes and all.');
       if (!s.stationary) { st.far = d > 1500 ? (st.far || 0) + dt : 0; if (st.far > 7) return fail(s.failMsg || 'The van got away.'); }
       if (v.hp <= v.spec.hp * s.frac) { v.ai = 'parked'; v.driver = false; v.vx *= .3; v.vy *= .3; U.sfx('horn'); next(); } break; }
-    case 'tail': { const v = m.v[s.v], d = Math.hypot(v.x - P.x, v.y - P.y); R.objective = s.txt; R.target = v; st.sus = U.clamp((st.sus || 0) + (d < s.near ? dt * .55 : -dt * .12), 0, 1.01); st.lost = d > s.far ? (st.lost || 0) + dt : 0;
-      R.meter = { v: st.sus, label: d > s.far ? 'TOO FAR BACK' : d < s.near ? 'TOO CLOSE' : 'SUSPICION', col: d < s.near ? '#ff5a4a' : '#ffd95a' };
+    case 'tail': {
+      const v = m.v[s.v];
+      if (!v || v.dead || v.fireT > 0 || v.gone) return fail('The truck never made it to the drop.');
+      if (P.car === v || (!v.routeDone && (!v.driver || v.ai !== 'route'))) return fail('You stopped the truck instead of following it.');
+      const d = Math.hypot(v.x - P.x, v.y - P.y);
+      R.objective = s.txt; R.target = v;
+      st.sus = U.clamp((st.sus || 0) + (d < s.near ? dt * .55 : -dt * .12), 0, 1.01);
+      st.lost = d > s.far ? (st.lost || 0) + dt : 0;
+      R.meter = { v: st.lost ? Math.min(1, st.lost / 7) : st.sus, label: st.lost ? 'TOO FAR BACK' : d < s.near ? 'TOO CLOSE' : 'SUSPICION', col: d < s.near ? '#ff5a4a' : '#ffd95a' };
       if (st.sus >= 1) return fail('They made you. The guards radioed it in.'); if (st.lost > 7) return fail('You lost the truck.'); if (G.heatLevel() >= 2) return fail('Too much police attention.');
-      if (v.routeDone) { v.ai = 'parked'; v.driver = false; next(); } break; }
-    case 'wait': R.objective = s.txt || ''; if (s.f) s.f(m); if (st.t >= s.s) next(); break;
+      if (v.routeDone) {
+        v.ai = 'parked'; v.driver = false;
+        if (st.lost) R.objective = 'Catch up to the truck before you lose it.';
+        else next();
+      }
+      break;
+    }
+    case 'wait': {
+      R.objective = s.txt || '';
+      if (s.park) {
+        const car = m.v[s.keep[0]], at = pos(s.park, m);
+        const back = P.car !== car, away = Math.hypot(car.x - at.x, car.y - at.y) >= s.r + (at.curb ? 0 : KERB_REACH);
+        const waiting = !back && !away && spd <= 8;
+        if (!waiting) st.t -= dt; // Pause the clock and its cues together.
+        R.meter = { v: Math.min(1, st.t / s.s), label: 'WAIT HERE', col: '#6fe0d0' };
+        R.target = waiting ? null : back ? car : at;
+        if (!waiting) {
+          R.objective = back ? 'Get back in the marked car.' : away ? 'Return to the marker and stop.' : 'Bring the car to a stop.';
+          M.stepMarkers.push({ x: R.target.x, y: R.target.y, r: 30, col: 'rgba(255,90,170,1)' });
+          break;
+        }
+      } else if (s.veh) {
+        const v = m.v[s.veh];
+        if (P.car !== v) {
+          st.t -= dt;
+          R.target = v; R.objective = 'Get back in the marked car.'; break;
+        }
+        R.target = null;
+      }
+      if (s.f) s.f(m);
+      if (st.t >= s.s) next();
+      break;
+    }
     case 'until': { const tp = pos(s.at, m); R.objective = s.txt; R.target = tp; if (tp) M.stepMarkers.push({ x: tp.x, y: tp.y, r: 20, col: 'rgba(255,90,170,1)' }); if (s.f(m, dt)) next(); break; }
   }
 }
@@ -246,14 +291,15 @@ function pass() {
   if (G.state === 'pause') { M.cur.afterPause = pass; return; }
   const m = M.cur, def = m.def, silent = m.silent, alreadySealed = m.sealed; cleanupMission(true); if (def.side) return G.SIDE.pass(def); // SIDE
   if (silent) { M.armed = true; return; }
-  if (!alreadySealed) { S.mi++; if (def.reward) G.giveMoney(def.reward); } P.hp = Math.min(100, P.hp + 40);
+  if (!alreadySealed) payMission(m);
+  P.hp = Math.min(100, P.hp + 40);
   if (def.id === 'm28') {
   S.flags.daltonCash = S.money;
   S.money = THEO_CASH;
   }
   // Refresh once after Dalton's final card. Loading a save already rebuilds through enterPlay().
   if (def.id === 'm28' && G.rebuildPlayerMesh) G.rebuildPlayerMesh();
-  if (def.id !== 'm43') UI.banner('JOB DONE', def.title + (def.reward ? '  \u00b7  +$' + def.reward.toLocaleString('en-US') : ''), false, 3600); try { AudioSys.sting('pass'); } catch (e) {}
+  if (def.id !== 'm43') UI.banner('JOB DONE', def.title + (m.paid ? '  \u00b7  +$' + m.paid.toLocaleString('en-US') : ''), false, 3600); try { AudioSys.sting('pass'); } catch (e) {}
   const mn = +def.id.slice(1), X = G.X2 || {}; if (window.AudioSys?.getStation() >= 0 && X.radio_news && X.radio_news[mn]) { const n = X.radio_news[mn]; M.news = typeof n === 'function' ? n() : n; } { const ch = { 3: 1, 6: 2, 9: 3, 11: 4, 13: 5, 18: 6, 23: 7, 26: 8 }[mn]; if (ch && X.reflections) M.reflect = X.reflections[ch]; }
   const H = G.HEADLINES && G.HEADLINES[def.id.slice(1)]; if (H) setTimeout(() => { if (G.state === 'play') { G.toast('THE CRESCENT COURIER: ' + H[0], 8); if (H[1]) G.toast('ALSO TODAY: ' + H[1], 8); } }, 4200);
   if (def.id === 'm14' && G.MISSIONS[S.mi]) { S.flags.a2told = 1; setTimeout(() => { if (G.state === 'play') G.toast(ACT2_HINT, 10); }, 12500); }   // Act One is over, the game is not: point at job 15
