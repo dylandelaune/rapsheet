@@ -318,11 +318,17 @@ const STAGE2 = [
     { t: 'do', f: m => { m.hitDriveStart = performance.now(); m.hitDrivePauseMs = G.pauseAccumMs || 0; } },
     { t: 'go', at: kerb(() => GARDENS('m39')), r: 140, veh: 'cruiser', keep: ['cruiser'], txt: "Get to Yvette's apartment at Gentilly Gardens." },
     { t: 'do', f: m => { S.flags.hitRace = (performance.now() - m.hitDriveStart - ((G.pauseAccumMs || 0) - m.hitDrivePauseMs)) / 1000; } },
-    { t: 'until', txt: "Up the stairs to Yvette's door. It is over, one way or the other, in the next few seconds.", f: m => { m.st.q = (m.st.q || 0) + .1;
-        // Retryable rescue deadline: the countdown only runs once Theo is actually out of
-        // the cruiser and on foot near her door, so he can't wait this out from the driver's seat.
-        if (P.car) return false;
-        if (m.st.t > 14) { const drive = S.flags.hitRace || 10, swing = Math.max(-1, Math.min(1, (drive - 10) / 10)) * .05;
+    { t: 'until', txt: "Go to Yvette's door on foot.", f: m => {
+        const door = GARDENS('m39');
+        if (P.car || G.ferry || G.streetcarRide84 || P.dead || G.downing ||
+            Math.hypot(P.x - door.x, P.y - door.y) >= 46) {
+          m.st.footStart = null;
+          return false;
+        }
+        if (m.st.footStart == null) m.st.footStart = m.st.t;
+        const elapsed = m.st.t - m.st.footStart;
+        G.R.objective = "Stay at Yvette's door on foot. " + Math.ceil(14 - elapsed) + 's';
+        if (elapsed >= 14) { const drive = S.flags.hitRace || 10, swing = Math.max(-1, Math.min(1, (drive - 10) / 10)) * .05;
           const lethal = S.flags.a3hit === 'fight' && Math.random() < (.15 + swing);
           S.flags.yvetteAlive = !lethal;
           S.flags.lethalM39 = lethal;
