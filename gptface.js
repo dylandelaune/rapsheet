@@ -105,7 +105,9 @@ const time = Number.isFinite(opts.time) ? opts.time : 0;
 const mood = opts.mood || "neutral";
 const happy = mood === "happy";
 const angry = mood === "angry";
-const worried = mood === "worried";
+const nervous = key === "TOOKIE" && mood === "nervous";
+const amused = key === "DEACON" && mood === "amused";
+const worried = mood === "worried" || nervous;
 const id = KEYS.indexOf(key);
 const cfg = CAST[key] || CAST.REMY;
 const skin = SKIN[cfg[0]];
@@ -405,8 +407,8 @@ l(K, 7, "M81 146 Q107 161 93 191 Q75 221 98 247 Q116 274 92 304 M422 177 Q392 20
 hatch(83, 112, 7, 3, 4, 13, 23, h[3], 1.8);
 hatch(406, 345, 7, 3, 2, -11, 28, h[2], 2);
 }
-if (is("MAWMAW","ODESSA")) {
-const h = HAIR[key === "MAWMAW" ? "white" : "grey"];
+if (key === "MAWMAW") {
+const h = HAIR.white;
 p(h[4],
 "M108 265 Q75 253 89 221 Q56 204 75 177 Q53 145 85 124 Q69 86 108 79 Q119 42 155 53 Q177 18 211 38 Q245 11 278 36 Q312 13 344 42 Q382 36 397 71 Q438 76 432 113 Q462 138 440 168 Q465 202 438 227 Q450 260 418 269 Q408 304 368 309 L135 300Z", K, 7);
 const curls = [[112,117,35],[99,161,32],[102,208,34],[116,249,31],
@@ -631,6 +633,10 @@ e(237, 407, 8, 10, Y, "#713b21", 2);
 glint(234, 403, 5);
 }
 }
+if (key === "EARL") {
+p("#161c28b0", "M129 378 L145 369 140 376 148 375 127 390Z M360 375 L388 383 378 385 385 391 365 384Z");
+e(376, 395, 4, 3, deep);
+}
 if (is("EARL","COP","GOON")) {
 p(deep, "M350 450 L442 452 438 487 401 503 352 484Z", K, 3.5);
 p(fabric, "M347 443 L446 446 442 465 353 466Z", K, 3);
@@ -643,6 +649,11 @@ glint(125, 454, 10, W);
 p(B, "M40 404 L99 379 115 397 52 418Z", K, 3);
 e(103, 393, 4, 4, Y);
 }
+}
+if (key === "BOUCH") {
+p(mid, "M112 266 L386 246 Q383 315 403 352 L350 383 294 425 177 427 90 363 Q112 343 112 266Z", K, 6);
+p(shade, "M332 283 L379 270 392 347 350 377 295 414Z");
+p(base, "M101 362 L114 312 144 353 155 382Z");
 }
 if (is("BOUCH","ODESSA")) {
 const apron = key === "BOUCH" ? "#dbceb0" : "#e9d6b4";
@@ -796,6 +807,7 @@ l(shade, 1.25, `M181 ${y-2} Q200 ${y-5} 220 ${y-2} M244 ${y-4} Q263 ${y-7} 279 $
 if (angry || is("GUS","GOON","SIL","COLE","MAWMAW")) {
 p(mid, "M197 156 Q209 173 203 189 L197 178Z M217 153 Q210 172 214 187 L220 171Z");
 l(shade, 2.4, "M199 167 L204 180 M218 162 L213 177");
+if (key === "GUS") p(shade, "M194 150 Q209 160 204 187 L199 169Z M225 148 Q210 163 215 184 L219 166Z");
 }
 if (worried) {
 l(shade, 2.3, "M178 145 Q198 135 218 142 Q239 137 256 144 M184 153 Q207 145 231 152");
@@ -817,7 +829,7 @@ const eyeAngle = near ? -.045 : .035;
 group(x, y, sx, 1, eyeAngle, () => {
 p(mid,
 "M-43 -12 Q-26 -36 10 -34 Q35 -33 49 -12 L38 7 24 12 7 18 -19 14 -32 20 -39 9Z");
-p(shade,
+p(key === "EARL" ? "#512b29" : shade,
 "M-42 -11 Q-14 -33 17 -25 L43 -15 37 -4 22 -6 -7 -8 -29 2 -37 14Z");
 p(base,
 "M-34 4 Q-6 -14 22 -5 L37 4 Q17 18 -13 14 L-29 12Z");
@@ -833,7 +845,7 @@ const aperture = "M-32 1 Q-20 -10 -4 -11 Q15 -14 32 -3 L37 -1 Q24 12 5 12 Q-15 1
 p("#e6d6b7", aperture);
 clip(aperture, () => {
 p(WHITE, "M-30 4 Q-7 -5 30 0 L22 12 -21 14Z");
-let gaze = is("DIZZY","TOOKIE") ? -8 :
+let gaze = nervous ? -14 : is("DIZZY","TOOKIE") ? -8 :
 is("GUS","COP") ? -5 :
 is("SIL","MAWMAW") ? 3 : -3;
 if (!near) gaze = -gaze * 1.1;
@@ -847,7 +859,10 @@ e(gaze + (near ? -3.7 : 3.7), gy - 3.6, 2.9, 3.1, WHITE);
 if (fine) e(gaze + 4, gy + 5, 1.4, 1.4, "#d0a153");
 p("#20192870", "M-35 -14 L40 -14 36 1 Q-5 -7 -33 5Z");
 });
-p(K, "M-35 4 Q-19 -14 -3 -14 Q18 -17 37 -3 L43 -6 36 2 Q14 -10 -4 -8 Q-20 -7 -35 4Z");
+if (key === "BOUCH") {
+p(shade, "M-33 3 Q-10 -23 35 -3 L34 0 Q-8 -7 -33 3Z");
+p(K, "M-35 4 Q-17 -13 12 -10 L40 -3 36 2 Q-4 -8 -35 4Z");
+} else p(K, "M-35 4 Q-19 -14 -3 -14 Q18 -17 37 -3 L43 -6 36 2 Q14 -10 -4 -8 Q-20 -7 -35 4Z");
 p(K, "M-31 1 Q-10 16 12 10 Q30 7 38 -2 Q29 14 9 15 Q-13 16 -31 1Z");
 });
 } else {
@@ -862,7 +877,7 @@ p(K, "M19 -7 L44 -12 35 -4 45 -5 35 1 27 -3Z");
 if (fine) l(K, 1.5, "M19 -8 L25 -15 M27 -8 L35 -15 M32 -5 L42 -10");
 }
 if (elder || tired || narrow) {
-p(mid, "M-28 16 Q-2 30 30 13 Q13 32 -11 28Z");
+p(key === "VO" ? shade : mid, "M-28 16 Q-2 30 30 13 Q13 32 -11 28Z");
 l(shade, elder ? 2.3 : 1.7, "M-19 22 Q0 30 22 20");
 }
 if (elder) {
@@ -878,6 +893,8 @@ is("SIL","MAWMAW","GOON") ? -.13 : -.035;
 let lift = worried ? -6 : angry ? 4 : happy ? -2 : 0;
 if (is("DIZZY","TOOKIE","CLO","EARL") && near) lift -= 6;
 if (is("CELESTE","JOLENE")) lift -= 3;
+if (key === "REMY" && mood === "skeptical") { lift = near ? -13 : 3; a = near ? .11 : -.19; }
+if (amused && near) lift -= 5;
 group(0, -22 + lift, 1, isLady ? .7 : 1, a, () => {
 p(browColor,
 "M-37 4 Q-34 -4 -25 -6 L-4 -11 Q13 -15 28 -9 L43 1 Q24 -4 12 -3 L-8 2 -26 8 -36 9Z");
@@ -1034,7 +1051,7 @@ const iconic = key === "TIBOY";
 const defaultGrin = is("DIZZY","ODESSA","JOLENE");
 const grin = (iconic && !angry && !worried) ||
 (!angry && !worried && (happy || defaultGrin));
-const smirk = !angry && !worried && is("DIZZY","TOOKIE","CLO","SIL","EARL","CELESTE");
+const smirk = amused || (!angry && !worried && is("DIZZY","TOOKIE","CLO","SIL","EARL","CELESTE"));
 const lipstick = is("CELESTE","JOLENE","CLO","ODESSA","MAWMAW");
 const red = key === "CELESTE" ? "#b52237" :
 key === "JOLENE" ? "#c34248" :
@@ -1042,8 +1059,12 @@ lipstick ? "#944044" : lip;
 const y = iconic ? 302 : key === "PROF" ? 310 : 303;
 const sy = iconic ? 1.13 : female ? 1.06 : .98;
 group(207, y, cfg[11], sy, smirk && !grin ? -.065 : 0, () => {
-if (grin) {
-const h = iconic ? 1 : happy ? .86 : .65;
+if (iconic && mood === "queasy") {
+p(red, "M-36 8 Q-18 -9 0 -4 Q18 -9 41 11 Q18 8 6 12 Q-7 15 -36 8Z", shade, 2);
+l(K, 4, "M-37 9 Q-23 -2 -8 2 L0 4 Q18 -1 41 11");
+l(shade, 3, "M-39 5 L-42 15 M43 6 L47 18 M-14 18 Q0 14 18 19");
+} else if (grin) {
+const h = iconic ? .78 : happy ? .86 : .65;
 group(0, 0, 1, h, 0, () => {
 p(red,
 "M-46 -8 Q-31 -6 -15 -9 L-5 -7 5 -10 Q26 -8 46 -11 L61 -17 Q55 5 39 20 Q17 39 -9 33 Q-31 28 -46 -8Z", K, 3.6);
@@ -1087,7 +1108,10 @@ if (angry) {
 p("#e4d4b9", "M-27 0 L32 0 21 4 -12 4Z");
 l(K, 2.4, "M-30 -1 L34 -1");
 }
-if (worried) {
+if (nervous) {
+p(K, "M-27 3 Q-6 -7 28 3 L15 9 -11 8Z");
+p(W, "M-18 2 Q-4 -2 18 2 L12 5 -11 4Z");
+} else if (worried) {
 p("#301820", "M-19 1 Q1 -3 20 2 L11 6 -8 6Z");
 }
 if (lipstick) l("#f89c80", 2.1, "M-11 10 Q0 13 14 9");
@@ -1216,21 +1240,21 @@ function croppedHair() {
 const crew = key === "COLE";
 const h = HAIR[crew ? "steel" : "blue"];
 const shape = crew
-? "M137 177 L126 132 135 78 153 56 191 49 277 43 332 49 355 65 378 102 380 157 359 203 346 226 331 204 319 158 307 134 265 121 223 124 180 119 155 135Z"
+? "M137 177 L126 132 135 78 Q145 51 181 53 Q197 33 233 43 Q250 25 288 40 Q322 32 340 55 L355 65 378 102 380 157 359 203 346 226 331 204 319 158 307 134 265 121 223 124 180 119 155 135Z"
 : "M137 178 Q124 148 132 119 Q122 109 138 96 Q136 79 153 72 Q153 58 174 58 Q183 43 200 48 Q217 33 232 42 Q251 28 270 41 Q290 35 307 48 Q328 43 340 59 Q361 57 368 76 Q388 85 384 102 Q401 117 389 136 Q395 157 377 178 L355 211 346 226 331 207 321 168 306 139 283 126 243 123 204 129 174 121 151 145Z";
 p(h[4], shape, K, 7);
 p(h[0],
 "M139 146 Q132 80 180 66 Q225 42 267 50 Q322 43 356 78 Q389 114 366 165 L348 192 329 143 303 121 262 110 217 117 175 110 149 134Z");
 if (crew) {
-p(h[1], "M139 121 L146 81 163 65 219 59 289 54 334 63 353 86 318 80 270 89 219 87 177 92Z");
-p(h[2], "M149 85 L164 64 246 55 312 58 285 68 211 73 177 83Z");
 p("#4d5264", "M320 85 L356 85 370 117 361 167 344 191 338 135Z");
-for (let i = 0; i < 19; i++) {
-const x = 154 + i * 9.3;
-const y = 68 + Math.abs(x - 245) * .055;
-p(h[4], `M${x} ${y+24} L${x+4} ${y-8} ${x+6} ${y+17}Z`);
+for (const [x,y,w,len] of [[144,64,31,54],[173,53,33,43],[207,49,36,54],[244,44,40,56],[285,49,34,45],[321,63,27,42]]) {
+group(x,y,w/36,len/52,0,() => {
+p(h[1],"M0 51 Q2 10 27 0 L46 3 Q29 12 21 40 L22 22Z");
+p(h[2],"M3 31 Q13 3 30 1 L36 3 Q19 6 3 31Z");
+p(h[4],"M27 46 Q30 11 49 8 L36 25Z");
+});
 }
-l("#ddc697", 3.5, "M142 117 L146 81 165 63 239 57");
+l("#ddc697", 3.5, "M144 108 Q148 78 169 66 M180 72 Q197 47 215 55");
 } else {
 p("#293041",
 "M141 127 Q144 85 187 65 Q229 47 269 54 Q237 66 219 84 Q180 87 160 121Z");
@@ -1252,6 +1276,10 @@ l(i % 3 ? "#384051" : K, 1.7,
 }
 p("#9d633c", "M133 125 Q133 86 164 71 L179 67 158 83 144 114Z");
 hatch(333, 130, 8, 2, 5, 8, 17, "#414054", 1.5);
+if (key === "GUS") {
+p(HAIR.steel[1], "M135 151 L135 125 155 105 145 126 157 119Z M330 138 Q346 150 352 165 L347 142 356 155 368 145 354 182 352 170 348 191Z");
+l(HAIR.steel[2], 2.8, "M137 139 L146 121 M338 154 L347 175 M360 158 L356 170");
+}
 }
 }
 function bald() {
@@ -1291,7 +1319,21 @@ hatch(337, 163, 6, 2.8, 4, 5, 20, K, 1.7);
 }
 }
 function curls() {
-const h = HAIR[key === "MAWMAW" ? "white" : "grey"];
+if (key === "ODESSA") {
+const h = HAIR.grey;
+p(h[0],"M136 171 Q113 151 122 128 Q105 104 129 89 Q123 65 157 59 Q168 37 196 43 Q219 23 239 38 Q264 19 282 37 Q310 28 325 49 Q354 40 365 75 Q397 85 385 112 Q400 139 381 163 L351 202 329 175 316 140 279 120 244 113 214 125 181 118 154 135Z",K,7);
+for (const [x,y,n] of [[136,113,11],[144,88,11],[165,65,9],[189,52,6],[340,115,2],[346,130,1]]) {
+for(let i=0;i<n;i++) {
+const a = x+i*23, b = y+Math.pow((a-246)/21,2)*1.25+5*Math.sin(i*9+y);
+group(a,b,1,1,.6*Math.sin(i*4+y),() => {
+p(i%3 ? h[1] : h[0],"M-12 8 Q-22 -10 -4 -11 Q14 -16 14 3 L2 2 Q-2 -6 -12 8Z");
+l(i%3 ? h[2] : h[4],3.5,"M-12 2 Q-12 -9 -3 -8 M3 -2 Q10 -3 8 4");
+});
+}
+}
+return;
+}
+const h = HAIR.white;
 p(h[0],
 "M134 177 Q103 159 110 117 Q105 69 160 57 L239 40 328 54 371 95 383 157 353 214 329 187 319 148 282 127 251 122 211 136 176 128 157 145Z", h[4], 6);
 const list = [
@@ -1302,11 +1344,6 @@ const list = [
 [280,101,27],[312,109,30],[333,137,24]
 ];
 list.forEach(z => curl(z[0],z[1],z[2],h));
-if (key === "ODESSA") {
-curl(143,151,23,h);
-curl(350,191,21,h);
-l("#d3b591", 3, "M97 129 Q94 108 110 95 M128 66 Q143 41 167 46");
-}
 }
 function bigHair() {
 const blonde = key === "JOLENE";
@@ -1431,16 +1468,21 @@ e(245, 95, 5, 5, "#3c2c2a");
 const top = patrol ? "#1e3049" : "#d35b25";
 p(top,
 "M336 132 Q271 114 198 128 Q119 135 80 162 Q70 177 98 183 Q138 188 188 171 Q255 152 309 164 L348 173 370 155Z", K, 7);
-p(patrol ? K : "#572c2a",
+p(patrol ? K : "#804032",
 "M90 172 Q154 143 202 144 Q274 129 337 150 L343 167 Q274 153 222 164 L139 181 101 181Z");
 l(patrol ? "#648198" : "#f5a047", 4,
 "M85 166 Q154 129 228 133 Q285 124 336 141");
 hatch(292, 132, 9, 4, 1.5, 18, 10, K, 1.5);
 }
 function hair() {
-if (key === "REMY") pompadour();
+if (key === "REMY") group(0, 130, 1, .94, 0, () => { c.translate(0, -130); pompadour(); });
 else if (key === "TIBOY") sweptHair();
-else if (is("VO","SIL","DIZZY","STL")) slickHair();
+else if (key === "VO") {
+const temples = "M149 156 Q158 111 169 110 Q181 111 200 139 L226 124 260 116 Q285 96 296 100 Q312 104 323 159";
+clip(temples + " L335 245 420 245 420 0 90 0 90 210 141 210Z", slickHair);
+l(K, 3, temples);
+}
+else if (is("SIL","DIZZY","STL")) slickHair();
 else if (is("GUS","TOOKIE","COLE","EARL","COP","DEACON")) croppedHair();
 else if (is("BOUCH","PROF","GOON")) bald();
 else if (is("MAWMAW","ODESSA")) curls();
@@ -1453,7 +1495,7 @@ function shades() {
 const ti = key === "TIBOY";
 const sil = key === "SIL";
 const metal = sil ? "#9d8050" : K;
-const lens = sil ? "#57382dcc" : ti ? "#121724" : "#152032";
+const lens = sil ? "#57382d9f" : ti ? "#121724" : "#152032";
 const far = ti
 ? "M127 187 Q147 181 181 186 L201 191 197 222 Q193 238 169 238 Q146 239 138 227Z"
 : "M126 187 Q157 178 198 190 L198 216 Q195 234 169 235 Q143 234 136 220Z";
@@ -1500,6 +1542,16 @@ l(K, 5.5, "M325 187 L354 197 377 193");
 }
 }
 function spectacles() {
+if (key === "ODESSA") {
+l(K, 5,"M294 207 L375 195 M191 210 Q213 194 235 208");
+l("#c59058", 2,"M294 206 L375 194 M191 209 Q213 193 235 207");
+for (const [x,r] of [[165,27],[266,32]]) {
+e(x,214,r,22,"#cedfd620",K,6);
+e(x,214,r,22,null,"#d5a867",2.7);
+l(W, 2.4, `M${x-r+7} 207 Q${x-12} 197 ${x} 197`);
+}
+return;
+}
 const prof = key === "PROF";
 const old = is("MAWMAW","ODESSA");
 const color = prof ? "#28212b" : old ? "#62382d" : "#3b3334";
