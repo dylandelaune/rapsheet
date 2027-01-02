@@ -8308,6 +8308,152 @@ const SHW = 330;
 let cartMesh = null, cartN = -1, cartRev84 = -1, skyT = -1;
 let perfAcc = 0, perfN = 0, perfPR = 0, perfSlow = 0, gfxMem84 = null;
 function gfxSave84() { try { localStorage.setItem('ng_gfx84', JSON.stringify({ t: Date.now(), ns: !shadowOn, pr: perfPR < (window.devicePixelRatio || 1) ? perfPR : 0, low: !!G.lowSpec })); } catch (e) {} }
+
+/* On-foot dialogue only. Keep all shot state private. Never write back to the
+ follow rig or its lens, and never call camBlocked (it writes cam3.tree). */
+let footShot84 = null;
+function stageFootDialogue84(dt, t) {
+ const intro = !!G.camOverride, m = G.M && G.M.cur;
+ const ease = v => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
+ let s = footShot84;
+ const continuous = s && Math.abs(t - dt - s.last) < .00001;
+ // The game clock advances by dt. A skipped frame means we left this scene.
+ // No teardown, timer or additional camera work runs during gameplay.
+ if (!continuous || s.intro !== intro ||
+ s.x !== P.x || s.z !== P.y || s.w !== cw || s.h !== ch ||
+ (!intro && s.state !== G.state)) {
+ const covered = G.state === 'card' || (continuous && s.state === 'card');
+ s = footShot84 = { last: t, start: t, intro, x: P.x, z: P.y, w: cw, h: ch, state: G.state,
+ reduced: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) };
+ if (!intro && !s.reduced) s.shot = compose(covered);
+ }
+ s.last = t;
+ if (s.reduced) return;
+ const elapsed = t - s.start;
+ if (intro) {
+ // Clotilde's faces north. Stay in the open street, aim at the fascia
+ // and carry the same slow approach across the opening poster and lines.
+ const door = W.LOC.clotilde;
+ if (!door) return;
+ const k = ease(elapsed / 11), wide = cw >= ch;
+ camera.position.set(door.x - 47 + 28 * k, 51 - 21 * k, door.y - (wide ? 105 : 142) + 30 * k);
+ camera.lookAt(door.x, wide ? 15 : 19, door.y + T * .5);
+ return;
+ }
+ const q = s.shot;
+ if (!q || (!q.cut && elapsed === 0)) return;
+ // Travel around the actor, never through the actor. Ease into a hold so
+ // long lines and repeated taps do not restart a pan or produce orbit drift.
+ const k = ease(elapsed / q.duration), a = q.from + q.turn * k;
+ const r = q.radius + (q.end - q.radius) * k;
+ camera.position.set(P.x + r * Math.cos(a), q.eye + (q.height - q.eye) * k, P.y + r * Math.sin(a));
+ const weight = q.cut ? 1 : k;
+ camera.lookAt(P.x + q.dx * weight, q.aim + (q.focus - q.aim) * k, P.y + q.dz * weight);
+
+ function compose(covered) {
+ const eye = camera.position, from = Math.atan2(eye.z - P.y, eye.x - P.x);
+ const radius = Math.hypot(eye.x - P.x, eye.z - P.y);
+ const dir = camera.getWorldDirection(new THREE.Vector3());
+ const aim = eye.y + dir.y * radius / Math.max(.01, Math.hypot(dir.x, dir.z));
+ // Vertical field of view at rest, used only for estimating subject margins.
+ const half = Math.tan((cw < ch ? 35 : 29) * PI / 180), span = half * cw / ch;
+ const trees = treesNear(P.x, P.y), signs = signsNear(P.x, P.y).map(signAnchor);
+ const props = (W.destructibles || []).filter(p => p.refs && !p.broken && Math.hypot(p.x-P.x, p.y-P.y) < 135);
+ const cars = (G.vehicles || []).filter(v => !v.dead && !v.gone && Math.hypot(v.x - P.x, v.y - P.y) < 165);
+ // The simulation is stationary under cards/dialogue. Check the travel
+ // path and both sightlines only once, when selecting the composition.
+ function clear(x, z, subject, final) {
+ const n = Math.ceil(Math.hypot(x - subject.x, z - subject.y) / 4);
+ for (let i = n; i > 0; --i) {
+ const u = subject.x + (x - subject.x) * i / n, v = subject.y + (z - subject.y) * i / n;
+ const tile = W.tileAt(Math.floor(u / T), Math.floor(v / T));
+ if (tile === TT.BLD || tile === TT.TOMB) return false;
+ for (const tree of trees) if (tree.k === 0 && (tree.x-u)**2 + (tree.y-v)**2 < 100) return false;
+ for (const b of signs) if ((b.x-u)**2 + (b.z-v)**2 < 64) return false;
+ if (final) for (const p of props) {
+ const pad = p.kind === 'shelter' ? 18 : p.kind === 'lamp' ? 5 : 9;
+ if ((p.x-u)**2 + (p.y-v)**2 < pad*pad) return false;
+ }
+ for (const car of cars) {
+ const c = Math.cos(car.a || 0), d = Math.sin(car.a || 0), spec = car.spec || {};
+ if (Math.abs((u-car.x)*c + (v-car.y)*d) < (spec.L || 48)/2 + 4 &&
+ Math.abs((v-car.y)*c - (u-car.x)*d) < (spec.Wd || 22)/2 + 4) return false;
+ }
+ }
+ return true;
+ }
+ // Only people actually placed by the mission are eligible. No bystanders,
+ // foes, off-screen passengers or invented doubles for portrait-only lines.
+ let partner, near = 66;
+ for (const p of Object.values((m && m.p) || {})) {
+ if (!p || !p.label || p.gone || p.inCar || p.hostile || p.kind !== 'civ' ||
+ p.st === 'dead' || p.st === 'down' || !G.peds.includes(p)) continue;
+ const d = Math.hypot(p.x - P.x, p.y - P.y);
+ if (d > 10 && d < near) { near = d; partner = p; }
+ }
+ let door, distance = T * 1.5;
+ for (const l of Object.values(W.LOC || {})) {
+ if (!l || !l.side) continue;
+ const d = Math.hypot(l.x - P.x, l.y - P.y);
+ if (d < distance) { distance = d; door = l; }
+ }
+ // A poster hides a change of angle. An obstructed starting eye also
+ // needs a clear starting point rather than an arc through a wall.
+ const cut = covered || !clear(eye.x, eye.z, P);
+ function choose(angles, range, dx, dz, other, landmark) {
+ // Try the shortest arc first. Keep both actors inside the narrow
+ // phone frustum, with faces above the dialogue panel on short screens.
+ const prefer = cut ? P.a : from;
+ angles.sort((a,b) => Math.abs(U.angd(a,prefer)) - Math.abs(U.angd(b,prefer)));
+ for (const a of angles) {
+ const x = dx + Math.cos(a) * range, z = dz + Math.sin(a) * range;
+ const end = Math.hypot(x, z), turn = U.angd(Math.atan2(z, x), from);
+ if (!clear(P.x+x, P.y+z, P, true) || (other && !clear(P.x+x, P.y+z, other, true))) continue;
+ const focus = landmark && ch >= 500 ? 10 : 10 - (ch < 500 ? .28 : .14) * range * half;
+ const height = 18 + Math.max(0, range-40) * .12;
+ if (cut) {
+ // Start slightly wider if the street has room, then push in
+ // along the same clear line. Never move the player or a prop.
+ const room = clear(P.x+x*1.16, P.y+z*1.16, P, true) &&
+ (!other || clear(P.x+x*1.16, P.y+z*1.16, other, true));
+ return { cut, from: from+turn, radius: room ? end*1.16 : end,
+ eye: height+7, aim: focus+2, turn: 0, end, dx, dz, focus, height, duration: 2.5 };
+ }
+ const steps = Math.ceil((Math.abs(turn) * Math.max(radius, end) + Math.abs(end-radius)) / 5);
+ let blocked = false;
+ for (let i = 1; i < steps; ++i) {
+ const f = i / steps, yaw = from + turn * f, r = radius + (end - radius) * f;
+ if (!clear(P.x + Math.cos(yaw)*r, P.y + Math.sin(yaw)*r, P)) { blocked = true; break; }
+ }
+ if (blocked) continue;
+ return { from, radius, eye: eye.y, aim, turn, end, dx, dz, focus,
+ height, duration: .95 + Math.abs(turn)*.42 };
+ }
+ }
+ if (partner) {
+ const dx = (partner.x-P.x)/2, dz = (partner.y-P.y)/2, axis = Math.atan2(dz, dx);
+ const range = Math.max(41, (near/2 + 7) / span + near*.12);
+ const pair = choose([axis+1.32, axis-1.32, axis+1.82, axis-1.82], range, dx, dz, partner);
+ if (pair) return pair;
+ // A news box or car can block a broadside view. Try a steeper angle.
+ const oblique = choose([axis+.84, axis-.84, axis+2.3, axis-2.3], range, dx, dz, partner);
+ if (oblique) return oblique;
+ }
+ if (door) {
+ const outward = {N:-PI/2, S:PI/2, W:PI, E:0}[door.side];
+ if (outward != null) {
+ const portrait = cw < ch, angle = portrait ? .38 : .48;
+ const bias = Math.min(.8, (portrait ? 17 : 12) / Math.max(1, distance));
+ const shop = choose([outward+angle, outward-angle, outward], portrait ? 82 : 64,
+ (door.x-P.x)*bias, (door.y-P.y)*bias, null, true);
+ if (shop) return shop;
+ }
+ }
+ return choose([P.a+.88, P.a-.88], 38, 0, 0) ||
+ choose([from+.42, from-.42, from], 36, 0, 0);
+ }
+}
+
 G.draw3D = function (t, dt) {
   if (!renderer) return;
   G.heroClockMs84 = t * 1000;
@@ -8318,6 +8464,13 @@ G.draw3D = function (t, dt) {
   updateCamera(dt, t);
   G.cam.x = cam3.px; G.cam.y = cam3.pz; G.cam.vw = G.cam.vh = 1100; G.cam.zoom = 1;
   updateChunks(cam3.px, cam3.pz, G.booting ? 40 : 1);
+  // Stage after streaming so newly loaded street props are available for sightline checks.
+  if (!P.car && (G.state === 'dialog' || G.state === 'card') && !P.dead && !G.camDebug &&
+  !G.streetcarRide84 && !G.ferry && !(G.M && G.M.cur && G.M.cur.mailRide) &&
+  ((!G.hidePlayer && !G.camOverride) ||
+  (G.hidePlayer && G.camOverride && G.M && G.M.cur && G.M.cur.def && G.M.cur.def.id === 'intro'))) {
+  stageFootDialogue84(dt, t);
+  }
   // sky, light, night
   let sk = null; try { sk = G3T.sky(S.time); } catch (e) {}
   const night = sk ? sk.night : G.darkness() / .56;
