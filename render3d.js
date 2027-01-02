@@ -7824,11 +7824,12 @@ function doorRotate84(v, m) {
     ud.doorPos2.rotation.y = 0;
   }
 }
+const seen84 = new Set(), rseen84 = new Set();   // PERF: reused every frame instead of two fresh Sets
 function syncEntities(t, night) {
   // vehicles
-  const seen = new Set();
+  const seen = seen84; seen.clear();
   for (const v of G.vehicles) { const d = Math.hypot(v.x - cam3.px, v.y - cam3.pz); if (d > 1300) continue; seen.add(v.id); let m = vehMesh.get(v.id);
-    const key = v.type + '|' + v.color + (v.dead ? '|x' : ''); if (m && m.userData.key !== key) { scene.remove(m); m.material.dispose(); m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } if (m.userData.doorMat) m.userData.doorMat.dispose(); if (m.userData.dmgMesh) m.userData.dmgMesh.geometry.dispose(); m = null; }
+    let kc84 = v._key84; if (!kc84 || kc84.t !== v.type || kc84.c !== v.color || kc84.d !== !!v.dead) kc84 = v._key84 = { t: v.type, c: v.color, d: !!v.dead, k: v.type + '|' + v.color + (v.dead ? '|x' : '') }; const key = kc84.k;   // PERF: mesh key string built only when type/colour/wreck state changes if (m && m.userData.key !== key) { scene.remove(m); m.material.dispose(); m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } if (m.userData.doorMat) m.userData.doorMat.dispose(); if (m.userData.dmgMesh) m.userData.dmgMesh.geometry.dispose(); m = null; }
     if (!m) { m = carMesh(v); vehMesh.set(v.id, m); }
     { const fk = v.flash > 0 ? Math.min(1, v.flash / .15) : 0; const em = m.material.emissive; if (em) em.setRGB(fk * .7, fk * .5, fk * .5); }   // hit-flash: brief emissive tint on this vehicle's own cloned material, decays with v.flash
     m.position.set(v.x, v.z || 0, v.y); m.rotation.y = -v.a; m.castShadow = d < 700; { const still = !v.driver && v.ai === 'parked';
@@ -7886,12 +7887,12 @@ function syncEntities(t, night) {
     if (m.userData.brk) { const ud = m.userData, f = v.vx * Math.cos(v.a) + v.vy * Math.sin(v.a), now = t, ddt = now - (ud.bt || now); if (ddt > .05) { const dec = (Math.abs(ud.bf || 0) - Math.abs(f)) / ddt; ud.bon = (dec > 55 && Math.abs(f) > 6) || (v === P.car && G.input && G.input.brake) ? .25 : Math.max(0, (ud.bon || 0) - ddt); ud.bf = f; ud.bt = now; } else if (!ud.bt) { ud.bt = now; ud.bf = f; } ud.brk.visible = ud.bon > 0 && d < 520 && !v.dead; } }
   for (const [id, m] of vehMesh) if (!seen.has(id)) { scene.remove(m); m.material.dispose(); if (m.userData.sr) { m.userData.sr.geometry.dispose(); m.userData.sr.material.dispose(); m.userData.sb.geometry.dispose(); m.userData.sb.material.dispose(); } m.userData.beam.geometry.dispose(); if (m.userData.brk) m.userData.brk.geometry.dispose(); if (m.userData.doorMat) m.userData.doorMat.dispose(); if (m.userData.dmgMesh) m.userData.dmgMesh.geometry.dispose(); vehMesh.delete(id); }
   // river traffic: paddlewheelers and barges running the length of the river, decorative only (not baked - they move)
-  if (window.G3M && G.riverCraft) { const rseen = new Set();
+  if (window.G3M && G.riverCraft) { const rseen = rseen84; rseen.clear();
     for (const r of G.riverCraft) { const d = Math.hypot(r.x - cam3.px, r.y - cam3.pz); if (d > 2200) continue; rseen.add(r.id);
       let m = riverCraftMesh.get(r.id);
       if (!m) { try { m = r.kind === 'steamboat' ? G3M.steamboat() : G3M.barge(); } catch (e) { continue; } if (r.kind === 'steamboat' && m.children[1]) m.children[1].name = 'paddle'; toonTree(m); scene.add(m); riverCraftMesh.set(r.id, m); }
       const craftWaterY = seaMesh ? seaMesh.position.y : -1.5; m.position.set(r.x, craftWaterY - 1.2, r.y); m.rotation.y = -r.a; m.visible = d < 2000;
-      if (r.kind === 'steamboat') { const w = m.getObjectByName('paddle'); if (w) w.rotation.z = t * r.dir * 2.4; }
+      if (r.kind === 'steamboat') { let w = m.userData.paddle84; if (w === undefined) w = m.userData.paddle84 = m.getObjectByName('paddle') || null; if (w) w.rotation.z = t * r.dir * 2.4; }   // PERF: paddle looked up once, not a tree walk per frame
     }
     for (const [id, m] of riverCraftMesh) if (!rseen.has(id)) { scene.remove(m); riverCraftMesh.delete(id); }
   }
@@ -8025,9 +8026,14 @@ function resize() { const cv = renderer.domElement; cw = cv.clientWidth || inner
 G.init3D = function (canvas) {
   const coarse = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })(); G.lowSpec = coarse && Math.min(screen.width, screen.height) < 500 && (navigator.hardwareConcurrency || 4) <= 4;
   G.coarse = coarse;
+  // PERF: quality overrides. ?low forces the cheap path; ?hq (or window.__HQ) pins full quality and forgets a remembered demotion.
+  // A device the frame-time fallback demoted before starts demoted (remembered 7 days), so it skips the stutter and the mid-game rebuild.
+  { const qs = location.search; if (/[?&]hq\b/.test(qs)) { window.__HQ = true; try { localStorage.removeItem('ng_gfx84'); } catch (e) {} }
+    if (/[?&]low\b/.test(qs)) G.lowSpec = true;
+    else if (!window.__HQ) { try { const q = JSON.parse(localStorage.getItem('ng_gfx84') || 'null'); if (q && Date.now() - q.t < 7 * 864e5) { gfxMem84 = q; if (q.low) G.lowSpec = true; if (q.pr > 0) perfPR = q.pr; } else if (q) localStorage.removeItem('ng_gfx84'); } catch (e) {} } }
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1; if (FX.toon) renderer.toneMapping = THREE.NoToneMapping;   // cel tones are authored display-ready; the composite adds its own soft shoulder
-  shadowOn = !G.lowSpec && !/[?&]noshadow/.test(location.search);
+  shadowOn = !G.lowSpec && !/[?&]noshadow/.test(location.search) && !(gfxMem84 && gfxMem84.ns);
   renderer.shadowMap.enabled = shadowOn; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xbdd4e6, 520, 1300); camera = new THREE.PerspectiveCamera(60, 1, 4, 3200);
   hemi = new THREE.HemisphereLight(0xcfe2f5, 0x9f8c75, .7); scene.add(hemi); G.amb3 = new THREE.AmbientLight(0x6a70b0, 0); scene.add(G.amb3); sun = new THREE.DirectionalLight(0xfff0d4, 1.6); scene.add(sun); scene.add(sun.target);
@@ -8300,12 +8306,13 @@ function buildStatics() { // the bridge, the ferries, the sausage carts
 }
 const SHW = 330;
 let cartMesh = null, cartN = -1, cartRev84 = -1, skyT = -1;
-let perfAcc = 0, perfN = 0, perfPR = 0;
+let perfAcc = 0, perfN = 0, perfPR = 0, perfSlow = 0, gfxMem84 = null;
+function gfxSave84() { try { localStorage.setItem('ng_gfx84', JSON.stringify({ t: Date.now(), ns: !shadowOn, pr: perfPR < (window.devicePixelRatio || 1) ? perfPR : 0, low: !!G.lowSpec })); } catch (e) {} }
 G.draw3D = function (t, dt) {
   if (!renderer) return;
   G.heroClockMs84 = t * 1000;
   // dynamic resolution: if frames run long, trade sharpness for smoothness
-  if (G.state === 'play' && !G.booting) { perfAcc += dt; perfN++; if (perfN >= 150) { const avg = perfAcc / perfN; perfAcc = 0; perfN = 0; if (!perfPR) perfPR = renderer.getPixelRatio(); if (!window.__HQ) { if (avg > .03 && shadowOn) { shadowOn = false; sun.castShadow = false; renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; }); } else if (avg > .03 && perfPR > .8) { perfPR = Math.max(.8, perfPR - .25); renderer.setPixelRatio(perfPR); renderer.setSize(cw, ch, false); if (perfPR <= 1) G.lowSpec = true; } } } }
+  if (G.state === 'play' && !G.booting) { perfAcc += dt; perfN++; if (perfN >= 150) { const avg = perfAcc / perfN; perfAcc = 0; perfN = 0; if (!perfPR) perfPR = renderer.getPixelRatio(); perfSlow = avg > .03 ? perfSlow + 1 : 0; if (!window.__HQ && perfSlow >= 2) { perfSlow = 0; if (shadowOn) { shadowOn = false; sun.castShadow = false; renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; }); gfxSave84(); } else if (perfPR > .8) { perfPR = Math.max(.8, perfPR - .25); renderer.setPixelRatio(perfPR); renderer.setSize(cw, ch, false); if (perfPR <= 1) G.lowSpec = true; gfxSave84(); } } } }   // PERF: a step down needs two slow windows in a row (~5 s), so one chunk-load or shader-compile burst cannot cost a fast machine its shadows
   if ((G.vendors.length !== cartN || G.propRev84 !== cartRev84) && window.G3M) { cartN = G.vendors.length; cartRev84 = G.propRev84; if (cartMesh) { scene.remove(cartMesh); cartMesh.geometry.dispose(); } const b = newBatch(); for (const d of G.vendors) if (!d.prop84 || !d.prop84.broken) { try { bake(G3M.cart(), b, at(d.x, 0, d.y)); } catch (e) {} } cartMesh = shad(new THREE.Mesh(batchGeo(b), propMat)); scene.add(cartMesh); }
   renderer.info.reset();
   updateCamera(dt, t);

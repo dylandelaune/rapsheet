@@ -192,6 +192,7 @@ function bindInput(canvas) {
 function readMove() {
   if (I.joy) { const dx = I.joy.x - I.joy.ox, dy = I.joy.y - I.joy.oy, d = Math.hypot(dx, dy); if (d < 7) { I.mx = I.my = 0; } else { const m = Math.min(1, d / 48); I.mx = dx / d * m; I.my = dy / d * m; } I.src = 'touch'; }
   else if (I.src === 'touch') { I.mx = I.my = 0; }
+  else if (I.src === 'pad') { I.mx = I.padX || 0; I.my = I.padY || 0; } /* GAMEPAD: left stick, polled and dead-zoned in ui.js */
   else { I.mx = (I.right ? 1 : 0) - (I.left ? 1 : 0); I.my = (I.down ? 1 : 0) - (I.up ? 1 : 0); }
   /* TOUCH: in a car the left-thumb steering zone owns steering (I.steerV, -1..1, already dead-zoned and curved in ui.js); the right-side drag gives throttle only */
   const inCar = !!(G.player && G.player.car); /* TOUCH */
@@ -203,7 +204,7 @@ function readMove() {
   }
 
   I.sprint84 = !inCar && !!(I.joy ? I.joy.fast84 :
-    I.src === 'kb' && (I.keys.ShiftLeft || I.keys.ShiftRight));
+    I.src === 'pad' ? !!I.padRun : I.src === 'kb' && (I.keys.ShiftLeft || I.keys.ShiftRight));
 
   document.body.classList.toggle('car', inCar); /* TOUCH: CSS shows the steering zone and HANDBRAKE only in a car */
   if (!inCar) { I.gas = false; I.touchHB = false; if (I.src === 'touch') I.brake = false; }
@@ -348,7 +349,7 @@ function pushOut(o, r, noPosts, fromX84, fromY84) {
     const d84 = Math.hypot(dx84, dy84);
     hit = {nx: dx84 / d84, ny: dy84 / d84};
   }
-  if (cg) { const l = cg.get(((o.x / 96) | 0) + ',' + ((o.y / 96) | 0)); if (l) for (const q of l) { const dx = o.x - q.x, dy = o.y - q.y, R = r + q.r, d2 = dx * dx + dy * dy; if (d2 < R * R && d2 > 1e-4) { const d = Math.sqrt(d2); o.x += dx / d * (R - d); o.y += dy / d * (R - d); hit = { nx: dx / d, ny: dy / d, post: true }; } } }
+  if (cg) { const l = cg.get(((o.x / 96) | 0) + ',' + ((o.y / 96) | 0)); if (l) for (const q of l) { const dx = o.x - q.x, dy = o.y - q.y, R = r + q.r, d2 = dx * dx + dy * dy; if (d2 < R * R && d2 > 1e-4) { const d = Math.sqrt(d2); o.x += dx / d * (R - d); o.y += dy / d * (R - d); hit = { nx: dx / d, ny: dy / d, post: true, lone: q.lone }; } } }
   return hit;
 }
 G.pushOut = pushOut;
@@ -431,10 +432,12 @@ G.buildColliders = function () {
       if (!grid.has(k)) grid.set(k, []);
       grid.get(k).push(point);
     }
+    return point;
   };
+  const trunks84 = [];
   for (const t of W.trees)
     if (!W.roadLike(W.tileAt(Math.floor(t.x / T), Math.floor(t.y / T))))
-      add(t.x, t.y, t.k === 2 ? 2.5 : 4);
+      trunks84.push(add(t.x, t.y, t.k === 2 ? 2.5 : 4));
   W.wonderwallColliders = makeWonderwallColliders(W);
   for (const q of W.wonderwallColliders) add(q.x, q.y, q.r);
   if (W.parkSites84) {
@@ -489,6 +492,9 @@ G.buildColliders = function () {
     }
   }
 
+  // a lone street tree (nothing else solid close by) is one the player car may slip past; see slipPost84
+  for (const q of trunks84) { const l = g.get(((q.x / 96) | 0) + ',' + ((q.y / 96) | 0)); q.lone = !l.some(o => o !== q && Math.hypot(o.x - q.x, o.y - q.y) < 30); }
+
   if (!W.BRIDGE84) return;
   for (const p of W.BRIDGE84.bars) {
     if (!p.solid) continue;
@@ -537,9 +543,83 @@ function obstacleAhead(v, reach) {
   const c = Math.cos(v.a), s = Math.sin(v.a), half = v.spec.L / 2;
   const test = (ox, oy, rad) => { const dx = ox - v.x, dy = oy - v.y, f = dx * c + dy * s, l = -dx * s + dy * c; return f > half - 4 && f < half + reach + rad && Math.abs(l) < v.spec.Wd / 2 + rad; };
   if (!P.car && test(P.x, P.y, 8)) return 2;
-  for (const o of G.vehicles) { if (o === v || o.sleep) continue; if (Math.abs(o.x - v.x) > 140 || Math.abs(o.y - v.y) > 140) continue; const cc = vehCircles(o), cr = cc[cc.length - 1] - 1; for (let q = 0; q < cc.length - 1; q++) if (test(cc[q][0], cc[q][1], cr)) return o === P.car ? 2 : 1; }
+  for (const o of G.vehicles) { if (o === v) continue; if (Math.abs(o.x - v.x) > 140 || Math.abs(o.y - v.y) > 140) continue; const cc = vehCircles(o), cr = cc[cc.length - 1] - 1; for (let q = 0; q < cc.length - 1; q++) if (test(cc[q][0], cc[q][1], cr)) return o === P.car ? 2 : 1; }
   for (const p of G.peds) { if (p.st === 'dead' || p.inCar) continue; if (Math.abs(p.x - v.x) > 90 || Math.abs(p.y - v.y) > 90) continue; if (test(p.x, p.y, 6)) return 1; }
   return 0;
+}
+// worldlife: intersection occupancy, keyed by grid crossing. occ[axis] is
+// the time until which that axis (0 = east/west, 1 = north/south) holds the
+// box; a crossing axis waits. A car waiting long gets priority so a steady
+// stream can't starve it.
+const wlOcc=new Map();
+let wlSweep=0;
+function wlBox(u,w) {
+  const i=W.vIdx[u], j=W.hIdx[w];
+  return i>=0 && j>=0 ? i*65536+j : -1;
+}
+function wlBoxWait(v,dx,dy,sp,dt) {
+  if (ambTime>wlSweep) {
+    wlSweep=ambTime+5;
+    for (const [k,o] of wlOcc) if (o[0]<ambTime && o[1]<ambTime && o[2]<ambTime) wlOcc.delete(k);
+  }
+  const axis=v.dir&1;
+  const u=Math.floor(v.x/T), w=Math.floor(v.y/T);
+  if (ambBox(u,w,dx,dy)) {
+    const id=wlBox(u,w);
+    if (id>=0) {
+      let o=wlOcc.get(id);
+      if (!o) wlOcc.set(id,o=[0,0,0,0]);
+      o[axis]=ambTime+.45;
+    }
+    v.wlWait=0;
+    return false;
+  }
+  const entry=ambEntry(v,dx,dy);
+  if (!Number.isFinite(entry)) { v.wlWait=0; return false; }
+  const gap=entry-v.x*dx-v.y*dy-v.spec.L*.5;
+  const fwd=Math.max(0,v.vx*dx+v.vy*dy);
+  // Too close to stop smoothly: commit.
+  if (gap<4+fwd*dt*1.5 || gap>22+fwd*fwd/520+fwd*.25) { if (gap<60) wlMark(v,dx,dy,entry,axis); v.wlWait=0; return false; }
+  const id=wlEntryId(u,w,dx,dy,entry);
+  if (id<0) return false;
+  let o=wlOcc.get(id);
+  if (!o) wlOcc.set(id,o=[0,0,0,0]);
+  // o[2]: priority request time; o[3]: axis that requested it
+  const other=o[1-axis]>ambTime;
+  const yieldReq=o[2]>ambTime && o[3]!==axis;
+  if (other || yieldReq) {
+    v.wlWait=(v.wlWait||0)+dt;
+    if (v.wlWait>2.5 && !(o[2]>ambTime && o[3]!==axis)) { o[2]=ambTime+.6; o[3]=axis; }
+    return true;
+  }
+  if (gap<40) o[axis]=ambTime+.45;
+  v.wlWait=0;
+  return false;
+}
+function wlEntryId(u,w,dx,dy,entry) {
+  const sg=dx||dy, pos=entry*sg, t=Math.floor((pos+sg*T*.5)/T);
+  return wlBox(dx?t:u,dy?t:w);
+}
+function wlMark(v,dx,dy,entry,axis) {
+  const id=wlEntryId(Math.floor(v.x/T),Math.floor(v.y/T),dx,dy,entry);
+  if (id<0) return;
+  let o=wlOcc.get(id);
+  if (!o) wlOcc.set(id,o=[0,0,0,0]);
+  o[axis]=ambTime+.45;
+}
+// Is the stopped vehicle ahead in this lane itself queued/waiting?
+function wlQueued(v) {
+  const a=DV[v.dir]; if (!a) return false;
+  for (let i=0;i<G.vehicles.length;i++) {
+    const q=G.vehicles[i];
+    if (q===v || q.dead || !q.driver || q.ai!=='traffic') continue;
+    const x=q.x-v.x, y=q.y-v.y;
+    if (Math.abs(x)>170 || Math.abs(y)>170) continue;
+    const f=x*a[0]+y*a[1], l=Math.abs(y*a[0]-x*a[1]);
+    if (f>0 && f<170 && l<14 && q.dir===v.dir &&
+        (q.wlWait>0 || q.ambHold || (q.blockT||0)>0)) return true;
+  }
+  return false;
 }
 function trafficAI(v,dt) {
   const c=P.car;
@@ -569,9 +649,16 @@ function trafficAI(v,dt) {
     v.fright=false;
   }
   const panic=v.panic>0;
-  const cruise=panic?v.cruise*(v.fright?1.9:.6):v.cruise;
+  const cruise=(panic?v.cruise*(v.fright?1.9:.6):v.cruise)*(v.wlRush>ambTime?1.45:1);
   let thr=sp<cruise*(Math.abs(df)>.6?.5:1)?.8:0;
-  if (panic) {
+  // worldlife: AI right-of-way at intersections (cross traffic takes turns)
+  const held=normal && !panic && wlBoxWait(v,dx,dy,sp,dt);
+  let wlStop=false;
+  if (held) {
+    thr=sp>14?-1:0;
+    wlStop=thr===0;
+    v.blockT=0;
+  } else if (panic) {
     v.panic-=dt;
     if (v.panic<=0) v.fright=false;
   } else {
@@ -580,11 +667,17 @@ function trafficAI(v,dt) {
     const ob=normal?ambHazard(v,reach):obstacleAhead(v,reach);
     if (ob) {
       thr=sp>(normal?14:6)?-1:0;
+      // worldlife: below 14 the brake can't engage (it would reverse), so
+      // bleed the last of the speed off instead of coasting into the car ahead
+      if (normal && thr===0) wlStop=true;
       if (ob===2 && (v.honk-=dt)<=0 && sp<10) {
         v.honk=rand(2.5,5);
         sfxAt('horn',v.x,v.y,.5);
       }
       v.blockT=(v.blockT||0)+dt;
+      // worldlife: queued behind a car that is itself waiting? wait too,
+      // instead of shoving through it.
+      if (ob===1 && v.blockT>1.5 && wlQueued(v)) v.blockT=1.5;
       if (!near &&
           v.blockT>(v.patience||(v.patience=rand(2.5,6)))) {
         v.panic=ob===2?.5:1.1;
@@ -611,7 +704,13 @@ function trafficAI(v,dt) {
   }
   v._thr=thr;
   v._steer=steer;
+  v.wlStill=sp<3?(v.wlStill||0)+dt:0;
   stepVehicle(v,dt,thr,steer,false);
+  if (wlStop && !(v.rev>0)) {
+    const k=Math.max(0,1-dt*7);
+    v.vx*=k;
+    v.vy*=k;
+  }
 
   // Dampen lateral velocity on settled straight runs only.
   // Never reposition a vehicle or correct an active turn.
@@ -1066,7 +1165,19 @@ function civAI(p,dt) {
     p.t-=dt;
     const dx=p.x-(p.fx||P.x), dy=p.y-(p.fy||P.y);
     const fleeSpeed = p.kind === 'civ' && Number.isFinite(p.speed) ? Math.max(135, Math.min(165, 150 + (p.speed - 43) * (5 / 3))) : 150;
-    movePed(p,dx+rand(-20,20),dy+rand(-20,20),fleeSpeed,dt);
+    // worldlife: slide along walls instead of grinding into them
+    let fx=dx+rand(-20,20), fy=dy+rand(-20,20);
+    if (p.wlSlide>0) {
+      p.wlSlide-=dt;
+      const r=Math.hypot(fx,fy)||1, sg=p.wlSide||1;
+      fx=(-dy/r*sg*2+dx/r*.35); fy=(dx/r*sg*2+dy/r*.35);
+    }
+    const ox=p.x, oy=p.y;
+    movePed(p,fx,fy,fleeSpeed,dt);
+    if (!(p.wlSlide>0) && Math.abs(p.x-ox)+Math.abs(p.y-oy)<fleeSpeed*dt*.35) {
+      p.wlSlide=rand(.5,.9);
+      p.wlSide=Math.random()<.5?-1:1;
+    }
     if (p.t<=0) {
       p.t=0;
       if (p.busk) {
@@ -1120,6 +1231,15 @@ function civAI(p,dt) {
   if (p.office && p.ambPause>ambTime && !ambHeat) {
     p.vx=p.vy=p.anim=0;
     return;
+  }
+  // worldlife: a near miss with a speeding car makes a walker bolt briefly
+  if (p.wlStartle && fightTime>=p.wlStartle && p.kind==='civ' && !p.mission) {
+    p.wlStartle=0;
+    if (p.st==='walk') {
+      if (Math.random()<.5) bark(p,'scared');
+      p.st='flee'; p.t=rand(1.4,2.4); p.fx=p.wlFX; p.fy=p.wlFY;
+      return;
+    }
   }
   const speed=p.office && !ambHeat ?
     (p.ambPace||(p.ambPace=rand(39,48))) : p.speed;
@@ -1382,6 +1502,20 @@ function stepPeds(dt) {
     if (p.st === 'down') { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .9; p.vy *= .9; pushOut(p, 6); if (p.t <= 0) { p.st = (p.kind === 'civ' && !p.mission) ? 'flee' : (p.prev || 'walk'); p.t = 5; p.fx = P.x; p.fy = P.y; } continue; }
     if (p.kind === 'goon' || p.hostile || (p.kind === 'cop')) enemyAI(p, dt); else civAI(p, dt);
   }
+  wlSeparate();
+}
+// worldlife: walkers that end up on top of each other ease apart (every third step).
+let wlSepTick = 0; const wlSepList = [];
+function wlSeparate() {
+  if (++wlSepTick % 3) return;
+  wlSepList.length = 0;
+  for (const p of G.peds) if (p.kind === 'civ' && !p.mission && !p.inCar && !p.pet && !p.busk && p.st === 'walk' && Math.abs(p.x - P.x) < 700 && Math.abs(p.y - P.y) < 700) wlSepList.push(p);
+  const n = wlSepList.length;
+  for (let i = 0; i < n; i++) { const a = wlSepList[i];
+    for (let j = i + 1; j < n; j++) { const b = wlSepList[j], dx = b.x - a.x, dy = b.y - a.y;
+      if (dx > 7 || dx < -7 || dy > 7 || dy < -7) continue; const d2 = dx * dx + dy * dy; if (d2 >= 49) continue;
+      const d = Math.sqrt(d2) || .01, k = Math.min(1.5, (7 - d) * .5), ux = d > .02 ? dx / d : 1, uy = d > .02 ? dy / d : 0;
+      a.x -= ux * k; a.y -= uy * k; b.x += ux * k; b.y += uy * k; pushOut(a, 6); pushOut(b, 6); } }
 }
 
 /* ---------------- combat ---------------- */
@@ -1428,7 +1562,7 @@ function reportGunfire(x, y) {
 }
 G.fire = fire;
 function autoAim(range) { let best = null, bd = range * range; const fa = P.a;
-  for (const p of G.peds) { if (p.st === 'dead' || p.inCar) continue; const hostile = p.kind === 'goon' || p.hostile || (p.kind === 'cop' && heatLevel() > 0); if (!hostile) continue; const d = dist2(p, P); if (d > bd) continue; if (!P.car && Math.abs(angd(Math.atan2(p.y - P.y, p.x - P.x), fa)) > (I.src === 'touch' ? 2.3 : 1.25) && d > 60 * 60) continue; /* a thumbstick can run sideways and still shoot */ if (!los(P.x, P.y, p.x, p.y)) continue; bd = d; best = p; }
+  for (const p of G.peds) { if (p.st === 'dead' || p.inCar) continue; const hostile = p.kind === 'goon' || p.hostile || (p.kind === 'cop' && heatLevel() > 0); if (!hostile) continue; const d = dist2(p, P); if (d > bd) continue; if (!P.car && Math.abs(angd(Math.atan2(p.y - P.y, p.x - P.x), fa)) > (I.src !== 'kb' ? 2.3 : 1.25) && d > 60 * 60) continue; /* a thumbstick can run sideways and still shoot */ if (!los(P.x, P.y, p.x, p.y)) continue; bd = d; best = p; }
   return best; }
 function swapWeapon() {
   const order = ['fist', 'pistol', 'shotgun', 'smg', 'sicem'];
@@ -1730,6 +1864,18 @@ function stepStunt84(v, dt, mine) {
     }
   }
 }
+// player car vs a lone street-tree trunk ahead: rather than a dead stop, the car sheds speed once and
+// slips sideways past the post (the same impact still counts for damage, sound and shake)
+function slipPost84(v, nx, ny, dx, dy, c, s, steer) {
+  const f = v.vx * c + v.vy * s, imp = -(v.vx * nx + v.vy * ny);
+  if (f < 40 || imp <= 0 || nx * c + ny * s > -.2) return 0;
+  const lat = ny * c - nx * s, side = Math.abs(lat) > .04 ? Math.sign(lat) : steer ? Math.sign(steer) : v.id & 1 ? 1 : -1;
+  const lx = -s * side, ly = c * side, shift = Math.min(3, Math.hypot(dx, dy) / Math.max(.35, Math.abs(nx * lx + ny * ly)));
+  v.x += lx * shift; v.y += ly * shift;
+  if (v._postT84 > 0) return -1;
+  const keep = .5 + .25 * Math.min(1, Math.abs(lat) * 1.6); v.vx *= keep; v.vy *= keep; v.a += side * .06; v._postT84 = .35;
+  return imp;
+}
 function stepVehicle(v, dt, thr, steer, hb) {
   const startX84 = v.x, startY84 = v.y;
   const startCos84 = Math.cos(v.a), startSin84 = Math.sin(v.a);
@@ -1739,7 +1885,7 @@ function stepVehicle(v, dt, thr, steer, hb) {
   thr = clamp(thr, -1, 1); steer = clamp(steer, -1, 1);
   // wedged between trees, posts or yards: after a moment on the gas the car shoulders past posts and can turn on the spot
   if (mine) {
-    if (Math.abs(thr) > .25 && !v.fireT) { if (v._wx == null || Math.abs(v.x - v._wx) + Math.abs(v.y - v._wy) > 14) { v._wx = v.x; v._wy = v.y; v._wt = 0; } else if ((v._wt = (v._wt || 0) + dt) > .9) { v._wt = 0; v._free = 1; } }
+    if (Math.abs(thr) > .25 && !v.fireT) { if (v._wx == null || Math.abs(v.x - v._wx) + Math.abs(v.y - v._wy) > 14) { v._wx = v.x; v._wy = v.y; v._wt = 0; } else if ((v._wt = (v._wt || 0) + dt) > .6) { v._wt = 0; v._free = 1; } }
     v._free = decay(v._free, dt);
   }
   const loose = npc || mine && v._free > 0;
@@ -1766,7 +1912,7 @@ function stepVehicle(v, dt, thr, steer, hb) {
     else if (thr * f < 0 && Math.abs(f) > 14) df = -Math.sign(f) * Math.min(Math.abs(f), Math.abs(thr) * 424 * h);
     else if (thr) { const top = limit * (thr < 0 ? .42 : 1), gas = Math.abs(thr), acc = sp.acc * (thr < 0 ? .72 : 1) * (1 - .31 * q * q); df = Math.sign(thr) * Math.min(acc * gas * h, Math.max(0, top - speed)); }
     v.vx += c * df; v.vy += s * df;   // engine force in the old body direction
-    const turn = sp.turn * Math.min(1, Math.abs(f) / 58) * (1 - .37 * q) * (drift ? 1.98 : 1);
+    const turn = sp.turn * Math.min(1, Math.abs(f) / (mine ? 48 : 58)) * (1 - .37 * q) * (drift ? 1.98 : 1);
     v.a += h * steer * turn * (f < 0 ? -1 : 1); c = Math.cos(v.a); s = Math.sin(v.a);
     if (mine && v._free > 0 && speed < 40) { v.a += h * steer * 1.7; c = Math.cos(v.a); s = Math.sin(v.a); }
     // the body rotated, world momentum has not: resolve it against the new tire direction
@@ -1794,6 +1940,8 @@ function stepVehicle(v, dt, thr, steer, hb) {
         startY84 + startSin84 * arm * k
       ); if (!hit) continue;
       const nx = hit.nx, ny = hit.ny, dx = roadProbe.x - x, dy = roadProbe.y - y;
+      const slip84 = mine && hit.lone ? slipPost84(v, nx, ny, dx, dy, c, s, steer) : 0;
+      if (slip84) { if (slip84 > impact) { impact = slip84; ix = roadProbe.x - nx * r; iy = roadProbe.y - ny * r; } if (slip84 > postImp) postImp = slip84; c = Math.cos(v.a); s = Math.sin(v.a); continue; }
       v.x += dx; v.y += dy; if (mine && k === 1 && thr > 0 && c * nx + s * ny < -.09) { v._nx = nx; v._ny = ny; v._noseT = .32; }
       if (!pivot) { v.a += clamp(k * (c * dy - s * dx) * .58 / Math.max(8, arm), -.105, .105); c = Math.cos(v.a); s = Math.sin(v.a); }
       const imp = -(v.vx * nx + v.vy * ny);
@@ -1812,6 +1960,8 @@ function stepVehicle(v, dt, thr, steer, hb) {
         startY84 + startSin84 * ox + startCos84 * oy
       ); if (!hit) continue;
       const nx = hit.nx, ny = hit.ny, dx = roadProbe.x - x, dy = roadProbe.y - y;
+      const slip84 = mine && hit.lone ? slipPost84(v, nx, ny, dx, dy, c, s, steer) : 0;
+      if (slip84) { if (slip84 > impact) { impact = slip84; ix = roadProbe.x - nx * cr; iy = roadProbe.y - ny * cr; } if (slip84 > postImp) postImp = slip84; c = Math.cos(v.a); s = Math.sin(v.a); continue; }
       v.x += dx; v.y += dy;
       const imp = -(v.vx * nx + v.vy * ny);
       if (imp > 0) { const kick = imp * (imp > 105 ? 1.09 : 1); v.vx += kick * nx; v.vy += kick * ny; if (imp > impact) { impact = imp; ix = roadProbe.x - nx * cr; iy = roadProbe.y - ny * cr; } if (hit.post && imp > postImp) postImp = imp; }
@@ -1826,7 +1976,7 @@ function stepVehicle(v, dt, thr, steer, hb) {
   }
   v.x = clamp(v.x, 24, W.WPX - 24); v.y = clamp(v.y, 24, W.HPX - 24);
   stepStunt84(v, dt, mine);
-  v.flash = decay(v.flash, dt); v.hitCd = decay(v.hitCd, dt); v.backOff = decay(v.backOff, dt);
+  v.flash = decay(v.flash, dt); v.hitCd = decay(v.hitCd, dt); if (v._postT84) v._postT84 = decay(v._postT84, dt); v.backOff = decay(v.backOff, dt);
   // shared damage allowance across all pursuing police cars
   const reserve = Math.min(10, sp.hp * .067); v._budget = Math.min(reserve, (v._budget == null ? reserve : v._budget) + Math.min(2.55, sp.hp * .017) * dt);
   if (impact > 70) {
@@ -2098,7 +2248,8 @@ function clearLane(p, v, spd, c, s) {
   if (ahead < 0 && !hold) return false; if (!hold && Math.abs(side) > width + 6) return false; if (p._yieldTick === fightTime) return true;
   if (!hold) { if (!los(v.x, v.y, p.x, p.y)) return false; let dir = side < 0 ? -1 : 1;
     for (let i = 0; i < 2; i++) { const gap = width + 10 - dir * side, x = p.x - uy * dir * gap, y = p.y + ux * dir * gap; if (!W.solidPx(x, y) && los(p.x, p.y, x, y)) break; if (!i) dir = -dir; else dir = side < 0 ? -1 : 1; }
-    p._yieldDir = dir; p._yieldCar = v; p._yieldEnd = fightTime + .76; }
+    p._yieldDir = dir; p._yieldCar = v; p._yieldEnd = fightTime + .76;
+    if (civilian && spd > 105 && !p.busk && !p.pet && !p.office && !p.wlStartle) { p.wlStartle = fightTime + .8; p.wlFX = v.x + ux * 40; p.wlFY = v.y + uy * 40; } }
   p._yieldTick = fightTime; const dir = p._yieldDir, ox = p.x, oy = p.y;
   const left = Math.max(0, width + 11 - side * dir);
   let step = Math.min(left, (cop ? 180 : 148) * streetDt);
@@ -2342,6 +2493,7 @@ function trafficTick(v,dt) {
       (ambFrame+(v.id|0))%3!==0 &&
       (d>562500 ||
        (v.x-P.x)*ambX+(v.y-P.y)*ambY<.91308894*Math.sqrt(d))) {
+    v.wlStill=v.vx*v.vx+v.vy*v.vy<9?(v.wlStill||0)+dt:0;
     stepVehicle(v,dt,v._thr||0,v._steer||0,false);
     return;
   }
@@ -2745,6 +2897,20 @@ function ambPool(k) {
   let release=Math.min(burst,
     excess+Math.max(0,shortage-Math.max(0,want-ambN[k])));
   if (shortage>0) release=Math.max(1,release);
+  // worldlife: recycle traffic that has sat still for a long time while
+  // out of the player's sight (wedged, blocked by a wreck, gridlocked).
+  if (k===0) {
+    for (let i=list.length-1;i>=0;i--) {
+      const o=list[i];
+      if (!(o.wlStill>14) || o.ai!=='traffic' || o.mission || o.used ||
+          o===P.car || o===G.lastCar || o.dead || o.ambHold) continue;
+      const d=ambD(o.x,o.y,P.x,P.y);
+      if (d<=122500 || G.onScreen(o.x,o.y,60) || !ambHide(o.x,o.y)) continue;
+      list.splice(i,1);
+      ambN[k]--;
+      ambCount[base+3]--;
+    }
+  }
   for (let pass=0;pass<2 && release>0;pass++) {
     for (let i=list.length-1;i>=0 && release>0;i--) {
       const o=list[i];
@@ -3167,6 +3333,16 @@ function cityHorn(x,y) {
 }
 
 function cityGunfire(x,y) {
+  // worldlife: nearby drivers step on it to get clear (obstacle checks stay on)
+  for (let i=0;i<G.vehicles.length;i++) {
+    const v=G.vehicles[i];
+    if (v.ai!=='traffic' || !v.driver || v.dead || v.mission || v.sleep) continue;
+    const d=ambD(x,y,v.x,v.y);
+    if (d<122500 && !(v.wlRush>ambTime)) {
+      v.wlRush=ambTime+rand(3,5);
+      if (d<40000 && Math.random()<.3) sfxAt('horn',v.x,v.y,.45);
+    }
+  }
   for (let i=0;i<G.peds.length;i++) {
     const p=G.peds[i];
 
@@ -3689,8 +3865,9 @@ function ambHazard(v,reach) {
       const h=base|(col&15);
       for (let i=ambCarHead[h];i;i=ambCarNext[i]) {
         const q=ambCars[i];
-        if (q===v || q.gone ||
-            (q.sleep && !q.kerb && q!==car)) continue;
+        // worldlife: a sleeping (frozen, beyond the sim radius) car is
+        // still a solid obstacle; skipping it let followers drive into it.
+        if (q===v || q.gone) continue;
         const x=q.x-v.x, y=q.y-v.y;
         if (Math.abs(x)>far+60 ||
             Math.abs(y)>far+60) continue;
@@ -4418,7 +4595,7 @@ function stepPlayer(dt) {
     exertion84(P, dt, false, 0);
     const di = driveInput(v, dt); stepVehicle(v, dt, di.thr, di.steer, di.hb);
     P.x = v.x; P.y = v.y; P.a = v.a; const spd = Math.hypot(v.vx, v.vy); S.stats.dist += spd * dt;
-    try { AudioSys.engine(true, clamp(spd / v.spec.max, 0, 1), true); } catch (e) {}
+    { const q84 = clamp(spd / v.spec.max, 0, 1), rev84 = di.thr > 0 && !v.fireT ? .18 * di.thr * clamp(1 - q84 / .27, 0, 1) : 0; try { AudioSys.engine(true, q84 + rev84, true); } catch (e) {} }   // the engine note lifts under throttle at low speed (pull-aways, pushing on a wall)
     if (v.skid && spd > 60) { v.skT = (v.skT || 0) - dt; if (v.skT <= 0) { v.skT = .28; sfx('skid', { vol: .35 }); } const skx = v.x - Math.cos(v.a) * 18, sky = v.y - Math.sin(v.a) * 18; if (W.tileAt(Math.floor(skx / T), Math.floor(sky / T)) === TT.GRASS) puff(skx, sky, '#7a6a3a', 2); else part(skx, sky, 'dust'); }
     if (I.fire) { if (S.cur !== 'fist' && S.wpn[S.cur] > 0) playerAttack(); else if (P.cd <= 0) { P.cd = .6; sfx('horn'); if (G.onHorn) G.onHorn(); cityHorn(P.x, P.y); } } else P._sicHeld = false;
     if (I.lights) { I.lights = false; if (v.type === 'cop' || v.type === 'fed') { v.siren = !v.siren; sfx(v.siren ? 'door' : 'door'); G.toast(v.siren ? 'Lights and siren on.' : 'Lights and siren off.', 1.6); } else G.toast("This car doesn't have a lightbar.", 1.4); }

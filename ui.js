@@ -1332,6 +1332,10 @@ window.addEventListener('blur', releaseTouchPedals);
 document.addEventListener('visibilitychange', () => { if (document.hidden) releaseTouchPedals(); });
 addEventListener('touchstart', () => document.body.classList.add('touch'), { passive: true, once: true });
 try { if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch'); } catch (e) {}
+/* MOBILE: iOS Safari ignores user-scalable=no, so block its pinch-zoom gesture events; block the long-press
+   context menu on the on-screen controls and dialogue (a held GAS or FIRE must never pop a menu). */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => { if (document.body.classList.contains('touch')) e.preventDefault(); }, { passive: false }));
+document.addEventListener('contextmenu', e => { if (document.body.classList.contains('touch') && e.target && e.target.closest && e.target.closest('#touch,#bPause,#dialog,#box,#title')) e.preventDefault(); });
 UI._ring = () => ring;
 /* NG touch-control icon artwork (Astra) */
 const syncTouchArt = (() => {
@@ -2144,7 +2148,11 @@ let y=top;
 
 function band(name,i,maxWidth) {
 const bw=Math.min(width,maxWidth*ms84);
-const bh=sizes[i]*k;
+let bh=sizes[i]*k;
+// MOBILE: on a phone in a car (portrait) the room between radar and the thumb buttons is small and k shrank the
+// objective to ~7 px and the timer to ~8 px. Touch layouts keep a legible floor: two 16 px objective lines, a 22 px timer.
+if(touch && !tiny && i===0) bh=Math.max(bh,34);
+if(touch && !tiny && i===1) bh=Math.max(bh,22);
 const b=box(name,center84-bw/2,y,bw,bh);
 if(!(share84 && i===3)) y+=bh+gap;
 return b;
@@ -3795,6 +3803,136 @@ return result;
 
     return result;
   };
+})();
+
+/* ONBOARD: contextual control tips (shown once each, saved in localStorage 'lagniappe84.coach') and standard gamepad
+   support for on-foot play and menus (core.js readDrivePad already handles the wheel, pedals and handbrake in a car).
+   Tips read the live keymap, so a rebound key shows as bound; touch devices get the on-screen button names through the
+   HUD toast band, a controller gets controller buttons. The old always-on key strip (#keys) is retired in favour of these. */
+(() => {
+const COACH_LS = 'lagniappe84.coach';
+const I = G.input, S = G.S, P = G.player;
+let done = {};
+try { const v = JSON.parse(localStorage.getItem(COACH_LS)); if (v && typeof v === 'object' && !Array.isArray(v)) done = v; } catch (e) {}
+const save = () => { try { localStorage.setItem(COACH_LS, JSON.stringify(done)); } catch (e) {} };
+const finish = id => { if (done[id]) return; done[id] = 1; save(); };
+G.keysSeen = true; show('keys', false);
+UI.coachReset = () => { done = {}; save(); cur = null; gap = 0; playT = 0; };
+UI.coachDone = () => Object.assign({}, done);
+
+const el = $('coach');
+const mode = () => I.src === 'pad' ? 'pad' : document.body.classList.contains('touch') && (I.src === 'touch' || !Object.keys(I.keys).length) ? 'touch' : 'kb';
+const k = a => '<b>' + G.keyLabel(a) + '</b>';
+const b = t => '<b>' + t + '</b>';
+const ownsGun = () => ['pistol', 'shotgun', 'smg'].some(w => (S.wpn[w] | 0) > 0);
+const ammo = () => ['pistol', 'shotgun', 'smg'].reduce((n, w) => n + (S.wpn[w] | 0), 0);
+const nearCar = () => { if (P.car || !G.nearestVehicle) return false; const v = G.nearestVehicle(P.x, P.y, 46 * G.W.T / 32); return !!v && !v.locked && !(v.driver && (v.ai === 'cop' || v.type === 'cop' || v.type === 'fed')); };
+// Priority order: the first tip whose moment has come wins. max = seconds on screen before it counts as seen.
+const TIPS = [
+  { id: 'heat', max: 11, when: () => G.heatLevel() > 0, used: () => G.heatLevel() === 0,
+    kb: () => 'Cops on you: break line of sight till the fleurs fade, or lose it at Earl\u2019s Paint &amp; Body (' + b('E') + ' on the map)',
+    pad: () => 'Cops on you: break line of sight till the fleurs fade, or lose it at Earl\u2019s Paint &amp; Body (' + b('E') + ' on the map)',
+    touch: 'Cops on you: break line of sight till the fleurs fade, or lose them at Earl\u2019s Paint & Body (E on the map).' },
+  { id: 'weapon', max: 9, when: () => ownsGun() && !P.car, used: s => S.cur !== s.cur0 || ammo() < s.ammo0,
+    start: s => { s.cur0 = S.cur; s.ammo0 = ammo(); },
+    kb: () => k('fire') + ' or click to shoot &middot; ' + b('Q') + ' switch weapon',
+    pad: () => b('RT') + ' shoot &middot; ' + b('LB') + ' switch weapon',
+    touch: 'FIRE shoots the nearest threat. SWAP changes weapon.' },
+  { id: 'drive', max: 10, delay: 1.2, when: () => !!P.car, used: s => G.radioFx && G.radioFx !== s.radio0, start: s => { s.radio0 = G.radioFx; },
+    kb: () => k('up') + '/' + k('down') + ' gas, brake &middot; ' + k('left') + '/' + k('right') + ' steer &middot; ' + b('Space') + ' handbrake &middot; ' + b('R') + ' radio &middot; ' + k('act') + ' get out',
+    pad: () => b('RT') + ' gas &middot; ' + b('LT') + ' brake &middot; ' + b('X') + ' handbrake &middot; ' + b('LB') + ' radio &middot; ' + b('Y') + ' get out',
+    touch: 'GAS and BRAKE on the right, your left thumb steers. RADIO changes the station.' },
+  { id: 'car', max: 14, when: nearCar, used: () => !!P.car,
+    kb: () => k('act') + ' get in the car',
+    pad: () => b('Y') + ' get in the car',
+    touch: 'Tap ENTER to get in the car.' },
+  { id: 'move', max: 12, delay: 1.5, when: () => !P.car, used: s => s.walked > 140,
+    start: s => { s.walked = 0; s.x = P.x; s.y = P.y; },
+    step: s => { s.walked += Math.hypot(P.x - s.x, P.y - s.y); s.x = P.x; s.y = P.y; },
+    kb: () => k('up') + ' ' + k('left') + ' ' + k('down') + ' ' + k('right') + ' walk &middot; hold ' + b('Shift') + ' to run',
+    pad: () => b('Left stick') + ' walk &middot; hold ' + b('A') + ' to run',
+    touch: 'Drag anywhere to walk. Push further to run.' },
+  { id: 'pause', max: 7, when: () => done.drive || playT > 75, used: () => false,
+    kb: () => b('Esc') + ' or ' + b('P') + ' pause &middot; map, controls, saves',
+    pad: () => b('Start') + ' pause &middot; map, controls, saves',
+    touch: 'Tap II at the top for the map, controls and saves.' }
+];
+let cur = null, gap = 0, playT = 0, wait = 0, lastHtml = '';
+function hideEl() { if (el.classList.contains('on')) el.classList.remove('on'); }
+function calm() { // nothing else is talking: no dialogue box, no scripted camera, no menu
+  return G.state === 'play' && !P.dead && !G.camOverride && !G.hidePlayer && !G.streetcarRide84 && !$('dialog').classList.contains('on');
+}
+function coachTick(dt) {
+  if (G.state === 'pause') finish('pause');
+  if (P.car) finish('car');
+  if (!calm()) { hideEl(); return; }
+  playT += dt;
+  if (cur) {
+    const t = cur.tip;
+    if (t.step) t.step(cur);
+    cur.t += dt;
+    if (t.used(cur) || cur.t >= t.max || !t.when()) {
+      if (t.used(cur) || cur.t >= Math.min(t.max, 2.5)) finish(t.id); // a tip cut short by its moment passing comes back next time
+      cur = null; gap = 1.2; hideEl(); return;
+    }
+    if (cur.m !== 'touch') { const html = t[cur.m](); if (html !== lastHtml) { el.innerHTML = lastHtml = html; } }
+    return;
+  }
+  if (gap > 0) { gap -= dt; return; }
+  const t = TIPS.find(x => !done[x.id] && x.when());
+  if (!t) { wait = 0; return; }
+  if ((wait += dt) < (t.delay || .4)) return;
+  wait = 0;
+  cur = { tip: t, t: 0, m: mode() }; if (t.start) t.start(cur);
+  if (cur.m === 'touch') { G.toast(t.touch, Math.min(t.max, 6)); finish(t.id); cur = null; gap = 6; return; }
+  el.innerHTML = lastHtml = t[cur.m](); el.classList.add('on');
+}
+
+/* GAMEPAD: standard mapping. A run (on foot) / gas (car) / confirm. B brake / back. X handbrake / Sic 'Em. Y get in or out.
+   LB switch weapon (on foot) or radio (car). RB or RT fire (RT is gas in a car). Start or Back: pause. R3: lights and siren. */
+let prev = [], padFire = false, held = {};
+const key = (code, up) => dispatchEvent(new KeyboardEvent(up ? 'keyup' : 'keydown', { code, key: code, bubbles: true }));
+function pollPad() {
+  let p = null;
+  try { const slots = navigator.getGamepads ? navigator.getGamepads() : null; if (slots) for (const g of slots) if (g && g.connected !== false && (!g.mapping || g.mapping === 'standard')) { p = g; break; } } catch (e) {}
+  if (!p) { if (I.src === 'pad') { I.padX = I.padY = 0; I.padRun = false; } if (padFire) { I.fire = false; padFire = false; } prev = []; return; }
+  const now = []; for (let i = 0; i < 17; i++) { const x = p.buttons[i]; now[i] = !!x && (x.pressed || x.value > .5); }
+  const edge = i => now[i] && !prev[i];
+  let x = p.axes[0] || 0, y = p.axes[1] || 0; const m = Math.hypot(x, y);
+  if (m < .22) x = y = 0; else { const s = Math.min(1, (m - .22) / .72) / m; x *= s; y *= s; }
+  if (x || y || now.some(Boolean)) { if (I.src !== 'pad') I.src = 'pad'; document.body.classList.add('pad'); }
+  const st = G.state;
+  if (st === 'play' && I.src === 'pad') {
+    I.padX = x; I.padY = y; I.padRun = !P.car && (now[0] || now[10]);
+    const f = P.car ? now[5] : now[5] || now[7];
+    if (f) { I.fire = true; padFire = true; } else if (padFire) { I.fire = false; padFire = false; }
+    if (edge(3)) I.act = true;
+    if (edge(4)) { if (P.car) I.radio = true; else I.swap = true; }
+    if (edge(2) && !P.car) I.sic = true;
+    if (edge(11)) I.lights = true;
+    if (edge(9) || edge(8)) UI.pause();
+  } else {
+    if (padFire) { I.fire = false; padFire = false; }
+    if (st === 'dialog' || st === 'card') { if (edge(0) || edge(3)) key('Enter'); }
+    else if (st === 'pause' && (edge(9) || edge(1) || edge(8))) UI.resume();
+    else if (st === 'box') { // boxing: X/LB block (held), A jab, B hook
+      for (const [btn, code] of [[2, 'KeyA'], [4, 'KeyA'], [0, 'KeyS'], [1, 'KeyD']]) { if (now[btn] && !held[btn]) { held[btn] = 1; key(code); } else if (!now[btn] && held[btn]) { held[btn] = 0; key(code, true); } }
+    } else if (st === 'title' || st === 'pause' || st === 'menu') {
+      if (edge(12) || edge(14) || (y < -.6 && !prev.up)) key('ArrowUp');
+      if (edge(13) || edge(15) || (y > .6 && !prev.down)) key('ArrowDown');
+      if (edge(0)) { const a = document.activeElement; if (a && a.tagName === 'BUTTON' && a.getClientRects().length) a.click(); else key('ArrowDown'); }
+      if (edge(1) && $('shop').classList.contains('on')) $('shopX').click();
+    }
+  }
+  prev = now; prev.up = y < -.6; prev.down = y > .6;
+}
+addEventListener('gamepadconnected', () => { document.body.classList.add('pad'); const t = $('tPad'); if (t) t.classList.add('on'); });
+
+const baseTick = UI.tick;
+let wall = 0; // tip timers run on the wall clock, so a slow frame rate cannot stretch a tip or starve the queue
+UI.tick = function (dt) { baseTick(dt); const n = performance.now(), wd = wall ? Math.min(.25, (n - wall) / 1000) : 0; wall = n; try { pollPad(); coachTick(wd); } catch (e) { console.warn('coach', e.message); } };
+const tipsBtn = $('pTipsReset');
+if (tipsBtn) tipsBtn.addEventListener('click', () => { UI.coachReset(); tipsBtn.textContent = 'Tips will show again'; setTimeout(() => { tipsBtn.textContent = 'Show control tips again'; }, 2500); });
 })();
 
 })();

@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0c211e">
+<meta name="apple-mobile-web-app-title" content="Rap Sheet">
+<meta name="format-detection" content="telephone=no">
 <title>Rap Sheet: Neutral Ground</title>
 <meta name="claude:search" content="Rap Sheet: Neutral Ground is a playable 3D third-person open-world crime game set in New Crescent during the 1984 World's Fair. You walk, drive, run story missions, box, dodge the police and tune the car radio across the King's Ward, Oleander Place, Couronne Point and the bayou. Dark neon look in Mardi Gras purple, green and gold; works with touch or keyboard. A retro city crime sandbox with an original mob, heist and caper storyline.">
 <style>
@@ -27,7 +30,7 @@
 color-scheme: dark;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);font-family:var(--ui);overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);font-family:var(--ui);overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #app{position:fixed;inset:0;overflow:hidden}
 #cv,#hud{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -68,6 +71,14 @@ body:not(.touch) #bPause{left:162px;transform:none}
 #keys{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:16px;color:rgba(255,255,255,.7);background:rgba(20,12,28,.55);padding:5px 12px;border-radius:8px;display:none;white-space:nowrap}
 body:not(.touch) #keys.on{display:block}
 #keys b{color:var(--gold)}
+/* ONBOARD: one contextual control tip at a time, same plate as the old key strip; ui.js fills it */
+#coach{position:absolute;left:50%;bottom:12px;transform:translate(-50%,6px);font-size:16px;color:#f3ecdc;background:rgba(20,12,28,.72);border:1px solid rgba(224,168,58,.55);padding:6px 14px;border-radius:8px;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;pointer-events:none;opacity:0;transition:opacity .35s,transform .35s;z-index:3}
+#coach.on{opacity:1;transform:translate(-50%,0)}
+#coach b{color:var(--gold);font-weight:700;border:1px solid rgba(242,213,155,.45);border-radius:4px;padding:0 5px;margin:0 1px;background:rgba(0,0,0,.25)}
+@media (max-width:760px){#coach{font-size:14px;padding:5px 10px}}
+@media (prefers-reduced-motion:reduce){#coach{transition:none;transform:translate(-50%,0)}}
+#tPad{display:none;font-size:15px;color:rgba(246,239,220,.8);margin-top:6px}#tPad.on{display:block}
+#tStart small,#tCont small{display:block;font-size:.62em;letter-spacing:.06em;font-weight:400;opacity:.85;margin-top:2px;text-transform:none}
 /* dialogue */
 #bars::before,#bars::after{content:"";position:absolute;left:0;right:0;height:7%;background:#000}
 #bars::before{top:0}#bars::after{bottom:0}
@@ -127,7 +138,7 @@ body:not(.touch) #keys.on{display:block}
 @keyframes tLoadBreathe{0%,100%{opacity:1}50%{opacity:.45}}
 #card.pst{justify-content:flex-end;padding:0 24px max(64px,10vh)}
 #card.pst .c3{font-family:var(--script);color:#ffe9a8;text-shadow:0 2px 6px #000;font-size:clamp(24px,6vw,36px)}
-@media (min-width:700px){#title.pst .col{flex-direction:row}}
+@media (min-width:700px){#title.pst .col{flex-direction:row;flex-wrap:wrap;justify-content:center;max-width:100%}}
 @media (max-height:480px){#title.pst .fine{display:none}#title.pst .tip{margin-top:6px;margin-bottom:14px;min-height:20px;font-size:16px}#card.pst{padding-bottom:44px}}
 .btn{background:linear-gradient(180deg,#ffe488,#e9b730);color:#22120a;border:0;border-radius:12px;font-weight:700;font-size:23px;letter-spacing:.12em;padding:13px 30px;min-width:220px;text-transform:uppercase;box-shadow:0 4px 0 #8a6412,0 0 24px rgba(255,217,90,.35)}
 .btn:active{transform:translateY(2px);box-shadow:0 2px 0 #8a6412}
@@ -490,18 +501,37 @@ body.car #bLights {
 #case84 small{display:block;font:16px/1.35 system-ui;margin-top:4px;color:#67482d}
 #case84 button:disabled{opacity:.55}
 #case84 button:enabled:hover,#case84 button:focus-visible{background:#ffd95a;outline:2px solid #832a23}
+/* MOBILE: touch-only polish (desktop unchanged). 44px tap targets for the scene skip and pause tabs;
+   the keyboard-rebinding tab is hidden on phones/tablets with no hover pointer (it needs a keyboard). */
+body.touch #dskip{min-height:44px;min-width:96px;padding:8px 14px;top:-50px}
+body.touch #pause .tabs button{min-height:44px}
+body.touch #case84 .cfBack{min-height:44px;min-width:72px}
+@media (hover:none) and (pointer:coarse){#ptabs [data-p=pKeys]{display:none}}
+/* MOBILE: short landscape (phone on its side). The pause screen goes two-column: tabs and the open pane on the
+   left, the action buttons stacked on the right, and the map is capped so the whole city fits without scrolling. */
+@media (max-height:480px) and (orientation:landscape){
+#pause.on{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);column-gap:12px;row-gap:8px;align-items:stretch;justify-items:stretch;padding:10px max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left))}
+#pause>.tabs{grid-column:1;grid-row:1;gap:5px}
+#pause .tabs button{font-size:15px;padding:5px 9px;min-height:40px}
+body.touch #pause .tabs button{min-height:44px}
+#pause>.pane{grid-column:1;grid-row:2;width:100%;min-width:0;min-height:0;justify-self:stretch}
+#pause>.row{grid-column:2;grid-row:1/3;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;align-items:stretch;gap:6px;overflow-y:auto;min-height:0}
+#pause>.row .btn{min-width:0;width:190px;font-size:16px;letter-spacing:.06em;padding:8px 10px;min-height:44px}
+#pMap #mapcv{max-width:calc((100vh - 140px) / .62);max-width:calc((100dvh - 140px) / .62);margin:0 auto}
+}
 </style>
 </head>
 <body>
 <div id="app">
   <canvas id="cv"></canvas>
   <canvas id="hud"></canvas>
-  <button id="bPause" aria-label="Pause and map">II</button>
+  <button id="bPause" aria-label="Pause, map and controls (Esc or P)" title="Pause, map and controls (Esc or P)">II</button>
   <div id="touch">
     <div id="steer"><div id="steerRing" class="idle"><div class="sr out"></div><div class="sr dz"></div><div class="sr knob"></div></div></div>
     <div class="tb" id="bFire">FIRE</div><div class="tb" id="bAct">ENTER</div><div class="tb" id="bAlt">SWAP</div><div class="tb" id="bHB">HAND<br>BRAKE</div><div class="tb" id="bGas">GAS</div><div class="tb" id="bRadio">RADIO</div><div class="tb" id="bLights">LIGHTS</div>
   </div>
   <div id="keys"><b>W/S</b> go &middot; <b>A/D</b> turn &middot; <b>F</b> car &middot; <b>J</b> or click fire &middot; <b>Space</b> handbrake &middot; <b>Q</b> weapon &middot; <b>R</b> radio &middot; <b>M</b> map</div>
+  <div id="coach" role="status" aria-live="polite"></div>
   <div class="ov" id="bars"></div>
   <div class="ov" id="fade"></div>
   <div class="ov" id="dialog"><div class="dbox" id="dbox"><button id="dskip">SKIP SCENE</button><canvas id="dport" width="288" height="288"></canvas><div class="dwho" id="dwho"></div><div class="dtxt" id="dtxt"></div><div class="dnext">TAP &#9656;</div></div></div>
@@ -518,7 +548,7 @@ body.car #bLights {
     <div class="pane" id="pStory"></div>
     <div class="pane" id="pGloss"></div>
     <div class="pane" id="pHelp">
-      <h3>Touch</h3><p>Drag anywhere on the screen to walk; Dalton goes where you push, and the camera swings in behind him. In a car the same stick drives: push up for gas, pull back to brake and reverse, left and right to steer. <kbd>ENTER</kbd> gets in and out of cars. <kbd>FIRE</kbd> punches or shoots at the nearest threat (it honks when you are unarmed in a car). <kbd>SWAP</kbd> changes weapon on foot; in a car it becomes <kbd>BRAKE</kbd>, beside <kbd>GAS</kbd> and the <kbd>HAND BRAKE</kbd>.</p>
+      <h3>Touch</h3><p>On foot, drag anywhere on the screen to walk; Dalton goes where you push, and the camera swings in behind him. Push far to run. In a car, your left thumb steers: touch the lower-left of the screen and slide left or right. Hold <kbd>GAS</kbd> to go, <kbd>BRAKE</kbd> to slow down and reverse, and <kbd>HAND BRAKE</kbd> to slide. <kbd>ENTER</kbd> gets in and out of cars. <kbd>FIRE</kbd> punches or shoots at the nearest threat (it honks when you are unarmed in a car). <kbd>SWAP</kbd> changes weapon on foot. <kbd>RADIO</kbd> changes the station, and <kbd>II</kbd> at the top pauses the game and opens the map and Save / Load.</p>
       <h3>Keyboard</h3><p id="kbHelpP"><kbd>W</kbd> <kbd>S</kbd> forward and back, <kbd>A</kbd> <kbd>D</kbd> turn (arrows work too). <kbd>F</kbd> car. <kbd>J</kbd> or mouse click fire. <kbd>K</kbd> or <kbd>Ctrl</kbd> alt fire. <kbd>Space</kbd> handbrake. <kbd>Q</kbd> weapon. <kbd>E</kbd> alt weapon-swap. <kbd>G</kbd> Sic 'Em. <kbd>L</kbd> police lights and siren (in a cop or fed car). <kbd>R</kbd> radio. <kbd>M</kbd> or <kbd>Esc</kbd> this screen.</p>
       <h3>The heat</h3><p>Gold fleurs-de-lis at the top left are how badly N.C.P.D. wants you. Break line of sight until they blink out, or roll into Earl's Paint &amp; Body. At one fleur they will try to cuff you; after that they shoot.</p>
       <h3>Around town</h3><p>Sausage carts in the King's Ward fix you up for two dollars. The Crown Street ferry to Couronne Point and the Victory Avenue ferry to Chicory Bend are free. Thirty Carnival doubloons are hidden across the city. Your shotgun double in the Irish Cut saves the game and patches you up.</p>
@@ -551,7 +581,9 @@ body.car #bLights {
       <h3>Keyboard controls</h3>
       <p>Click a key, then press the new key for that action. Arrow keys always steer as a backup.</p>
       <div id="keyRows"></div>
-      <button class="btn alt" id="pKeysReset">Reset to defaults</button>
+      <button class="btn alt" id="pKeysReset">Reset to defaults</button><button class="btn alt" id="pTipsReset">Show control tips again</button>
+      <h3>Controller</h3>
+      <p>Any standard gamepad works. Left stick walks and steers. <kbd>A</kbd> run, gas and confirm. <kbd>B</kbd> brake and back. <kbd>X</kbd> handbrake. <kbd>Y</kbd> get in or out. <kbd>RT</kbd> fire on foot, gas in a car; <kbd>RB</kbd> fires in a car. <kbd>LT</kbd> brake. <kbd>LB</kbd> switch weapon, or radio in a car. <kbd>Start</kbd> pause.</p>
     </div>
     <div class="row"><button class="btn" id="pResume">Resume</button><button class="btn alt" id="pFiles84">Save / Load</button><button class="btn alt" id="pSound">Sound: on</button><!-- MUSIC --><button class="btn alt" id="pTapes">Play your own songs</button><input id="tapeIn" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav" multiple style="display:none"><!-- /MUSIC --><button class="btn alt" id="pSide" style="display:none">Drop side job</button><button class="btn alt" id="pNew">New game</button></div>
   </div>
@@ -562,6 +594,7 @@ body.car #bLights {
     <div class="t3">The Fair is broke, the oil money is leaving for Houston, and everybody in this town is taking a taste.</div>
     <div id="tLoad" role="status">WAKING UP THE CITY</div>
     <div class="col"><button class="btn" id="tStart">New game</button><button class="btn alt" id="tCont" style="display:none">Continue</button><button class="btn alt" id="tFiles84">Load game</button><button class="btn alt" id="tStage2">Test: Act Three</button></div>
+    <div id="tPad" role="status">Controller ready &middot; <b>A</b> select &middot; <b>Start</b> pauses in game</div>
     <div class="tip" id="tTip"></div>
     <div class="fine">An original work of fiction. Characters and businesses are invented; any resemblance to real persons is coincidental.</div>
   </div>

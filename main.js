@@ -513,6 +513,8 @@ G.continueGame = function (chosen) {
   S.heat = 0;
   S.timeLock = null;
   S.parade = false;
+  /* MOBILE: iOS WebKit only unlocks audio on touchend/click, not pointerdown; repeat the wake there so a tap on the poster starts the theme on iPhone */
+  $('title').addEventListener('touchend', e => { if (e.target.closest && e.target.closest('button')) return; try { AudioSys.init(); } catch (err) {} }, { passive: true });
   populateStatic();
   placePlayer('home');
   P.y += 30;
@@ -533,11 +535,13 @@ function boot() {
   const tSvc0 = performance.now(); initServices(); populateStatic(); const tSvc1 = performance.now(); console.log('[boot] initServices+populateStatic: ' + (tSvc1 - tSvc0).toFixed(0) + 'ms');
   // attract mode: the Quarter at night
   P.x = W.SPOTS.attract.x; P.y = W.SPOTS.attract.y; G.cam.x = P.x; G.cam.y = P.y; G.hidePlayer = true; G.camOverride = { x: W.SPOTS.attract.x, y: W.SPOTS.attract.y - 16 }; S.timeLock = 21.5; S.time = 21.5; G.computeField();
-  const sv = loadObj(); if (sv && (sv.mi > 0 || sv.money !== 40 || (sv.dbl && sv.dbl.length))) $('tCont').style.display = '';
+  const sv = loadObj(), hasRun84 = !!(sv && (sv.mi > 0 || sv.money !== 40 || (sv.dbl && sv.dbl.length)));
+  /* ONBOARD: with a run in progress, Continue is the gold first button (with how far along the run is) and New game asks twice before replacing the autosave */
+  if (hasRun84) { const c = $('tCont'), n = $('tStart'); c.style.display = ''; c.className = 'btn'; n.className = 'btn alt'; n.parentNode.insertBefore(c, n); const jobs = sv.mi | 0; c.innerHTML = 'Continue<small>' + (jobs ? jobs + (jobs === 1 ? ' job' : ' jobs') + ' done' : 'your game') + ' &middot; $' + Math.floor(+sv.money || 0).toLocaleString('en-US') + '</small>'; }
   const tips = ((window.FLAVOR && FLAVOR.tips) || []).concat(G.LOADING || []); tips.unshift($('title').querySelector('.t3').textContent); let ti = 0; for (let i = tips.length - 1; i > 1; i--) { const j = 1 + (Math.random() * i | 0); [tips[i], tips[j]] = [tips[j], tips[i]]; } const showTip = () => { if (!tips.length) return; $('tTip').textContent = String(tips[ti++ % tips.length]).replace(/^TRUE:\s*/, 'True story: '); }; showTip(); setInterval(() => { if (G.state === 'title') showTip(); }, 6000);
   const go = fn => () => { try { AudioSys.init(); window.VoiceSys && window.VoiceSys.kick && window.VoiceSys.kick(); AudioSys.theme && AudioSys.theme(false); AudioSys.setStation(Math.floor(Math.random() * AudioSys.stations.length)); AudioSys.radio(false); } catch (e) {} U.sfx('select'); fn(); };
   $('title').addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button')) return; try { AudioSys.init(); AudioSys.theme && AudioSys.theme(true); } catch (err) {} });
-  $('tStart').addEventListener('click', go(G.newGame)); $('tCont').addEventListener('click', go(G.continueGame));
+  { const fresh = go(G.newGame); let arm = -Infinity; $('tStart').addEventListener('click', () => { if (!hasRun84 || performance.now() - arm < 4000) { fresh(); return; } arm = performance.now(); const n = $('tStart'); n.innerHTML = 'New game<small>tap again: replaces your autosave</small>'; setTimeout(() => { n.textContent = 'New game'; }, 4000); }); } $('tCont').addEventListener('click', go(G.continueGame));
   if ($('tStage2')) { if (SHOW_DEBUG_BUTTON) { const jump = go(G.newGameStage2); $('tStage2').addEventListener('click', () => { const cur = loadObj(); if (cur && cur.mi > 0 && !window.confirm('TEST: ACT THREE starts a fresh 1993 test game and replaces your autosave (' + cur.mi + ' jobs done). Saved slots in Load Game are not touched. Continue?')) return; jump(); }); } else $('tStage2').style.display = 'none'; }
   $('title').classList.remove('loading');
 
