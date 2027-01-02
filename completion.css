@@ -1,0 +1,87 @@
+/* Rap Sheet only. Respect the existing UI scale and the pause pane's scroll. */
+#pStory {
+  --rs-rule:rgba(204,226,211,.23);
+  --rs-muted:#d5d4c7;
+  font-variant-numeric:tabular-nums;
+  color:var(--ivory);
+  overscroll-behavior:contain;
+  padding:0 5px 10px;
+  scroll-padding-top:65px;
+}
+#pStory button,.rs-find button {touch-action:manipulation}
+#pStory button:focus-visible,.rs-find button:focus-visible {outline:2px solid var(--teal);outline-offset:-3px}
+.rs-over,.rs-top,.rs-find {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:10px;padding:9px 14px;
+  background:linear-gradient(105deg,#153b32,#0b2524);
+  border-block:1px solid #aa946d;
+}
+#pause #pStory .rs-percent {
+  margin:0;font:700 calc(36px * var(--uis))/1 var(--disp);
+  color:var(--gold);letter-spacing:-.03em;
+}
+.rs-over-text {display:grid;text-align:right;font-size:calc(18px * var(--uis))}
+.rs-over-text span,.rs-top strong span {color:var(--teal);font-size:calc(15px * var(--uis))}
+.rs-categories {background:rgba(11,31,30,.88)}
+.rs-category {
+  position:relative;align-items:center;display:grid;
+  grid-template-columns:1fr 4.4em 4.3em 12px;
+  gap:8px;padding:10px 14px 12px;width:100%;min-height:49px;
+  background:transparent;border:none;border-bottom:1px solid var(--rs-rule);
+  font-size:calc(19px * var(--uis));text-align:left;
+}
+.rs-category:hover,.rs-category:focus-visible {background:rgba(165,217,182,.11)}
+.rs-count,.rs-left {text-align:right;color:var(--teal)}
+.rs-left {font-size:.88em;color:var(--rs-muted)}
+.rs-chevron {color:var(--gold);font:24px/1 var(--disp);justify-self:end}
+.rs-track {position:absolute;bottom:5px;left:14px;right:14px;height:3px;background:#36534d}
+.rs-track span {display:block;background:var(--gold);height:100%}
+.rs-done .rs-track span {background:var(--teal)}
+.rs-done .rs-left,.rs-done .rs-status {color:var(--teal)}
+#pStory .rs-tip {padding:7px 10px;font-size:calc(16px * var(--uis));line-height:1.32;color:var(--rs-muted)}
+.rs-action {
+  font-size:calc(16px * var(--uis));font-weight:700;letter-spacing:0;
+  background:#163b32;color:var(--gold);border:1px solid #b6a277;border-radius:7px;
+  min-height:44px;min-width:48px;padding:5px 10px;
+}
+.rs-action:hover,.rs-action[aria-pressed="true"] {background:#f2d59b;color:#112e27}
+.rs-top {position:sticky;top:0;padding:5px 8px;z-index:1}
+.rs-top strong {display:grid;text-align:center;font-size:calc(18px * var(--uis))}
+.rs-list:focus-visible {outline:2px solid var(--teal);outline-offset:-2px}
+.rs-list {margin:0;padding:0;list-style:none;background:#0c221ff0}
+.rs-group,.rs-entry {display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--rs-rule)}
+.rs-group {color:var(--teal);background:#173933;font-size:calc(16px * var(--uis));font-weight:bold;letter-spacing:.03em}
+.rs-group span {white-space:nowrap}
+.rs-entry>div {min-width:0;overflow-wrap:anywhere}
+.rs-entry strong {font-size:calc(18px * var(--uis))}
+.rs-entry span {display:block;font-size:calc(16px * var(--uis));margin-top:2px;color:var(--rs-muted)}
+.rs-entry .rs-note {font-style:italic}
+.rs-entry .rs-status {color:var(--gold)}
+.rs-entry.rs-done .rs-status {color:var(--teal)}
+.rs-find {flex-wrap:wrap;padding:5px 8px;margin-bottom:6px;font-size:calc(17px * var(--uis))}
+.rs-find strong {flex:1;min-width:7em}
+.rs-find[hidden] {display:none}
+@media (max-width:520px),(max-height:650px){
+  .rs-over {padding:6px 9px}
+  #pause #pStory .rs-percent {font-size:calc(28px * var(--uis))}
+  .rs-over-text {font-size:calc(16px * var(--uis))}
+  .rs-category {
+    gap:4px;grid-template-columns:minmax(0,1fr) 3.8em 3.55em 9px;
+    padding:7px 8px 10px;font-size:calc(16px * var(--uis));min-height:44px;
+  }
+  .rs-track {left:8px;right:8px;height:2px}
+  .rs-top {gap:5px;padding-inline:4px}
+  .rs-top strong,.rs-entry>div {min-width:0;overflow-wrap:anywhere}
+.rs-entry strong {font-size:calc(16px * var(--uis))}
+  .rs-action,.rs-entry span,#pStory .rs-tip {font-size:calc(15px * var(--uis))}
+  .rs-action {padding-inline:6px}
+  .rs-entry,.rs-group {padding:9px}
+}
+@media (max-width:360px){
+  .rs-category strong,.rs-top strong,.rs-group {overflow-wrap:anywhere}
+  .rs-top strong {min-width:0}
+  .rs-top .rs-action {flex-shrink:0}
+  .rs-top {gap:3px}
+  .rs-category {grid-template-columns:minmax(0,1fr) 3.4em 3.2em 8px;gap:3px}
+  .rs-over-text {font-size:calc(15px * var(--uis))}
+}

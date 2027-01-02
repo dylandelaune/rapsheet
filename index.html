@@ -520,6 +520,7 @@ body.touch #pause .tabs button{min-height:44px}
 #pMap #mapcv{max-width:calc((100vh - 140px) / .62);max-width:calc((100dvh - 140px) / .62);margin:0 auto}
 }
 </style>
+<link rel="stylesheet" href="completion.css">
 </head>
 <body>
 <div id="app">
@@ -544,7 +545,7 @@ body.touch #pause .tabs button{min-height:44px}
   <div class="ov" id="pause">
     <h2>Neutral Ground</h2>
     <div class="tabs" id="ptabs"><button data-p="pMap" class="on">Map</button><button data-p="pStory">Rap sheet</button><button data-p="pGloss">Yat-ionary</button><button data-p="pHelp">How to play</button><button data-p="pDrive">Driving & Settings</button><button data-p="pKeys">Controls</button></div>
-    <div class="pane on" id="pMap"><canvas id="mapcv" width="1040" height="720"></canvas><p style="font-size:17px;color:#c9bfa8;margin-top:8px">Gold letter: your next job. Pink: current objective. E: Earl's Paint &amp; Body loses the heat for $100. P: pawn shop. H: home. Violet J: side job. Orange R: race. <span id="sideStat"></span></p><p id="mapCredit" style="font-size:16px;color:#8f8778;margin-top:2px">New Crescent, Louisiana is a fictional city. Street layout derived from OpenStreetMap data &copy; OpenStreetMap contributors.</p></div>
+    <div class="pane on" id="pMap"><canvas id="mapcv" width="1040" height="720"></canvas><p style="font-size:17px;color:#c9bfa8;margin-top:8px">Gold letter: your next job. Pink: current objective. E: Earl's Paint &amp; Body loses the heat for $100. P: pawn shop. H: home. Violet J: side job. Orange R: race. Gold ✓: race gold. K: nearby keepsake. ?: nearby encounter. <span id="sideStat"></span></p><p id="mapCredit" style="font-size:16px;color:#8f8778;margin-top:2px">New Crescent, Louisiana is a fictional city. Street layout derived from OpenStreetMap data &copy; OpenStreetMap contributors.</p></div>
     <div class="pane" id="pStory"></div>
     <div class="pane" id="pGloss"></div>
     <div class="pane" id="pHelp">
@@ -624,6 +625,7 @@ body.touch #pause .tabs button{min-height:44px}
 <script defer src="missions_29_43.js"></script><!-- STAGE TWO: jobs 29 to 43; must load after missions_15_28.js and before side.js -->
 <script defer src="gptside.js"></script>
 <script defer src="side.js"></script>
+<script defer src="completion.js"></script>
 <script defer src="voice/index.js"></script><!-- VOICE -->
 <script defer src="voice.js"></script><!-- VOICE -->
 <script defer src="main.js"></script>

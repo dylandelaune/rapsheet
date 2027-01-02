@@ -319,6 +319,8 @@ function buildMarkers() {
   if (G.SIDE) G.SIDE.markers(mk, bl); // SIDE
   R.markers = mk; R.blips = bl;
 }
+// Also rebuild before drawing a just-opened pause map, without ticking gameplay.
+G.refreshMarkers84 = buildMarkers;
 function tickStart() {
   if (M.cur || S.mi >= G.MISSIONS.length || G.downing) return; const def = G.MISSIONS[S.mi], L = W.LOC[def.start], d = Math.hypot(P.x - L.x, P.y - L.y);
   if (!R.objective) { R.target = d > 200 ? L : null; }
@@ -490,15 +492,33 @@ G.files84 = {
   }
 };
 
+// Title checks run before the side roster is initialized. Inspect the saved
+// record itself, ignoring the empty side container and its map scale metadata.
+function hasProgress84(o) {
+  if (!o) return false;
+  if (o.mi > 0 || o.money !== 40 || o.dbl.length > 0) return true;
+  const s = o.flags.side || {};
+  if ([s.inst, s.enc, s.jobs].some(a => Array.isArray(a) && a.length > 0)) return true;
+  if (s.races && Object.values(s.races).some(r =>
+    r && [1, 2, 3].includes(r.m) && Number.isFinite(r.t) && r.t > 0)) return true;
+  const outfits = o.flags.cosmetics && o.flags.cosmetics.unlocked;
+  return [o.fares, o.hurt, o.cars, o.dist, o.wpn.pistol, o.wpn.shotgun, o.wpn.smg, o.flags.armorTier84]
+    .some(n => Number.isFinite(n) && n > 0) || !!o.flags.bigfoot ||
+    (Array.isArray(outfits) && outfits.some(k => k !== 'base'));
+}
+
 function loadObj() {
+  let hot = null;
   try {
     const h = window.claude && window.claude.hot;
-    if (h && valid84(h.data)) return h.data;
+    if (h && valid84(h.data)) hot = h.data;
   } catch (e) {}
+  if (hasProgress84(hot)) return hot;
   try {
     const o = JSON.parse(localStorage.getItem(SAVE_KEY));
-    return valid84(o) ? o : null;
-  } catch (e) { return null; }
+    if (valid84(o)) return o;
+  } catch (e) {}
+  return hot;
 }
 function applySave(o) { if (!o) return; S.mi = o.mi | 0; S.money = +o.money || 0; S.dbl = Array.isArray(o.dbl) ? o.dbl : []; S.wpn = Object.assign({ fist: 1, pistol: 0, shotgun: 0, smg: 0 }, o.wpn || {}); S.cur = o.cur || 'fist'; S.flags = o.flags || {}; S.time = Number.isFinite(o.time) ? o.time : 9; S.stats.hurt = o.hurt | 0; S.stats.fares = o.fares | 0; S.stats.cars = o.cars | 0; S.stats.dist = o.dist | 0; }
 G.resetSave = function () { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} };
@@ -584,7 +604,7 @@ function boot() {
   const tSvc0 = performance.now(); initServices(); populateStatic(); const tSvc1 = performance.now(); console.log('[boot] initServices+populateStatic: ' + (tSvc1 - tSvc0).toFixed(0) + 'ms');
   // attract mode: the Quarter at night
   P.x = W.SPOTS.attract.x; P.y = W.SPOTS.attract.y; G.cam.x = P.x; G.cam.y = P.y; G.hidePlayer = true; G.camOverride = { x: W.SPOTS.attract.x, y: W.SPOTS.attract.y - 16 }; S.timeLock = 21.5; S.time = 21.5; G.computeField();
-  const sv = loadObj(), hasRun84 = !!(sv && (sv.mi > 0 || sv.money !== 40 || (sv.dbl && sv.dbl.length)));
+  const sv = loadObj(), hasRun84 = hasProgress84(sv);
   /* ONBOARD: with a run in progress, Continue is the gold first button (with how far along the run is) and New game asks twice before replacing the autosave */
   if (hasRun84) { const c = $('tCont'), n = $('tStart'); c.style.display = ''; c.className = 'btn'; n.className = 'btn alt'; n.parentNode.insertBefore(c, n); const jobs = sv.mi | 0; c.innerHTML = 'Continue<small>' + (jobs ? jobs + (jobs === 1 ? ' job' : ' jobs') + ' done' : 'your game') + ' &middot; $' + Math.floor(+sv.money || 0).toLocaleString('en-US') + '</small>'; }
   const tips = ((window.FLAVOR && FLAVOR.tips) || []).concat(G.LOADING || []); tips.unshift($('title').querySelector('.t3').textContent); let ti = 0; for (let i = tips.length - 1; i > 1; i--) { const j = 1 + (Math.random() * i | 0); [tips[i], tips[j]] = [tips[j], tips[i]]; } const showTip = () => { if (!tips.length) return; $('tTip').textContent = String(tips[ti++ % tips.length]).replace(/^TRUE:\s*/, 'True story: '); }; showTip(); setInterval(() => { if (G.state === 'title') showTip(); }, 6000);

@@ -11,7 +11,8 @@ const loc=a=>typeof a==='string'?W.LOC[a]:a;
 const road=a=>({x:loc(a).cx,y:loc(a).cy});
 const pay=[0,.35,.65,1],med=['','BRONZE','SILVER','GOLD'];
 let data,scene,offers=[],inst=[],enc=null,all=[],used=[],paths=new Map();
-let refresh=0,page=0,clock=150,blocked=true,asking=false,icing=null;
+const FIRST_ENCOUNTER=45, ENCOUNTER_MIN=75, ENCOUNTER_MAX=150, ENCOUNTER_LIFE=90;
+let refresh=0,clock=FIRST_ENCOUNTER,blocked=true,asking=false,icing=null,sessionFlags;
 const locks=new Set(),proto=H.Scene.prototype,add=proto.add;
 proto.add=function(){
  if(!scene&&this.fog){scene=this;proto.add=add}
@@ -162,19 +163,56 @@ function step(m){
  if(typeof m.step==='object')return m.step;
  return (m.def&&m.def.steps)?m.def.steps[m.step]:null;
 }
-function updateOffers(){
- let f=flags(),next=G.MISSIONS[S.mi]?.start,starts=new Set();
- let boucheriDead=midx('m14')>=0&&S.mi>=midx('m14')+1&&!ended();
- let ok=d=>S.mi>=d.need&&d.start!==next&&!(d.giver==='BOUCH'&&boucheriDead)&&!(d.id==='side_good_boy'&&G.gumbo&&G.gumbo.st==='follow'); // Boucherie dies in "Ash Wednesday" (id m14): completing it sets S.mi to m14's index, the first moment he's dead; no side work from a dead man, except once the story ends (epilogue) when his two outstanding jobs become reachable again as a flashback. Gumbo can't be the "missing" dog while she's actively following Dalton
- // d.start!==next: avoids a side job's marker overlapping the next main-story mission's own start marker at the same corner
- let j=data.jobs.filter(d=>{
- if(!ok(d)||f.jobs.includes(d.id)||starts.has(d.start))return false;
- starts.add(d.start);return true;
- }).slice(0,5);
- let eligibleRaces=data.races.filter(d=>ok(d));
- let playedRaces=eligibleRaces.filter(d=>best(d.id).m>=1); // already attempted (any medal) races stay offered for repeat runs, uncapped
- let newRaces=eligibleRaces.filter(d=>best(d.id).m<1).slice(0,2); // first-time races still trickle in two at a time
- offers=j.concat(playedRaces).concat(newRaces);
+// A new game replaces S.flags even when the page is not reloaded.
+// Do not carry timers, declined rings or a prior pedestrian across games.
+function ensureSession(){
+ if(!data)init();
+ if(sessionFlags===S.flags)return;
+ sessionFlags=S.flags;
+ remove(false);
+ clock=FIRST_ENCOUNTER; refresh=0; blocked=true; asking=false;
+ offers=[]; locks.clear(); instruments.hinted=false;
+}
+
+// The menu and the world use this same pass. Only the menu needs explanations.
+function boucherieClosed(){return midx('m14')>=0&&S.mi>=midx('m14')+1&&!ended()}
+function updateOffers(status){
+ const f=flags(), next=G.MISSIONS[S.mi]?.start, story=loc(next);
+ const venue=new Map(), jobs=[];
+ const closed=boucherieClosed();
+ function skip(d,reason,prior){
+ if(status)status.set(d.id,{reason,prior});
+ return false;
+ }
+ function eligible(d){
+ if(S.mi<d.need)return skip(d,'locked');
+ if(d.giver==='BOUCH'&&closed)return skip(d,'epilogue');
+ if(d.id==='side_good_boy'&&G.gumbo?.st==='follow')return skip(d,'gumbo');
+ // The generated J is offset from the door. Test actual ring clearance
+ // so a shared address (particularly the station in 1993) cannot hide it.
+ if(d.side==='job'?story&&dist(d,story)<80:d.start===next)return skip(d,'story');
+ return true;
+ }
+ for(const d of data.jobs){
+ if(f.jobs.includes(d.id)){skip(d,'done');continue}
+ if(!eligible(d))continue;
+ if(venue.has(d.start)){skip(d,'venue',venue.get(d.start));continue}
+ venue.set(d.start,d); jobs.push(d);
+ }
+ // Preserve the shipped race policy: all medal replays plus two new courses.
+ const eligibleRaces=data.races.filter(eligible);
+ const playedRaces=eligibleRaces.filter(d=>best(d.id).m>=1);
+ const unplayed=eligibleRaces.filter(d=>best(d.id).m<1);
+ offers=jobs.concat(playedRaces,unplayed.slice(0,2));
+ if(status){
+ for(const d of unplayed.slice(2))skip(d,'raceQueue');
+ for(const d of offers){
+ const near=dist(d)<60&&(blocked||locks.has(d));
+ status.set(d.id,{reason:busy()?'busy':near?'reenter':'available'});
+ }
+ const active=G.M.cur?.def;
+ if(active?.side)status.set(active.id,{reason:'active'});
+ }
 }
 function start(d){
  if(!d||busy())return;
@@ -1275,6 +1313,7 @@ function pass(d){
  G.save();
  blocked=true;
  refresh=0;
+ stats();
 }
 function failText(r){
  if(G.M.cur?.def.id!=='side_dent')return r;
@@ -1631,9 +1670,12 @@ function instruments(dt,free){
  }
 }
 
+function needsDog(e){
+ return /gumbo/i.test(JSON.stringify([e.lines,e.offer,e.yes,e.no]));
+}
 function dog(e){
  let g=G.gumbo;
- return !/gumbo/i.test(JSON.stringify([e.lines,e.offer,e.yes,e.no]))||
+ return !needsDog(e)||
  (g&&(g.inCar||g.st==='follow')&&dist(g)<300);
 }
 function remove(walk){
@@ -1662,7 +1704,7 @@ function spawn(){
  let ped=G.makePed('civ',p.x,p.y,{st:'idle',mission:true,label:e.who});
  ped.invuln=ped.keep=true;
  if(!G.peds.includes(ped))G.peds.push(ped);
- enc={...e,ped,t:0};clock=U.rand(240,420);return;
+ enc={...e,ped,t:0};clock=U.rand(ENCOUNTER_MIN,ENCOUNTER_MAX);return;
  }
  clock=5;
 }
@@ -1672,9 +1714,9 @@ function street(dt){
  if(!G.peds.includes(enc.ped)){enc=null;return}
  let e=enc,n=dist(e.ped);
  e.t+=dt;
- if((e.t>100&&n>550)||!dog(e)||(e.where==='fair'&&fairClosed())){
- remove(false);return;
- }
+ if(!dog(e)||(e.where==='fair'&&fairClosed())){remove(false);return}
+ // Never strand the only slot behind an ignored nearby visitor.
+ if(e.t>=ENCOUNTER_LIFE){remove(n<=550);return}
  if(P.car||n>30||G.heatLevel()||asking)return;
  let opts=[{k:'no',label:'Not today'}];
  if(S.money>=e.cost)opts.unshift({k:'yes',label:e.offer,sub:e.cost?'$'+e.cost:''});
@@ -1703,6 +1745,9 @@ function markers(mk,bl){
  }
 
  if(busy())return;
+ if(enc&&dist(enc.ped)<=250){
+  bl.push({x:enc.ped.x,y:enc.ped.y,col:'#b9e3cd',lab:'?',near:true});
+ }
  for(const d of offers){
   const j=d.side==='job',x=d.x,y=d.y,medal=!j&&best(d.id).m;
   mk.push({
@@ -1710,7 +1755,7 @@ function markers(mk,bl){
    label:(j?'SIDE JOB: ':'RACE: ')+d.title.toUpperCase()+(medal?'  \u2713 '+med[medal]:'')
   });
   bl.push({
-   x,y,col:j?'#b078ff':(medal===3?'#ffd95a':'#ff8c28'),
+   offerId:d.id,x,y,col:j?'#b078ff':(medal===3?'#ffd95a':'#ff8c28'),
    lab:j?'J':(medal===3?'\u2713':'R'),near:true
   });
  }
@@ -1729,7 +1774,7 @@ function counts(){
 function stats(){
  let a=document.getElementById('sideStat'),b=document.getElementById('pSide');
  let c=counts();
- if(a&&c)a.textContent=`Jobs ${c.jobs[0]}/${c.jobs[1]} · Gold ${c.gold[0]}/${c.gold[1]} · Keepsakes ${c.inst[0]}/${c.inst[1]} · Encounters ${c.enc[0]}/${c.enc[1]}`;
+ if(a&&c)a.textContent=`Side jobs ${c.jobs[0]}/${c.jobs[1]} · Race golds ${c.gold[0]}/${c.gold[1]} · Keepsakes ${c.inst[0]}/${c.inst[1]} · Encounters ${c.enc[0]}/${c.enc[1]}`;
  if(b){
  b.hidden=!G.M.cur?.def.side;b.style.display=b.hidden?'none':'';
  b.onclick=()=>{
@@ -1738,8 +1783,23 @@ function stats(){
  };
  }
 }
+// Synchronous refresh, including a pause before the first gameplay frame.
+function pauseSnapshot(){
+ ensureSession();
+ const status=new Map();
+ updateOffers(status);
+ stats();
+ const f=flags();
+ return {
+ status, boucherieClosed:boucherieClosed(), fairClosed:fairClosed(),
+ nextCheck:Math.max(1,Math.ceil(clock)),
+ jobs:new Set(f.jobs), inst:new Set(f.inst), enc:new Set(f.enc),
+ races:new Map(data.races.map(d=>[d.id,best(d.id)])),
+ dogIds:new Set(data.encounters.filter(needsDog).map(e=>e.id))
+ };
+}
 function tick(dt){
- if(!data)init();
+ ensureSession();
  let m=G.M.cur,s=step(m);
  if(m?.cakeFail){
  m.cakeFail=false;G.debug.fail('The king cakes lost their icing.');return;
@@ -1750,7 +1810,6 @@ function tick(dt){
  if(R.meter===icing)R.meter=null;
  icing=null;
  }
- if((page-=dt)<=0){page=1;stats()}
  let free=!busy()&&G.state==='play'&&!asking;
  instruments(dt,free);
  if(busy()){
@@ -1770,7 +1829,7 @@ function tick(dt){
  }
  street(dt);
 }
-G.SIDE={tick,markers,pass,failText,roadPath,roadLen,start,rvMark,
+G.SIDE={tick,markers,pass,failText,roadPath,roadLen,start,rvMark,pauseSnapshot,
  get data(){return data},
  get progress(){return counts()},
  get offers(){return data&&!busy()?offers:[]},
