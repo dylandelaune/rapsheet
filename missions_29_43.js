@@ -88,10 +88,9 @@ function picouRoute(startPx) {   // begins a block or so from the cruiser so the
   R.via = R.pts[a.length - 1]; R.end = R.pts[R.pts.length - 1];   // the two drive objectives sit on the route itself: the lakeshore zone centre and the wharf are both off the pavement
   return R;
 }
-const PICOU_HP = 130, PICOU_RES = 5000;   // the reserve keeps the engine from killing him outright, so the standoff step can see how he was finished
-/* Replaces the old picouOut/picouRun pair: the chase now requires the player to actually stay on the
-   sedan (an 8s "lost him" window) and to be on foot within 100 units of the stopped car before Picou
-   steps out \u2014 the previous version spawned him off an `at`-callback position regardless of pursuit. */
+// Allow punches and bites to cross the arrest threshold, but let a 200-point
+// collision or explosion kill through the reserve. Gun hits use onGunHit.
+const PICOU_HP = 130, PICOU_RES = 70;
 function picouRun(m, dt) {
   const v = m.v.picouCar, d = Math.hypot(v.x - P.x, v.y - P.y);
   const stopped = v.dead || v.fireT > 0 || v.routeDone;
@@ -143,16 +142,19 @@ const NEWS = {
   // player actually left things in m39/m42 — the broadcast text now reads the same
   // S.flags.yvetteAlive / S.flags.picouFate the epilogue dialogue already keys off (see the
   // 'sayf' steps above), so it can't contradict what actually happened.
-  39: () => S.flags.yvetteAlive
+  39: () => typeof S.flags.yvetteAlive !== 'boolean' ? 'The complaint from Gentilly Gardens remains under review.'
+    : S.flags.yvetteAlive
     ? 'A Gentilly Gardens tenant organizer was hospitalized after an overnight attack but is expected to recover.'
     : 'A Gentilly Gardens tenant organizer was found dead early this morning.',
-  40: () => S.flags.yvetteAlive
+  40: () => typeof S.flags.yvetteAlive !== 'boolean' ? 'The complaint from Gentilly Gardens remains under review.'
+    : S.flags.yvetteAlive
     ? 'The reform superintendent has promised a full investigation into the attack on the organizer.'
     : 'The reform superintendent has promised a full accounting of the organizer\u2019s death.',
   41: 'A coordinated raid by city and federal agents hit the 9th District station house before dawn.',
   42: () => S.flags.picouFate === 'killed' ? 'A sergeant named in the raid was killed resisting arrest, officials say.'
     : S.flags.picouFate === 'captured' ? 'A sergeant named in the raid is in custody tonight.'
-    : 'A sergeant named in the raid remains at large tonight.',
+    : S.flags.picouFate === 'escaped' ? 'A sergeant named in the raid remains at large tonight.'
+    : 'Officials have yet to confirm the fate of Sgt. Donnie Picou.',
   43: 'The mayor announced the 9th District will be disbanded and its territory folded into Cypress Avenue Central.'
 };
 
@@ -339,9 +341,9 @@ const STAGE2 = [
         { k: 'race', label: "Call it in and race Doucette's team there", sub: 'A hallway full of federal jackets. Nobody has to draw.' },
         { k: 'fight', label: 'Go in yourself, alone', sub: 'Nobody hears it on a radio. If a gun comes out in that apartment, it is on you.' }] },
     { t: 'do', f: m => { m.hitDriveStart = performance.now(); m.hitDrivePauseMs = G.pauseAccumMs || 0; } },
-    { t: 'go', at: kerb(() => GARDENS('m39')), r: 140, veh: 'cruiser', keep: ['cruiser'], txt: "Get to Yvette's apartment at Gentilly Gardens." },
+    { t: 'go', at: kerb(() => GARDENS('m39')), r: 140, veh: 'cruiser', keep: ['cruiser'], stop: true, txt: "Stop the cruiser near Yvette's apartment at Gentilly Gardens." },
     { t: 'do', f: m => { S.flags.hitRace = (performance.now() - m.hitDriveStart - ((G.pauseAccumMs || 0) - m.hitDrivePauseMs)) / 1000; } },
-    { t: 'until', txt: "Go to Yvette's door on foot.", f: m => {
+    { t: 'until', foot: true, at: () => GARDENS('m39'), txt: "Go to Yvette's door on foot.", f: m => {
         const door = GARDENS('m39');
         if (P.car || G.ferry || G.streetcarRide84 || P.dead || G.downing ||
             Math.hypot(P.x - door.x, P.y - door.y) >= 46) {
@@ -375,9 +377,10 @@ const STAGE2 = [
         { k: 'partial', label: 'Hand over what you can justify', sub: "Enough to act on. Not enough to finish it." }] },
     { t: 'do', f: m => { if (S.flags.a3handover === 'full' && (S.flags.tfConfidence | 0) >= 25) { lock('handover'); } else { S.flags.a3handover = 'partial'; G.toast('Doucette: "I can\u2019t sell the rest of this upstairs yet."', 4); } }
       },
-    { t: 'do', f: () => { if (G.HEADLINES) G.HEADLINES[40] = S.flags.yvetteAlive
+    { t: 'do', f: () => { if (G.HEADLINES) G.HEADLINES[40] = S.flags.yvetteAlive === true
         ? [HEAD[40][0], 'Inquiry Into Attack on Yvette Prudhomme']
-        : HEAD[40]; } }
+        : S.flags.yvetteAlive === false ? HEAD[40]
+        : ['Gentilly Gardens Complaint Under Review', '9th District Faces Questions']; } }
   ] },
 /* ---- m41 Full Weight ---- */
 { id: 'm41', poster: 'pelican', title: 'Full Weight', blurb: 'A coordinated raid on the Tchoupitoulas House.', start: 'police', glyph: 'T', reward: 1500, time: 2.5,
@@ -427,14 +430,16 @@ const STAGE2 = [
     { t: 'do', f: m => { const v = m.v.picouCar; v.ai = 'route'; v.driver = true; } },
     { t: 'until', keep: ['cruiser'], at: m => P.car === m.v.cruiser ? m.v.picouCar : m.v.cruiser,
       txt: "Stay on Picou's sedan. He is running for Seawall Boulevard and Shoreline Drive.", f: picouRun },
-    /* Either ending completes the step, and the finishing blow picks it. Sic 'Em and fists spend no ammunition, so
-       a man who goes down with no round fired in the last moment is taken alive ('captured'); a man finished with
-       a gun is 'killed', and the task force pays for it (-25, past the -20 of the shooting in job 39). */
+    // Resolve the hit before checking whether Theo needs to approach on foot.
     { t: 'until', at: m => m.p.picou5, txt: "Take Picou alive: swap weapons to Sic 'Em and let Gumbo put him down, or use your fists. A bullet ends it the other way, and Doucette answers for it.", f: m => {
         const p = m.p.picou5, st = m.st, MM = G.M;
+        if (!p) { blow('You lost Picou.'); return false; }
         if (MM) { MM.stepMarkers.length = 0; MM.stepBlips.push({ x: p.x, y: p.y, col: '#ff5a4a', shape: 'sm' }); }
-        const g = G.gumbo, shot = p.st === 'dead' || p.shotDown;
-        if (!shot) {
+        const g = G.gumbo, lethal = p.st === 'dead' || p.shotDown;
+        // A low-speed knockdown leaves at least one real HP. A later jab can finish it.
+        if (!lethal && p.st === 'down' && !st.down) p.hp = Math.max(p.hp, PICOU_RES + 1);
+        st.down = p.st === 'down';
+        if (!lethal && p.hp > PICOU_RES) {
           if (P.car || G.ferry || Math.hypot(P.x - p.x, P.y - p.y) > 100) {
             G.R.objective = P.car || G.ferry ? 'Get out and approach Picou on foot.' : 'Get closer to Picou.'; return false;
           }
@@ -443,29 +448,35 @@ const STAGE2 = [
             if (g && !g.gone) { g.x = P.x + 24; g.y = P.y + 16; g.inCar = false; g.st = 'follow'; }
           }
           if (st.t - st.ready > 1.5) p.alert = true;
-          if (p.hp > PICOU_RES) return false;
+          return false;
         }
         const dog = !!(g && g.sicTarget === p);
         if (G.cancelGumboSic) G.cancelGumboSic();
-        if (shot) { S.flags.picouFate = 'killed'; if (p.st !== 'dead') { p.hp = 1; G.hurtPed(p, 1e6, false, P.x, P.y); } G.toast('Picou is dead by the levee. Doucette will be explaining that round all winter.', 5); }
-        else { S.flags.picouFate = 'captured'; p.hp = 1; p.prev = 'idle'; p.st = 'down'; p.t = 600; p.vx = p.vy = 0; p.hostile = false; p.alert = false; p.wpn = null; p.invuln = true;
+        m.picouFate = lethal ? 'killed' : 'captured';
+        if (lethal) {
+          if (p.st !== 'dead') G.hurtPed(p, 1e6, false, P.x, P.y);
+          G.toast(p.shotDown ? 'Picou is dead. Doucette will be explaining that round all winter.' : 'Picou is dead.', 5);
+        } else { p.hp = 1; p.prev = 'idle'; p.st = 'down'; p.t = 600; p.vx = p.vy = 0; p.hostile = false; p.alert = false; p.wpn = null; p.invuln = true;
           G.toast(dog ? 'Gumbo has him by the gun arm, face down on the pavement. Picou is yours.' : 'Picou is face down on the pavement with your knee in his back. He is yours.', 5); }
         return true; } },
     { t: 'wait', s: 3.5, txt: '' },
-    { t: 'do', f: () => { if (S.flags.picouFate === 'killed') meterDelta(0, -25); } },
-    { t: 'do', f: () => { if (!S.flags.picouFate) S.flags.picouFate = S.flags.lethalM39 ? 'killed' : (S.flags.a3burn === 'hold' ? 'captured' : 'escaped');
+    { t: 'do', f: m => {
+        // The wait can still fail. Commit the result and penalty together after it.
+        if (m.picouFate) S.flags.picouFate = m.picouFate;
+        if (m.picouFate === 'killed') meterDelta(0, -25);
         if (G.HEADLINES) G.HEADLINES[42] = S.flags.picouFate === 'captured'
           ? ['Sgt. Picou Taken Into Custody', '9th District Inquiry Continues']
           : S.flags.picouFate === 'killed'
             ? ['Sgt. Picou Killed After Pursuit', '9th District Inquiry Continues']
-            : HEAD[42]; } }
+            : S.flags.picouFate === 'escaped' ? HEAD[42]
+            : ['9th District Inquiry Continues', 'No Official Word on Sgt. Picou']; } }
   ] },
 /* ---- m43 Neutral Ground (Epilogue) ---- */
 { id: 'm43', poster: 'pelican', title: 'Neutral Ground (Epilogue)', blurb: 'What the year cost, and what it bought.', start: 'police', glyph: 'T', reward: 0, time: 8,
   steps: [
     { t: 'do', f: (m, A) => { A.P('aucoin', 'civ', HQ, { look: A.look('AUCOIN'), st: 'idle', invuln: true, label: 'MAYOR AUCOIN' }); } },
     say(['REYES', "I came into that building promising to make it worth trusting again. Whether I did is for you to decide, not me."]),
-    { t: 'sayf', f: () => (S.flags.yvetteAlive ? [['YVETTE', "I filed that complaint so the next mother in Gentilly don't have to. Looks like maybe she won't."]] : [['AUCOIN', "This city owes her the truth, and I intend for it to get one."]]) },
+    { t: 'sayf', f: () => typeof S.flags.yvetteAlive !== 'boolean' ? [] : (S.flags.yvetteAlive ? [['YVETTE', "I filed that complaint so the next mother in Gentilly don't have to. Looks like maybe she won't."]] : [['AUCOIN', "This city owes her the truth, and I intend for it to get one."]]) },
     { t: 'sayf', f: () => { const lf = S.flags.landryFate;
         if (lf === 'killed') {
           const m = G.M.cur;
@@ -475,11 +486,13 @@ const STAGE2 = [
         return [['VO93', lf === 'convicted' ? "Landry went down with the house he built. A jury didn't need long."
           : lf === 'indicted' ? "Landry was indicted, out on bond, and still finding reporters who'd print his version."
           : "Landry got reassigned to a desk at Cypress Avenue Central \u2014 same pension, different door. Some lines don't bend. That one just moved."]]; } },
-    { t: 'sayf', f: () => { const pf = S.flags.picouFate;
-        return [['VO93', pf === 'killed' ? "Picou didn't walk out of that house. Nobody's written his eulogy yet, but somebody will have to."
-          : pf === 'captured' ? "Picou's in a cell at Cypress Avenue, waiting on a lawyer and a judge who both already know how this ends."
-          : pf === 'escaped' ? "Picou's still out there somewhere. New Crescent's a small town to disappear in, but he's managing it."
-          : "Nobody's heard from Picou since the house burned. Some files just stay open."]]; } },
+    { t: 'sayf', f: m => {
+        const pf = S.flags.picouFate;
+        if (pf === 'captured') return [['VO93', "Picou's in a cell at Cypress Avenue, waiting on a lawyer and a judge who both already know how this ends."]];
+        if (pf === 'escaped') return [['VO93', "Picou's still out there somewhere. New Crescent's a small town to disappear in, but he's managing it."]];
+        if (pf === 'killed') m.steps.splice(m.i + 1, 0,
+          card('9TH DISTRICT', 'Sgt. Donnie Picou', 'Killed at the end of the pursuit.', 'wake'));
+        return []; } },
     { t: 'sayf', f: () => [['DOUCETTE', (S.flags.locker || []).includes('suggs-link')
         ? "Suggs is a name in an indictment now, not a rumor on a bar napkin. Whatever's left of him, it's public."
         : "Suggs is still a ghost on paper. Somebody in that house made sure of it."]] },

@@ -147,11 +147,10 @@ caption('REMY', () => {
 // tickVoices supplies fixed prefixes. Keep the normal toast queue, duration
 // and driving controls. Only the original prefixes trigger voice.js, so play
 // the existing Dalton clip by its exact key and leave new bulletins unvoiced.
-G.X2.silentNews = new Set();
 const toast = G.toast;
 if (toast) G.toast = function (text, seconds) {
   if (typeof text === 'string') {
-    if (text.startsWith('RADIO NEWS: ') && G.X2.silentNews.has(text.slice(12))) {
+    if (text.startsWith('RADIO NEWS: ') && in93() && !window.VoiceSys?.has('NEWS', text.slice(12))) {
       return toast.call(this, 'RADIO NEWS \u00b7 ' + text.slice(12), seconds);
     }
     if (text.startsWith('DALTON: ') && in93()) {
