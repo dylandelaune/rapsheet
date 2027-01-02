@@ -2157,6 +2157,21 @@ const upperBottom84 = sameLane84 ? Math.min(centerBottom84,stats84.y-6) : center
 const meterBottom84 = mx84<right84 ? upperBottom84 : centerBottom84;
 const room = Math.max(1,upperBottom84-top);
 
+// Short portrait driving screens: put stats below pause/reputation, beside the radar.
+// Keep the timer and meter left of the old radar-column gauges.
+if (portraitCar && !wide && s84 === 1 && room < 100 && buttons84.y >= top + 96) {
+stats84.y = 74;
+const left = w - d - 30;
+const timer = box("timer",8,top,60,26);
+const meter = box("meter",8,top,left,26);
+const timedMeter = box("meter",72,top,left-64,26);
+const objective = box("objective",8,top+38,w-16,36);
+const message = box("toast",8,top+78,w-16,Math.min(36,buttons84.y-top-82));
+const banner = {...message,name:"title"};
+return {w,h,touch,fixed,street,objective,timer,meter,timedMeter,banner,message,
+personal:stats84,scale:s84,share84:true,room,compactCar:true};
+}
+
 // Objective, timer, meter, title, toast, inter-band gap.
 // The row is chosen by the room measured in scaled units, then multiplied back up, so each band grows with its text.
 const rs84 = room/s84;
@@ -2485,6 +2500,7 @@ const right=b.x+b.w;
 const us84=uiScale();
 const minW=(Math.min(w,h)<520?110:132)*us84;
 let maxW=Math.min(190*us84,right-10);
+if (plan.compactCar) maxW=Math.min(maxW,right-plan.personal.x-plan.personal.w-6);
 
 if(right===w-10 && objective.y<b.y+b.h) {
 maxW=Math.min(maxW,right-objective.x-objective.w-6);
@@ -2552,7 +2568,7 @@ c.restore();
 
 // METER
 if (R.meter) {
-const b = meter;
+const b = plan.compactCar && R.timer != null ? plan.timedMeter : meter;
 const m = R.meter;
 
 begin(b);
@@ -2578,7 +2594,7 @@ c.fillRect(
   bh
 );
 
-const ml84=Math.min(16,(b.h-bh-2)/(bs84>1?.76:.62)/bs84);
+const ml84=Math.min(plan.compactCar && b.w<100 ? 13 : 16,(b.h-bh-2)/(bs84>1?.76:.62)/bs84);
 const p=wrap("meter",m.label||"",b.w-12,ml84,ml84,1,"700");
 
 line(

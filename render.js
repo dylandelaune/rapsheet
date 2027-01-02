@@ -51,6 +51,7 @@ G.signPanel = function (c, x, y, w, h, r, face) {
 
 /* ------------- HUD ------------- */
 let conf = null;
+const reputation = { name: 'reputation', x: 10, y: 10, w: 144, h: 60 };
 function drawHUD(t, dt) {
   const c = ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.textBaseline = 'alphabetic';
   // hurt flash & low health vignette
@@ -67,7 +68,7 @@ function drawHUD(t, dt) {
   // v2: speech text bubbles no longer rendered now that ambient dialogue is voiced (G.bubbles data itself is left untouched — voice.js's barks() still reads it for audio triggering).
   }
   const pad = 10, sm = Math.min(cw, ch) < 520, short = ch < 480;
-  const padB = G.UI.hudLayout84(cw, ch).personal.y;
+  const layout = G.UI.hudLayout84(cw, ch), padB = layout.personal.y;
   // uis84 folds in an automatic width-based factor (see G.UI.uiScale84 in ui.js) on top of the manual UI Scale
   // setting, so the HUD stays legible on a narrow phone screen even if the player never touches that setting.
   // ui.js layout() uses the same combined factor for the "stats"/clock/street/etc. boxes, so the two stay in sync.
@@ -125,13 +126,23 @@ function drawHUD(t, dt) {
   // clock under radar
   const hh = Math.floor(S.time), mm = Math.floor((S.time % 1) * 60), clockTxt = (hh % 12 || 12) + ':' + (mm < 10 ? '0' : '') + mm + (hh < 12 ? ' AM' : ' PM'); c.font = '600 ' + 16 * uis84 + 'px ' + FONT; c.textAlign = 'center'; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(clockTxt, rx + 1, ry + rr0 + 5 + 15 * uis84); c.fillStyle = '#fffbed'; c.fillText(clockTxt, rx, ry + rr0 + 4 + 15 * uis84);
   { R.stT = (R.stT || 0) - dt; if (R.stT <= 0) { R.stT = .4; R.street = W.streetAt(P.x, P.y); } if (R.street) { c.font = '600 ' + 16 * uis84 + 'px ' + FONT; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillText(R.street, rx + 1, ry + rr0 + 40); c.fillStyle = '#b9e3cd'; c.fillText(R.street, rx, ry + rr0 + 39); } }
-  // Stage Two meters (crew trust / task-force confidence): one self-contained block under the radar, clock and street name. Label + number always drawn, so colour is never the only cue; the notch marks 25, the level jobs 38 and 40 ask for.
-  if (G.era93 && G.era93() && S.mi < G.MISSIONS.length && S.flags && Number.isFinite(S.flags.crewTrust) && Number.isFinite(S.flags.tfConfidence)) {
-    const mx84 = rx - rr0, mw84 = rr0 * 2, rh84 = 13 * uis84 + 9; let my84 = ry + rr0 + 12 + 40 * uis84;
-    c.font = '700 ' + 11 * uis84 + 'px ' + FONT;
+  // Leave the radar column and objective bands clear. Register the panel with the floating label pass.
+  const showRep = G.era93 && G.era93() && S.mi < G.MISSIONS.length && S.flags && Number.isFinite(S.flags.crewTrust) && Number.isFinite(S.flags.tfConfidence);
+  const repIndex = layout.fixed.indexOf(reputation);
+  if (!showRep && repIndex >= 0) layout.fixed.splice(repIndex, 1);
+  if (showRep) {
+    if (repIndex < 0) layout.fixed.push(reputation);
+    // On narrow phones sit below pause, or fit beside it if the car controls push stats up.
+    const b = reputation, leftRoom = layout.touch ? cw / 2 - 25 - b.x - 6 : 144;
+    b.y = leftRoom < 144 && padB >= 132 ? 60 : 10;
+    b.w = b.y === 60 ? 144 : Math.min(144, leftRoom);
+    const mx84 = b.x + 6, mw84 = b.w - 12, rh84 = 26; let my84 = b.y + 16;
+    c.fillStyle = 'rgba(8,5,12,.78)'; W.rr(c, b.x, b.y, b.w, b.h, 8); c.fill();
+    c.font = '700 ' + U.clamp(11 * uis84, 12, 14) + 'px ' + FONT;
     for (const [lab84, raw84, col84] of [['CREW TRUST', S.flags.crewTrust, '#f2d59b'], ['TASK FORCE', S.flags.tfConfidence, '#6fe0d0']]) {
       const n84 = U.clamp(Math.round(raw84), 0, 100), low84 = n84 < 25, num84 = n84 + (cb84 && low84 ? ' LOW' : '');
-      c.textAlign = 'left'; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillText(lab84, mx84 + 1, my84 + 1); c.fillStyle = cb84 ? '#fff' : '#b9e3cd'; c.fillText(lab84, mx84, my84);
+      const labelWidth = mw84 - c.measureText(num84).width - 5;
+      c.textAlign = 'left'; c.fillStyle = cb84 ? '#fff' : '#b9e3cd'; c.fillText(lab84, mx84, my84, labelWidth);
       c.textAlign = 'right'; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillText(num84, mx84 + mw84 + 1, my84 + 1); c.fillStyle = low84 && !cb84 ? '#ff8a7a' : '#fffbed'; c.fillText(num84, mx84 + mw84, my84);
       c.fillStyle = 'rgba(0,0,0,.5)'; W.rr(c, mx84, my84 + 3, mw84, 6, 3); c.fill();
       if (n84 > 0) { c.fillStyle = low84 && !cb84 ? '#ff8a7a' : col84; W.rr(c, mx84 + 1, my84 + 4, Math.max(3, (mw84 - 2) * n84 / 100), 4, 2); c.fill(); }
